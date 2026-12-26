@@ -8,10 +8,6 @@ interface CatalogCardDetailsProps {
   ariaPrefix: string;
 }
 
-interface RankingRowDetailsProps extends CatalogCardDetailsProps {
-  score: string;
-}
-
 /**
  * `cover` sits on a 2:3 poster: type scales with its width (`cqw`) so the
  * content fills it at every grid size. `row` is the short, wide card of the
@@ -164,49 +160,6 @@ export function CatalogCardDetails({
             {card.credit}
           </p>
         </div>
-      </div>
-
-      <button {...triggerProps} aria-label={`${ariaPrefix} ${card.title}`} />
-    </>
-  );
-}
-
-/**
- * Floating details card for a Top Highlights row: beside the row on wide
- * screens, below it otherwise. The parent must be `relative` and `group`.
- */
-export function RankingRowDetails({
-  card,
-  score,
-  ariaPrefix,
-}: RankingRowDetailsProps) {
-  const { isPinned, panelId, triggerProps } = usePinnedPanel();
-
-  return (
-    <>
-      <div
-        id={panelId}
-        className={`pointer-events-none absolute inset-x-0 top-full z-20 mt-1.5 space-y-2 rounded-xl border border-white/15 bg-black/[0.96] p-4 text-left text-[#FFFFFA] shadow-[0_22px_48px_-16px_rgba(0,0,0,0.7)] transition-all duration-300 ease-out motion-reduce:transition-none lg:inset-x-auto lg:top-1/2 lg:right-full lg:mt-0 lg:mr-3 lg:w-72 lg:-translate-y-1/2 ${
-          isPinned
-            ? 'visible opacity-100 lg:translate-x-0'
-            : `${PANEL_HIDDEN_CLASSES} lg:translate-x-2 lg:group-hover:translate-x-0 lg:group-has-focus-visible:translate-x-0`
-        }`}
-      >
-        <p className="font-display text-base font-extrabold leading-tight tracking-tight">
-          {card.title}
-        </p>
-        <p className="flex flex-wrap items-center gap-x-2 font-mono text-xs font-semibold tabular-nums text-[#FFFFFA]/80">
-          <span className="text-[#EAB34B]">★ {score}</span>
-          <span>{card.year}</span>
-          <span>{card.runtime}</span>
-        </p>
-        <p className="text-xs font-semibold text-[#F28598]">{card.genres}</p>
-        <p className="text-[13px] leading-relaxed text-[#FFFFFA]/95">
-          {card.synopsis}
-        </p>
-        <p className="border-t border-white/15 pt-2 text-xs text-[#FFFFFA]/70">
-          {card.credit}
-        </p>
       </div>
 
       <button {...triggerProps} aria-label={`${ariaPrefix} ${card.title}`} />

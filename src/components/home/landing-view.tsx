@@ -11,10 +11,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import {
-  CatalogCardDetails,
-  RankingRowDetails,
-} from '@/components/home/catalog-card-details';
+import { CatalogCardDetails } from '@/components/home/catalog-card-details';
 import { useReloadRotation } from '@/components/home/use-reload-rotation';
 import { useI18n } from '@/components/providers/preferences-provider';
 import {
@@ -52,7 +49,7 @@ const HERO_AUTOPLAY_MS = 6500;
 const HERO_BATCH_SIZE = 5;
 const HERO_ROTATION_INTERVAL_MS = 5 * 60 * 1000;
 const HERO_BATCH_STORAGE_KEY = 'koma-hero-batch-idx';
-const CATALOG_SET_SIZE = 6;
+const CATALOG_SET_SIZE = 8;
 const CATALOG_SET_STORAGE_KEY = 'koma-catalog-set-idx';
 
 export function LandingHeaderNav({ user }: LandingHeaderNavProps) {
@@ -757,14 +754,6 @@ const HERO_SLIDE_MEDIA_IDS: Record<
   frieren: 'frieren',
 };
 
-const RANKING_MEDIA_IDS: Record<string, ShowcaseMediaId> = {
-  '1': 'frieren',
-  '2': 'dune-2',
-  '3': 'severance',
-  '4': 'shogun',
-  '5': 'past-lives',
-};
-
 interface LandingViewProps {
   showcaseMedia?: ShowcaseMediaMap;
   heroPool?: HeroShowcaseItem[];
@@ -1084,10 +1073,14 @@ export function LandingView({
     { key: 'anime', label: t.common.formats.anime },
   ];
 
-  const catalogSetStart = catalogSetIndex * CATALOG_SET_SIZE;
-  const catalogSet = t.landing.catalogSection.items.slice(
-    catalogSetStart,
-    catalogSetStart + CATALOG_SET_SIZE,
+  // Wraps around the pool, so the last set is also complete.
+  const catalogPool = t.landing.catalogSection.items;
+  const catalogSet = Array.from(
+    { length: Math.min(CATALOG_SET_SIZE, catalogPool.length) },
+    (_, offset) =>
+      catalogPool[
+        (catalogSetIndex * CATALOG_SET_SIZE + offset) % catalogPool.length
+      ],
   );
   const visibleCatalogItems =
     catalogFormat === 'all'
@@ -1105,9 +1098,14 @@ export function LandingView({
         />
         <div className="mx-auto flex w-full max-w-[1920px] flex-wrap items-center justify-between gap-x-1 px-2.5 sm:gap-x-3 sm:px-6 md:flex-nowrap lg:px-10">
           <div className="flex h-16 min-w-0 items-center gap-3">
+            {/* Already on "/": Link would keep the scroll position. */}
             <Link
               href="/"
               aria-label="Koma"
+              onNavigate={(event) => {
+                event.preventDefault();
+                window.scrollTo({ top: 0 });
+              }}
               className="group inline-flex h-9 shrink-0 items-center"
             >
               <span className="inline-flex min-[400px]:hidden">
@@ -1456,373 +1454,244 @@ export function LandingView({
           </div>
         </section>
 
-        {/* Main Asymmetric Section: Unified Catalog & Editorial Top Highlights */}
+        {/* Unified Catalog Grid */}
         <section className="mx-auto w-full max-w-[1920px] px-4 py-12 sm:px-6 sm:py-16 lg:px-10">
-          <div className="grid min-w-0 items-start gap-8 lg:grid-cols-12 xl:gap-10">
-            {/* Left: Unified Catalog Grid */}
-            <div className="min-w-0 space-y-6 lg:col-span-8 xl:col-span-9">
-              <CinemaReveal className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex min-w-0 items-center gap-3">
-                  <span
-                    aria-hidden="true"
-                    className="h-5 w-1 shrink-0 rounded-full bg-accent"
-                  />
-                  <h2 className="truncate font-display text-xl font-extrabold tracking-tight text-ink sm:text-2xl">
-                    {t.landing.catalogSection.title}
-                  </h2>
-                </div>
+          <div className="min-w-0 space-y-6">
+            <CinemaReveal className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex min-w-0 items-center gap-3">
+                <span
+                  aria-hidden="true"
+                  className="h-5 w-1 shrink-0 rounded-full bg-accent"
+                />
+                <h2 className="truncate font-display text-xl font-extrabold tracking-tight text-ink sm:text-2xl">
+                  {t.landing.catalogSection.title}
+                </h2>
+              </div>
 
-                <div
-                  role="tablist"
-                  aria-label={t.landing.catalogSection.tabsAria}
-                  className="velvet-surface no-scrollbar flex max-w-full items-center gap-1 overflow-x-auto rounded-2xl p-1"
-                >
-                  {catalogTabs.map((tab) => {
-                    const active = catalogFormat === tab.key;
-                    return (
-                      <button
-                        key={tab.key}
-                        type="button"
-                        role="tab"
-                        aria-selected={active}
-                        onClick={() => setCatalogFormat(tab.key)}
-                        className={`relative inline-flex h-8 shrink-0 items-center justify-center rounded-xl px-3.5 text-xs font-semibold leading-none whitespace-nowrap transition-colors ${
-                          active
-                            ? 'text-accent-ink'
-                            : 'text-ink-secondary hover:text-ink'
-                        }`}
-                      >
-                        {active ? (
-                          <SlidingTabPill layoutId="landing-catalog-format-pill" />
-                        ) : null}
-                        <span className="relative z-10">{tab.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </CinemaReveal>
-
-              <motion.div
-                layout
-                transition={{ duration: 0.38, ease: CINEMA_EASE }}
-                className={
-                  isCompactFiltered
-                    ? 'grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-[repeat(2,minmax(0,1fr))]'
-                    : 'grid min-w-0 grid-cols-[repeat(2,minmax(0,1fr))] gap-3 sm:grid-cols-[repeat(3,minmax(0,1fr))] sm:gap-4 xl:grid-cols-[repeat(6,minmax(0,1fr))]'
-                }
+              <div
+                role="tablist"
+                aria-label={t.landing.catalogSection.tabsAria}
+                className="velvet-surface no-scrollbar flex max-w-full items-center gap-1 overflow-x-auto rounded-2xl p-1"
               >
-                <AnimatePresence mode="popLayout">
-                  {visibleCatalogItems.map((card) => {
-                    const visual =
-                      CATALOG_CARD_VISUALS[card.id] ??
-                      CATALOG_CARD_VISUALS[
-                        FORMAT_FALLBACK_VISUAL[card.formatKey].visualKey
-                      ];
-                    const progressPct = getCatalogProgressPct(card.progress);
-                    const posterKey = `catalog:${card.id}`;
-                    const posterUrl =
-                      showcaseMedia?.[card.id as ShowcaseMediaId]?.posterUrl ??
-                      null;
-                    const showRealPoster =
-                      Boolean(posterUrl) && !failedImages.has(posterKey);
+                {catalogTabs.map((tab) => {
+                  const active = catalogFormat === tab.key;
+                  return (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setCatalogFormat(tab.key)}
+                      className={`relative inline-flex h-8 shrink-0 items-center justify-center rounded-xl px-3.5 text-xs font-semibold leading-none whitespace-nowrap transition-colors ${
+                        active
+                          ? 'text-accent-ink'
+                          : 'text-ink-secondary hover:text-ink'
+                      }`}
+                    >
+                      {active ? (
+                        <SlidingTabPill layoutId="landing-catalog-format-pill" />
+                      ) : null}
+                      <span className="relative z-10">{tab.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </CinemaReveal>
 
-                    if (isCompactFiltered) {
-                      return (
-                        <motion.article
-                          layout
-                          key={card.id}
-                          initial={{ opacity: 0, scale: 0.96, y: 8 }}
-                          animate={{ opacity: 1, scale: 1, y: 0 }}
-                          exit={{ opacity: 0, scale: 0.96 }}
-                          transition={{ duration: 0.32, ease: CINEMA_EASE }}
-                          className="velvet-surface group @container relative flex min-w-0 items-stretch gap-4 rounded-2xl p-3.5 transition duration-300 hover:-translate-y-1 hover:border-accent-bright/55 sm:p-4"
-                        >
-                          <div
-                            className={`relative aspect-[2/3] w-24 shrink-0 overflow-hidden rounded-xl border border-line bg-gradient-to-br sm:w-28 ${visual.gradient}`}
-                          >
-                            {showRealPoster && posterUrl ? (
-                              <Image
-                                src={posterUrl}
-                                alt={card.title}
-                                fill
-                                sizes="(min-width: 640px) 112px, 96px"
-                                className="object-cover transition duration-500 group-hover:scale-[1.06]"
-                                onError={() => markImageFailed(posterKey)}
-                              />
-                            ) : (
-                              <PosterArtworkSvg motif={visual.motif} />
-                            )}
-                          </div>
+            <motion.div
+              layout
+              transition={{ duration: 0.38, ease: CINEMA_EASE }}
+              className={
+                isCompactFiltered
+                  ? 'grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-[repeat(2,minmax(0,1fr))]'
+                  : 'grid min-w-0 grid-cols-[repeat(2,minmax(0,1fr))] gap-3 sm:grid-cols-[repeat(4,minmax(0,1fr))] sm:gap-4 xl:grid-cols-[repeat(8,minmax(0,1fr))]'
+              }
+            >
+              <AnimatePresence mode="popLayout">
+                {visibleCatalogItems.map((card) => {
+                  const visual =
+                    CATALOG_CARD_VISUALS[card.id] ??
+                    CATALOG_CARD_VISUALS[
+                      FORMAT_FALLBACK_VISUAL[card.formatKey].visualKey
+                    ];
+                  const progressPct = getCatalogProgressPct(card.progress);
+                  const posterKey = `catalog:${card.id}`;
+                  const posterUrl =
+                    showcaseMedia?.[card.id as ShowcaseMediaId]?.posterUrl ??
+                    null;
+                  const showRealPoster =
+                    Boolean(posterUrl) && !failedImages.has(posterKey);
 
-                          <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">
-                            <div className="space-y-2">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="inline-flex h-6 items-center gap-1 rounded-lg border border-gold/40 bg-gold-soft px-2 font-mono text-[11px] font-bold tabular-nums text-gold">
-                                  ★ {card.score}
-                                </span>
-                                <span className="inline-flex h-6 items-center gap-1.5 rounded-lg border border-line bg-elevated px-2 font-mono text-[10px] font-semibold text-ink-secondary">
-                                  <span
-                                    className={`h-1.5 w-1.5 rounded-full ${FORMAT_DOT_CLASSES[card.formatKey]}`}
-                                  />
-                                  {card.formatLabel}
-                                </span>
-                              </div>
-
-                              <h3 className="truncate font-display text-lg font-extrabold tracking-tight text-ink">
-                                {card.title}
-                              </h3>
-
-                              <p className="font-mono text-xs tabular-nums text-ink-muted">
-                                {card.year} · {card.statusLabel}
-                              </p>
-                            </div>
-
-                            <div className="mt-4 space-y-1.5">
-                              <div className="flex items-center justify-between gap-2 font-mono text-[11px] tabular-nums text-ink-secondary">
-                                <span className="inline-flex items-center gap-1.5">
-                                  <span
-                                    className={`h-2 w-2 rounded-full ${STATUS_DOT_CLASSES[card.statusKey]}`}
-                                  />
-                                  {card.statusLabel}
-                                </span>
-                                <span className="font-semibold text-ink">
-                                  {card.progress}
-                                </span>
-                              </div>
-                              <div className="h-1.5 w-full overflow-hidden rounded-full bg-elevated">
-                                <div
-                                  className={`h-full rounded-full ${
-                                    card.statusKey === 'completed'
-                                      ? 'bg-status-completed'
-                                      : 'bg-accent-bright'
-                                  }`}
-                                  style={{ width: `${progressPct}%` }}
-                                />
-                              </div>
-                            </div>
-                          </div>
-
-                          <CatalogCardDetails
-                            card={card}
-                            variant="row"
-                            ariaPrefix={
-                              t.landing.catalogSection.detailsAriaPrefix
-                            }
-                          />
-                        </motion.article>
-                      );
-                    }
-
+                  if (isCompactFiltered) {
                     return (
                       <motion.article
                         layout
                         key={card.id}
-                        initial={{ opacity: 0, scale: 0.96, y: 10 }}
+                        initial={{ opacity: 0, scale: 0.96, y: 8 }}
                         animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.95 }}
+                        exit={{ opacity: 0, scale: 0.96 }}
                         transition={{ duration: 0.32, ease: CINEMA_EASE }}
-                        className="group flex min-w-0 flex-col gap-2.5"
+                        className="velvet-surface group @container relative flex min-w-0 items-stretch gap-4 rounded-2xl p-3.5 transition duration-300 hover:-translate-y-1 hover:border-accent-bright/55 sm:p-4"
                       >
                         <div
-                          className={`@container relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-line bg-gradient-to-br shadow-[inset_0_1px_0_rgba(255,255,250,0.08)] transition duration-300 group-hover:-translate-y-1.5 group-hover:border-accent-bright/65 group-hover:shadow-[0_18px_36px_-14px_rgba(145,47,64,0.38)] ${visual.gradient}`}
+                          className={`relative aspect-[2/3] w-24 shrink-0 overflow-hidden rounded-xl border border-line bg-gradient-to-br sm:w-28 ${visual.gradient}`}
                         >
                           {showRealPoster && posterUrl ? (
                             <Image
                               src={posterUrl}
                               alt={card.title}
                               fill
-                              sizes="(min-width: 1280px) 14vw, (min-width: 640px) 30vw, 48vw"
-                              className="object-cover transition duration-500 ease-out group-hover:scale-[1.05]"
+                              sizes="(min-width: 640px) 112px, 96px"
+                              className="object-cover transition duration-500 group-hover:scale-[1.06]"
                               onError={() => markImageFailed(posterKey)}
                             />
                           ) : (
                             <PosterArtworkSvg motif={visual.motif} />
                           )}
-
-                          <div className="absolute inset-x-2 top-2 z-10 flex items-center justify-between gap-1">
-                            <span className="inline-flex h-6 items-center gap-1 rounded-lg border border-[#EAB34B]/45 bg-black/75 px-2 font-mono text-[11px] font-bold tabular-nums text-[#EAB34B] backdrop-blur-md">
-                              ★ {card.score}
-                            </span>
-                            <span
-                              className={`inline-flex h-6 items-center rounded-lg border bg-black/75 px-1.5 text-[10px] font-semibold backdrop-blur-md ${FORMAT_BADGE_OVERLAY[card.formatKey]}`}
-                            >
-                              {card.formatLabel}
-                            </span>
-                          </div>
-
-                          <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/92 via-black/50 to-transparent px-2.5 pb-2.5 pt-9">
-                            <div className="flex min-w-0 items-center justify-between gap-1.5 font-mono text-[10px] font-medium tabular-nums text-[#FFFFFA]/90">
-                              <span className="min-w-0 truncate">
-                                {card.statusLabel}
-                              </span>
-                              <span className="shrink-0">{card.progress}</span>
-                            </div>
-                          </div>
-
-                          <div className="absolute inset-x-0 bottom-0 z-10 h-1 bg-white/15">
-                            <div
-                              className={`h-full ${
-                                card.statusKey === 'completed'
-                                  ? 'bg-[#34D399]'
-                                  : 'bg-[#912F40]'
-                              }`}
-                              style={{ width: `${progressPct}%` }}
-                            />
-                          </div>
-
-                          <CatalogCardDetails
-                            card={card}
-                            ariaPrefix={
-                              t.landing.catalogSection.detailsAriaPrefix
-                            }
-                          />
                         </div>
 
-                        <div className="space-y-1 px-0.5">
-                          <div className="flex items-center gap-1.5">
-                            <span
-                              className={`h-2 w-2 shrink-0 rounded-full ${STATUS_DOT_CLASSES[card.statusKey]}`}
-                            />
-                            <h3 className="truncate font-display text-sm font-semibold text-ink transition-colors group-hover:text-accent-bright">
+                        <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">
+                          <div className="space-y-2">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="inline-flex h-6 items-center gap-1 rounded-lg border border-gold/40 bg-gold-soft px-2 font-mono text-[11px] font-bold tabular-nums text-gold">
+                                ★ {card.score}
+                              </span>
+                              <span className="inline-flex h-6 items-center gap-1.5 rounded-lg border border-line bg-elevated px-2 font-mono text-[10px] font-semibold text-ink-secondary">
+                                <span
+                                  className={`h-1.5 w-1.5 rounded-full ${FORMAT_DOT_CLASSES[card.formatKey]}`}
+                                />
+                                {card.formatLabel}
+                              </span>
+                            </div>
+
+                            <h3 className="truncate font-display text-lg font-extrabold tracking-tight text-ink">
                               {card.title}
                             </h3>
+
+                            <p className="font-mono text-xs tabular-nums text-ink-muted">
+                              {card.year} · {card.statusLabel}
+                            </p>
                           </div>
-                          <p className="truncate font-mono text-[11px] tabular-nums text-ink-muted">
-                            {card.formatLabel} · {card.year}
-                          </p>
+
+                          <div className="mt-4 space-y-1.5">
+                            <div className="flex items-center justify-between gap-2 font-mono text-[11px] tabular-nums text-ink-secondary">
+                              <span className="inline-flex items-center gap-1.5">
+                                <span
+                                  className={`h-2 w-2 rounded-full ${STATUS_DOT_CLASSES[card.statusKey]}`}
+                                />
+                                {card.statusLabel}
+                              </span>
+                              <span className="font-semibold text-ink">
+                                {card.progress}
+                              </span>
+                            </div>
+                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-elevated">
+                              <div
+                                className={`h-full rounded-full ${
+                                  card.statusKey === 'completed'
+                                    ? 'bg-status-completed'
+                                    : 'bg-accent-bright'
+                                }`}
+                                style={{ width: `${progressPct}%` }}
+                              />
+                            </div>
+                          </div>
                         </div>
+
+                        <CatalogCardDetails
+                          card={card}
+                          variant="row"
+                          ariaPrefix={
+                            t.landing.catalogSection.detailsAriaPrefix
+                          }
+                        />
                       </motion.article>
                     );
-                  })}
-                </AnimatePresence>
-              </motion.div>
-            </div>
+                  }
 
-            {/* Right: Top Highlights Editorial Panel */}
-            <CinemaReveal
-              delay={0.1}
-              className="min-w-0 lg:col-span-4 xl:col-span-3"
-            >
-              <aside className="velvet-surface min-w-0 rounded-2xl p-4 sm:p-5">
-                <div className="flex min-w-0 items-center justify-between gap-2 border-b border-line pb-3.5">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span
-                      aria-hidden="true"
-                      className="h-5 w-1 shrink-0 rounded-full bg-accent"
-                    />
-                    <div className="min-w-0">
-                      <h2 className="truncate font-display text-base font-extrabold tracking-tight text-ink">
-                        {t.landing.catalogSection.rankingTitle}
-                      </h2>
-                      <p className="font-mono text-[10px] leading-snug text-ink-muted">
-                        {t.landing.catalogSection.rankingSubtitle}
-                      </p>
-                    </div>
-                  </div>
-                  <span className="shrink-0 rounded-lg border border-gold/35 bg-gold-soft px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums whitespace-nowrap text-gold">
-                    {t.landing.showcase.avgBadge}
-                  </span>
-                </div>
-
-                <ol className="mt-3 space-y-1.5">
-                  {t.landing.catalogSection.ranking.map((item) => {
-                    const isFirst = item.rank === '1';
-                    const mediaId = RANKING_MEDIA_IDS[item.rank];
-                    const visual = mediaId
-                      ? (CATALOG_CARD_VISUALS[mediaId] ??
-                        CATALOG_CARD_VISUALS.frieren)
-                      : CATALOG_CARD_VISUALS.frieren;
-                    const thumbKey = `ranking:${item.rank}`;
-                    const posterUrl = mediaId
-                      ? (showcaseMedia?.[mediaId]?.posterUrl ?? null)
-                      : null;
-                    const showThumb =
-                      Boolean(posterUrl) && !failedImages.has(thumbKey);
-                    const details = t.landing.catalogSection.items.find(
-                      (card) => card.id === mediaId,
-                    );
-
-                    return (
-                      <li
-                        key={item.rank}
-                        className={`group relative flex items-center gap-3 rounded-xl px-2.5 py-2.5 lg:max-[1439px]:gap-2 lg:max-[1439px]:px-1.5 transition duration-200 hover:z-30 hover:translate-x-1 focus-within:z-30 ${
-                          isFirst
-                            ? 'border border-gold/30 bg-gold-soft/45'
-                            : 'border border-transparent hover:border-line hover:bg-elevated/55'
-                        }`}
+                  return (
+                    <motion.article
+                      layout
+                      key={card.id}
+                      initial={{ opacity: 0, scale: 0.96, y: 10 }}
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.95 }}
+                      transition={{ duration: 0.32, ease: CINEMA_EASE }}
+                      className="group flex min-w-0 flex-col gap-2.5"
+                    >
+                      <div
+                        className={`@container relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-line bg-gradient-to-br shadow-[inset_0_1px_0_rgba(255,255,250,0.08)] transition duration-300 group-hover:-translate-y-1.5 group-hover:border-accent-bright/65 group-hover:shadow-[0_18px_36px_-14px_rgba(145,47,64,0.38)] ${visual.gradient}`}
                       >
-                        <span
-                          className={`w-7 shrink-0 text-center font-display text-xl font-extrabold leading-none tabular-nums lg:max-[1439px]:w-5 lg:max-[1439px]:text-sm ${
-                            isFirst ? 'text-gold' : 'text-ink-muted/65'
-                          }`}
-                        >
-                          0{item.rank}
-                        </span>
+                        {showRealPoster && posterUrl ? (
+                          <Image
+                            src={posterUrl}
+                            alt={card.title}
+                            fill
+                            sizes="(min-width: 1280px) 12vw, (min-width: 640px) 24vw, 48vw"
+                            className="object-cover transition duration-500 ease-out group-hover:scale-[1.05]"
+                            onError={() => markImageFailed(posterKey)}
+                          />
+                        ) : (
+                          <PosterArtworkSvg motif={visual.motif} />
+                        )}
 
-                        <div
-                          className={`relative aspect-[2/3] w-9 shrink-0 overflow-hidden lg:max-[1439px]:w-7 rounded-md border border-line bg-elevated bg-gradient-to-br shadow-xs ${visual.gradient}`}
-                        >
-                          {showThumb && posterUrl ? (
-                            <Image
-                              src={posterUrl}
-                              alt={item.title}
-                              fill
-                              sizes="36px"
-                              className="object-cover transition duration-300 group-hover:scale-105"
-                              onError={() => markImageFailed(thumbKey)}
-                            />
-                          ) : (
-                            <PosterArtworkSvg motif={visual.motif} />
-                          )}
+                        <div className="absolute inset-x-2 top-2 z-10 flex items-center justify-between gap-1">
+                          <span className="inline-flex h-6 items-center gap-1 rounded-lg border border-[#EAB34B]/45 bg-black/75 px-2 font-mono text-[11px] font-bold tabular-nums text-[#EAB34B] backdrop-blur-md">
+                            ★ {card.score}
+                          </span>
+                          <span
+                            className={`inline-flex h-6 items-center rounded-lg border bg-black/75 px-1.5 text-[10px] font-semibold backdrop-blur-md ${FORMAT_BADGE_OVERLAY[card.formatKey]}`}
+                          >
+                            {card.formatLabel}
+                          </span>
                         </div>
 
-                        <div className="@container min-w-0 flex-1 space-y-0.5">
-                          <p className="line-clamp-2 font-display text-sm font-bold leading-tight text-ink">
-                            {item.title}
-                          </p>
-                          <div className="flex flex-col text-[11px] text-ink-secondary @[10rem]:flex-row @[10rem]:items-center @[10rem]:gap-1.5">
-                            <span className="flex items-center gap-1.5">
-                              <span
-                                className={`h-1.5 w-1.5 shrink-0 rounded-full ${FORMAT_DOT_CLASSES[item.formatKey]}`}
-                              />
-                              <span className="whitespace-nowrap">
-                                {item.formatLabel}
-                              </span>
+                        <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/92 via-black/50 to-transparent px-2.5 pb-2.5 pt-9">
+                          <div className="flex min-w-0 items-center justify-between gap-1.5 font-mono text-[10px] font-medium tabular-nums text-[#FFFFFA]/90">
+                            <span className="min-w-0 truncate">
+                              {card.statusLabel}
                             </span>
-                            <span className="hidden text-ink-muted @[10rem]:inline">
-                              ·
-                            </span>
-                            <span className="font-mono whitespace-nowrap tabular-nums text-ink-muted">
-                              {item.progress}
-                            </span>
+                            <span className="shrink-0">{card.progress}</span>
                           </div>
                         </div>
 
-                        <span
-                          className={`inline-flex h-7 shrink-0 items-center rounded-lg border px-2 font-mono text-xs font-bold tabular-nums lg:max-[1439px]:px-1 lg:max-[1439px]:text-[11px] ${
-                            isFirst
-                              ? 'border-gold/45 bg-gold-soft text-gold'
-                              : 'border-gold/25 bg-gold-soft/60 text-gold'
-                          }`}
-                        >
-                          ★ {item.score}
-                        </span>
-
-                        {details ? (
-                          <RankingRowDetails
-                            card={details}
-                            score={item.score}
-                            ariaPrefix={
-                              t.landing.catalogSection.detailsAriaPrefix
-                            }
+                        <div className="absolute inset-x-0 bottom-0 z-10 h-1 bg-white/15">
+                          <div
+                            className={`h-full ${
+                              card.statusKey === 'completed'
+                                ? 'bg-[#34D399]'
+                                : 'bg-[#912F40]'
+                            }`}
+                            style={{ width: `${progressPct}%` }}
                           />
-                        ) : null}
-                      </li>
-                    );
-                  })}
-                </ol>
-              </aside>
-            </CinemaReveal>
+                        </div>
+
+                        <CatalogCardDetails
+                          card={card}
+                          ariaPrefix={
+                            t.landing.catalogSection.detailsAriaPrefix
+                          }
+                        />
+                      </div>
+
+                      <div className="space-y-1 px-0.5">
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className={`h-2 w-2 shrink-0 rounded-full ${STATUS_DOT_CLASSES[card.statusKey]}`}
+                          />
+                          <h3 className="truncate font-display text-sm font-semibold text-ink transition-colors group-hover:text-accent-bright">
+                            {card.title}
+                          </h3>
+                        </div>
+                        <p className="truncate font-mono text-[11px] tabular-nums text-ink-muted">
+                          {card.formatLabel} · {card.year}
+                        </p>
+                      </div>
+                    </motion.article>
+                  );
+                })}
+              </AnimatePresence>
+            </motion.div>
           </div>
         </section>
 

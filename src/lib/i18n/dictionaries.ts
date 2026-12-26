@@ -97,7 +97,6 @@ export const dictionaries: Record<Locale, Dictionary> = {
       showcase: {
         handle: '/u/editorial',
         liveTag: 'PERFIL PARTILHÁVEL',
-        avgBadge: '★ 9.4 média',
         episodesBadge: '148 ep. vistos',
         cards: [
           {
@@ -196,58 +195,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
       },
       catalogSection: {
         title: 'Biblioteca Unificada',
-        rankingTitle: 'Top Destaques',
-        rankingSubtitle: 'Classificação média em SQL',
         tabsAria: 'Filtrar pré-visualização por formato',
         detailsAriaPrefix: 'Ver detalhes de',
         items: buildCatalogCards('pt'),
-        ranking: [
-          {
-            rank: '1',
-            title: 'Sousou no Frieren',
-            formatKey: 'anime',
-            formatLabel: 'Anime',
-            score: '10.0',
-            progress: '28 / 28 ep.',
-            year: '2023',
-          },
-          {
-            rank: '2',
-            title: 'Dune: Part Two',
-            formatKey: 'movie',
-            formatLabel: 'Filme',
-            score: '9.4',
-            progress: '1 / 1',
-            year: '2024',
-          },
-          {
-            rank: '3',
-            title: 'Severance',
-            formatKey: 'tv',
-            formatLabel: 'Série',
-            score: '9.2',
-            progress: '16 / 19 ep.',
-            year: '2025',
-          },
-          {
-            rank: '4',
-            title: 'Shōgun',
-            formatKey: 'tv',
-            formatLabel: 'Série',
-            score: '9.1',
-            progress: '10 / 10 ep.',
-            year: '2024',
-          },
-          {
-            rank: '5',
-            title: 'Past Lives',
-            formatKey: 'movie',
-            formatLabel: 'Filme',
-            score: '9.0',
-            progress: '1 / 1',
-            year: '2023',
-          },
-        ],
       },
       ticker: [
         'PESQUISA PARALELA TMDB REST + ANILIST GRAPHQL',
@@ -953,7 +903,6 @@ export const dictionaries: Record<Locale, Dictionary> = {
       showcase: {
         handle: '/u/editorial',
         liveTag: 'SHAREABLE PROFILE',
-        avgBadge: '★ 9.4 avg',
         episodesBadge: '148 ep. watched',
         cards: [
           {
@@ -1052,58 +1001,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
       },
       catalogSection: {
         title: 'Unified Library',
-        rankingTitle: 'Top Highlights',
-        rankingSubtitle: 'Live SQL score ranking',
         tabsAria: 'Filter catalog preview by format',
         detailsAriaPrefix: 'Show details for',
         items: buildCatalogCards('en'),
-        ranking: [
-          {
-            rank: '1',
-            title: 'Sousou no Frieren',
-            formatKey: 'anime',
-            formatLabel: 'Anime',
-            score: '10.0',
-            progress: '28 / 28 ep.',
-            year: '2023',
-          },
-          {
-            rank: '2',
-            title: 'Dune: Part Two',
-            formatKey: 'movie',
-            formatLabel: 'Movie',
-            score: '9.4',
-            progress: '1 / 1',
-            year: '2024',
-          },
-          {
-            rank: '3',
-            title: 'Severance',
-            formatKey: 'tv',
-            formatLabel: 'TV Series',
-            score: '9.2',
-            progress: '16 / 19 ep.',
-            year: '2025',
-          },
-          {
-            rank: '4',
-            title: 'Shōgun',
-            formatKey: 'tv',
-            formatLabel: 'TV Series',
-            score: '9.1',
-            progress: '10 / 10 ep.',
-            year: '2024',
-          },
-          {
-            rank: '5',
-            title: 'Past Lives',
-            formatKey: 'movie',
-            formatLabel: 'Movie',
-            score: '9.0',
-            progress: '1 / 1',
-            year: '2023',
-          },
-        ],
       },
       ticker: [
         'PARALLEL TMDB REST + ANILIST GRAPHQL SEARCH',

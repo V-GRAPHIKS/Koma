@@ -145,6 +145,20 @@ export function MediaSearchBar({
     () => new Set(),
   );
 
+  // Every opening starts from an empty box. Done on the `open` change itself,
+  // because the parent can close the dialog without going through `setOpen`.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
+    if (!open) {
+      setQuery('');
+      setResults([]);
+      setSearchError(null);
+      setIsSearching(false);
+      setHasSearched(false);
+    }
+  }
+
   const searchTypeOptions: { value: SearchFilterType; label: string }[] = [
     { value: 'all', label: t.common.formats.allShort },
     { value: 'movie', label: t.common.formats.movies },
@@ -196,6 +210,7 @@ export function MediaSearchBar({
     if (!open) {
       wasOpenRef.current = false;
       pendingCycleAdvanceRef.current = false;
+      queryRef.current = '';
       return;
     }
 

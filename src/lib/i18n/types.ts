@@ -39,16 +39,6 @@ export interface CatalogPreviewCardCopy {
   synopsis: string;
 }
 
-export interface RankedPreviewCopy {
-  rank: string;
-  title: string;
-  formatKey: 'movie' | 'tv' | 'anime';
-  formatLabel: string;
-  score: string;
-  progress: string;
-  year: string;
-}
-
 export interface LandingPillarCopy {
   number: string;
   tag: string;
@@ -151,7 +141,6 @@ export interface Dictionary {
     showcase: {
       handle: string;
       liveTag: string;
-      avgBadge: string;
       episodesBadge: string;
       cards: readonly [
         ShowcaseCardCopy,
@@ -177,18 +166,9 @@ export interface Dictionary {
     };
     catalogSection: {
       title: string;
-      rankingTitle: string;
-      rankingSubtitle: string;
       tabsAria: string;
       detailsAriaPrefix: string;
       items: readonly CatalogPreviewCardCopy[];
-      ranking: readonly [
-        RankedPreviewCopy,
-        RankedPreviewCopy,
-        RankedPreviewCopy,
-        RankedPreviewCopy,
-        RankedPreviewCopy,
-      ];
     };
     ticker: readonly string[];
     pillarsSection: {

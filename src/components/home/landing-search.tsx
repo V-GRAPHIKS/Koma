@@ -101,6 +101,9 @@ export function LandingSearch({
   const close = useCallback(() => {
     setIsOpen(false);
     setSelected(null);
+    // The next search starts from an empty box.
+    setQuery('');
+    setOutcome(null);
     triggerRef.current?.focus();
   }, []);
 
