@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { LandingMediaDetails } from '@/components/home/landing-media-details';
+import { useDialogKeyboard } from '@/components/home/use-dialog-keyboard';
 import { useReloadRotation } from '@/components/home/use-reload-rotation';
 import { MEDIA_TYPE_BADGE_STYLES } from '@/components/library/entry-card';
 import { useI18n } from '@/components/providers/preferences-provider';
@@ -25,8 +26,6 @@ interface SearchOutcome {
 
 const SEARCH_DEBOUNCE_MS = 300;
 const RECOMMENDATION_SET_SIZE = 6;
-const FOCUSABLE_SELECTOR =
-  'button:not([disabled]), input:not([disabled]), a[href], iframe';
 
 function SearchIcon({ className }: { className: string }) {
   return (
@@ -48,8 +47,8 @@ function SearchIcon({ className }: { className: string }) {
 }
 
 /**
- * Read-only catalog search for the landing page: it shows information about
- * movies, series and anime, and never touches a user's library.
+ * Catalog search for the landing page: information about movies, series and
+ * anime, with a shortcut to save a title to the library.
  */
 export function LandingSearch({
   recommendations = [],
@@ -120,19 +119,6 @@ export function LandingSearch({
   }, []);
 
   useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [isOpen]);
-
-  useEffect(() => {
     if (!isOpen || selected) {
       return;
     }
@@ -141,51 +127,14 @@ export function LandingSearch({
     return () => clearTimeout(focusTimer);
   }, [isOpen, selected]);
 
-  useEffect(() => {
-    if (!isOpen) {
-      return;
+  const handleEscape = useCallback(() => {
+    if (selected) {
+      setSelected(null);
+    } else {
+      close();
     }
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        if (selected) {
-          setSelected(null);
-        } else {
-          close();
-        }
-        return;
-      }
-
-      if (event.key !== 'Tab' || !panelRef.current) {
-        return;
-      }
-
-      // Keep keyboard focus inside the dialog, skipping the hidden view.
-      const focusable = Array.from(
-        panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-      ).filter((element) => element.offsetParent !== null);
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (!first || !last) {
-        return;
-      }
-
-      const active = document.activeElement;
-      const isOutside = !panelRef.current.contains(active);
-
-      if (event.shiftKey && (active === first || isOutside)) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && (active === last || isOutside)) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [close, isOpen, selected]);
+  }, [close, selected]);
+  useDialogKeyboard(isOpen, panelRef, handleEscape);
 
   useEffect(() => {
     if (!isOpen || requestKey === null || outcome?.key === requestKey) {

@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { LandingLibraryButton } from '@/components/home/landing-library-button';
 import { MEDIA_TYPE_BADGE_STYLES } from '@/components/library/entry-card';
 import { useI18n } from '@/components/providers/preferences-provider';
 import type {
@@ -12,7 +13,8 @@ import type {
 
 interface LandingMediaDetailsProps {
   item: UnifiedMediaItem;
-  onBack: () => void;
+  /** Omitted when there is no list to go back to. */
+  onBack?: () => void;
   onClose: () => void;
 }
 
@@ -188,6 +190,7 @@ export function LandingMediaDetails({
   const [outcome, setOutcome] = useState<DetailsOutcome | null>(null);
   const [attempt, setAttempt] = useState(0);
   const backRef = useRef<HTMLButtonElement | null>(null);
+  const closeRef = useRef<HTMLButtonElement | null>(null);
 
   const url = `/api/media/details/${item.type}/${encodeURIComponent(item.externalId)}?lang=${locale}`;
   const requestKey = `${url}#${attempt}`;
@@ -195,7 +198,7 @@ export function LandingMediaDetails({
   const details = current?.details ?? null;
 
   useEffect(() => {
-    backRef.current?.focus();
+    (backRef.current ?? closeRef.current)?.focus();
   }, []);
 
   useEffect(() => {
@@ -258,16 +261,21 @@ export function LandingMediaDetails({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center justify-between gap-2 border-b border-line bg-elevated/45 px-4 py-3 sm:px-5">
+        {onBack ? (
+          <button
+            ref={backRef}
+            type="button"
+            onClick={onBack}
+            className="inline-flex h-9 items-center gap-2 rounded-xl border border-line-strong bg-surface px-3 text-xs font-semibold text-ink transition hover:border-accent-bright/70 hover:bg-elevated"
+          >
+            <span aria-hidden="true">←</span>
+            {t.landing.search.back}
+          </button>
+        ) : (
+          <span />
+        )}
         <button
-          ref={backRef}
-          type="button"
-          onClick={onBack}
-          className="inline-flex h-9 items-center gap-2 rounded-xl border border-line-strong bg-surface px-3 text-xs font-semibold text-ink transition hover:border-accent-bright/70 hover:bg-elevated"
-        >
-          <span aria-hidden="true">←</span>
-          {t.landing.search.back}
-        </button>
-        <button
+          ref={closeRef}
           type="button"
           onClick={onClose}
           aria-label={t.library.search.closeSearch}
@@ -342,6 +350,13 @@ export function LandingMediaDetails({
                   <span className="text-ink-muted">{creditsLabel}: </span>
                   {details.credits.join(', ')}
                 </p>
+              ) : null}
+              {details ? (
+                <LandingLibraryButton
+                  key={`${item.source}:${item.type}:${item.externalId}`}
+                  item={item}
+                  details={details}
+                />
               ) : null}
             </div>
           </div>

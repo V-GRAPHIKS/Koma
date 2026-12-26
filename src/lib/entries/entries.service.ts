@@ -360,6 +360,27 @@ export async function listUserEntries(
   };
 }
 
+export async function findUserEntryByMedia(
+  userId: string,
+  media: Pick<CreateEntryInput['media'], 'source' | 'externalId' | 'type'>,
+): Promise<UserEntryDTO | null> {
+  const [row] = await db
+    .select({ entry: userEntries, media: mediaItems })
+    .from(userEntries)
+    .innerJoin(mediaItems, eq(userEntries.mediaItemId, mediaItems.id))
+    .where(
+      and(
+        eq(userEntries.userId, userId),
+        eq(mediaItems.source, media.source),
+        eq(mediaItems.externalId, media.externalId),
+        eq(mediaItems.type, media.type),
+      ),
+    )
+    .limit(1);
+
+  return row ? serializeUserEntry(row) : null;
+}
+
 export async function createUserEntry(
   userId: string,
   input: CreateEntryInput,

@@ -105,7 +105,6 @@ export interface Dictionary {
     navSignIn: string;
     navRegister: string;
     navOpenLibrary: string;
-    eyebrow: string;
     titleBefore: string;
     titleAccent: string;
     titleAfter: string;
@@ -119,6 +118,11 @@ export interface Dictionary {
       dialogAria: string;
       hint: string;
       back: string;
+      libraryRemove: string;
+      libraryConfirmRemove: string;
+      libraryRemoveWarning: string;
+      libraryLoginHint: string;
+      libraryFailed: string;
       synopsis: string;
       noSynopsis: string;
       englishSynopsis: string;

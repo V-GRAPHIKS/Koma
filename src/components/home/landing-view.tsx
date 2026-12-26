@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from 'react';
 import { CatalogCardDetails } from '@/components/home/catalog-card-details';
+import { LandingDetailsDialog } from '@/components/home/landing-details-dialog';
 import { useReloadRotation } from '@/components/home/use-reload-rotation';
 import { useI18n } from '@/components/providers/preferences-provider';
 import {
@@ -34,6 +35,8 @@ import type {
   ShowcaseMediaId,
   ShowcaseMediaMap,
 } from '@/lib/showcase/showcase-media';
+import { getAmbientColor } from '@/lib/showcase/ambient-color';
+import { toShowcaseMediaItem } from '@/lib/showcase/showcase-sources';
 
 interface SessionUsernameProps {
   username: string | null;
@@ -231,14 +234,6 @@ const FORMAT_BADGE_OVERLAY: Record<'movie' | 'tv' | 'anime', string> = {
   movie: 'border-[#DF5B72]/45 text-[#F69AA9]',
   tv: 'border-[#63B3ED]/45 text-[#9CD3F8]',
   anime: 'border-[#C084FC]/45 text-[#DFB8FE]',
-};
-
-const FORMAT_BADGE_HERO: Record<'movie' | 'tv' | 'anime', string> = {
-  movie:
-    'border-format-movie/35 bg-surface/90 text-format-movie shadow-xs dark:border-[#DF5B72]/45 dark:bg-[#101014]/85 dark:text-[#F69AA9]',
-  tv: 'border-format-tv/35 bg-surface/90 text-format-tv shadow-xs dark:border-[#63B3ED]/45 dark:bg-[#101014]/85 dark:text-[#9CD3F8]',
-  anime:
-    'border-format-anime/35 bg-surface/90 text-format-anime shadow-xs dark:border-[#C084FC]/45 dark:bg-[#101014]/85 dark:text-[#DFB8FE]',
 };
 
 const FORMAT_DOT_CLASSES: Record<'movie' | 'tv' | 'anime', string> = {
@@ -812,6 +807,8 @@ export function LandingView({
   const [isHeroPaused, setIsHeroPaused] = useState(false);
   const [catalogFormat, setCatalogFormat] = useState<FormatFilterKey>('all');
   const [demoEpisode, setDemoEpisode] = useState(16);
+  const [heroGlow, setHeroGlow] = useState<string | null>(null);
+  const [openedItem, setOpenedItem] = useState<UnifiedMediaItem | null>(null);
   const catalogSetIndex = useReloadRotation(
     CATALOG_SET_STORAGE_KEY,
     Math.ceil(t.landing.catalogSection.items.length / CATALOG_SET_SIZE),
@@ -1019,6 +1016,23 @@ export function LandingView({
     slideCount,
   ]);
 
+  const updateHeroGlow = (image: HTMLImageElement) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 24;
+    canvas.height = 24;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    if (!context) {
+      return;
+    }
+    try {
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+      setHeroGlow(getAmbientColor(data));
+    } catch {
+      // A cross-origin image cannot be read; keep the previous colour.
+    }
+  };
+
   const markImageFailed = (imageKey: string) => {
     setFailedImages((prev) => {
       if (prev.has(imageKey)) {
@@ -1168,6 +1182,7 @@ export function LandingView({
                     priority
                     sizes="(min-width: 1024px) 70vw, 100vw"
                     className="animate-ken-burns object-cover object-center opacity-60 sm:opacity-70 lg:opacity-95 dark:opacity-65"
+                    onLoad={(event) => updateHeroGlow(event.currentTarget)}
                     onError={() => markImageFailed(heroStageImageErrorKey)}
                   />
                 ) : (
@@ -1181,62 +1196,32 @@ export function LandingView({
             <div className="absolute inset-0 bg-gradient-to-t from-canvas via-canvas/55 to-canvas/15 lg:from-canvas/85 lg:via-transparent lg:via-20% lg:to-transparent dark:from-[#080705] dark:via-transparent dark:to-[#080705]/55" />
           </div>
 
+          {/* Soft glow that takes its colour from the current cover */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 block dark:hidden"
+            className="pointer-events-none absolute inset-0 transition-[background-color,opacity] duration-1000 ease-out [mask-image:radial-gradient(840px_circle_at_16%_24%,black,transparent_62%)]"
+            style={{
+              backgroundColor: heroGlow ?? 'transparent',
+              opacity: heroGlow ? 0.22 : 0,
+            }}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
             style={{
               backgroundImage:
-                'radial-gradient(640px circle at 14% 28%, rgba(158, 43, 64, 0.08), transparent 60%)',
+                'radial-gradient(520px circle at 64% 84%, rgba(234, 179, 75, 0.08), transparent 62%)',
             }}
           />
 
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 hidden dark:block"
-            style={{
-              backgroundImage:
-                'radial-gradient(840px circle at 16% 24%, rgba(112, 38, 50, 0.46), transparent 62%), radial-gradient(720px circle at 84% 28%, rgba(145, 47, 64, 0.34), transparent 64%), radial-gradient(520px circle at 64% 84%, rgba(234, 179, 75, 0.08), transparent 62%)',
-            }}
-          />
-
-          <div className="relative z-10 mx-auto flex w-full max-w-[1920px] flex-1 flex-col justify-end px-4 py-12 sm:px-6 sm:py-16 lg:px-10 lg:py-20">
+          <div className="relative z-10 mx-auto flex w-full max-w-[1920px] flex-1 flex-col justify-end px-4 py-12 sm:px-6 sm:py-16 lg:px-10 lg:pt-20 lg:pb-[clamp(6rem,18vh,13rem)]">
             <div className="grid min-w-0 items-end gap-10 lg:grid-cols-12">
               <CinemaStagger
                 immediate
                 staggerChildren={0.08}
                 className="min-w-0 space-y-6 lg:col-span-7 xl:col-span-6"
               >
-                <CinemaStaggerItem y={12}>
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={activeSlide.id}
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -4 }}
-                      transition={{ duration: 0.3, ease: CINEMA_EASE }}
-                      className="flex flex-wrap items-center gap-2"
-                    >
-                      <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-gold/40 bg-gold-soft px-3 font-mono text-xs font-bold tabular-nums text-gold shadow-xs dark:border-[#EAB34B]/45 dark:bg-[#EAB34B]/15 dark:text-[#EAB34B]">
-                        ★ {activeSlide.score}
-                      </span>
-                      <span
-                        className={`inline-flex h-7 items-center rounded-full border px-3 font-mono text-[11px] font-bold tracking-wider backdrop-blur-md ${FORMAT_BADGE_HERO[activeSlide.formatKey]}`}
-                      >
-                        {activeSlide.formatLabel}
-                      </span>
-                      <span className="inline-flex h-7 items-center rounded-full border border-line bg-surface/90 px-3 font-mono text-[11px] font-semibold tabular-nums text-ink-secondary shadow-xs dark:border-[#40434E]/75 dark:bg-[#101014]/85 dark:text-[#B4B6C2]">
-                        {activeSlide.year
-                          ? `${activeSlide.year} · ${activeSlide.source}`
-                          : activeSlide.source}
-                      </span>
-                    </motion.div>
-                  </AnimatePresence>
-                </CinemaStaggerItem>
-
-                <CinemaStaggerItem y={18} className="space-y-3.5">
-                  <p className="font-mono text-xs font-semibold uppercase tracking-[0.2em] text-accent-bright dark:text-[#DF5B72]">
-                    {t.landing.eyebrow}
-                  </p>
+                <CinemaStaggerItem y={18} className="space-y-4">
                   <h1 className="font-display text-4xl font-extrabold tracking-tight text-ink sm:text-5xl lg:text-6xl xl:text-[64px] xl:leading-[1.01] dark:text-[#FFFFFA]">
                     {t.landing.titleBefore}{' '}
                     <span className="bg-gradient-to-r from-[#9E2B40] via-[#BE2E49] to-[#B46E09] bg-clip-text text-transparent dark:from-[#DF5B72] dark:via-[#F28598] dark:to-[#EAB34B]">
@@ -1522,6 +1507,9 @@ export function LandingView({
                   const showRealPoster =
                     Boolean(posterUrl) && !failedImages.has(posterKey);
 
+                  const openDetails = () =>
+                    setOpenedItem(toShowcaseMediaItem({ ...card, posterUrl }));
+
                   if (isCompactFiltered) {
                     return (
                       <motion.article
@@ -1599,6 +1587,7 @@ export function LandingView({
                         </div>
 
                         <CatalogCardDetails
+                          onOpen={openDetails}
                           card={card}
                           variant="row"
                           ariaPrefix={
@@ -1667,6 +1656,7 @@ export function LandingView({
                         </div>
 
                         <CatalogCardDetails
+                          onOpen={openDetails}
                           card={card}
                           ariaPrefix={
                             t.landing.catalogSection.detailsAriaPrefix
@@ -1812,6 +1802,11 @@ export function LandingView({
           </div>
         </div>
       </footer>
+
+      <LandingDetailsDialog
+        item={openedItem}
+        onClose={() => setOpenedItem(null)}
+      />
     </div>
   );
 }

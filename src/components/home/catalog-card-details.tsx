@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
 import type { CatalogPreviewCardCopy } from '@/lib/i18n/types';
 
 interface CatalogCardDetailsProps {
@@ -45,57 +44,6 @@ const CARD_DETAILS_STYLES = {
   },
 } as const;
 
-/**
- * Tap state for a details panel. Hover and keyboard focus are handled by CSS;
- * this only keeps the panel open on touch screens.
- */
-function usePinnedPanel() {
-  const [isPinned, setIsPinned] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const panelId = useId();
-
-  useEffect(() => {
-    if (!isPinned) {
-      return;
-    }
-
-    function handlePointerDown(event: PointerEvent) {
-      if (!triggerRef.current?.contains(event.target as Node)) {
-        setIsPinned(false);
-      }
-    }
-
-    document.addEventListener('pointerdown', handlePointerDown);
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown);
-    };
-  }, [isPinned]);
-
-  const triggerProps = {
-    ref: triggerRef,
-    type: 'button' as const,
-    'aria-expanded': isPinned,
-    'aria-controls': panelId,
-    onClick: () => setIsPinned((previous) => !previous),
-    onPointerLeave: (event: React.PointerEvent) => {
-      if (event.pointerType === 'mouse') {
-        setIsPinned(false);
-      }
-    },
-    onBlur: () => setIsPinned(false),
-    onKeyDown: (event: React.KeyboardEvent<HTMLButtonElement>) => {
-      if (event.key === 'Escape') {
-        setIsPinned(false);
-        event.currentTarget.blur();
-      }
-    },
-    className:
-      'absolute inset-0 z-30 cursor-default rounded-[inherit] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-bright',
-  };
-
-  return { isPinned, panelId, triggerProps };
-}
-
 const PANEL_HIDDEN_CLASSES =
   'invisible opacity-0 group-hover:visible group-hover:opacity-100 group-has-focus-visible:visible group-has-focus-visible:opacity-100';
 
@@ -106,25 +54,21 @@ const PANEL_HIDDEN_CLASSES =
 export function CatalogCardDetails({
   card,
   ariaPrefix,
+  onOpen,
   variant = 'cover',
-}: CatalogCardDetailsProps & { variant?: keyof typeof CARD_DETAILS_STYLES }) {
-  const { isPinned, panelId, triggerProps } = usePinnedPanel();
+}: CatalogCardDetailsProps & {
+  onOpen: () => void;
+  variant?: keyof typeof CARD_DETAILS_STYLES;
+}) {
   const styles = CARD_DETAILS_STYLES[variant];
 
   return (
     <>
       <div
-        id={panelId}
-        className={`pointer-events-none absolute inset-0 z-20 overflow-hidden rounded-[inherit] bg-black/[0.94] text-left text-[#FFFFFA] backdrop-blur-sm transition-all duration-300 ease-out motion-reduce:transition-none ${styles.panel} ${
-          isPinned ? 'visible opacity-100' : PANEL_HIDDEN_CLASSES
-        }`}
+        className={`pointer-events-none absolute inset-0 z-20 overflow-hidden rounded-[inherit] bg-black/[0.94] text-left text-[#FFFFFA] backdrop-blur-sm transition-all duration-300 ease-out motion-reduce:transition-none ${styles.panel} ${PANEL_HIDDEN_CLASSES}`}
       >
         <div
-          className={`flex h-full flex-col transition-transform duration-300 ease-out motion-reduce:transition-none ${styles.body} ${
-            isPinned
-              ? 'translate-y-0'
-              : 'translate-y-4 group-hover:translate-y-0 group-has-focus-visible:translate-y-0'
-          }`}
+          className={`flex h-full translate-y-4 flex-col transition-transform duration-300 ease-out group-hover:translate-y-0 group-has-focus-visible:translate-y-0 motion-reduce:transition-none ${styles.body}`}
         >
           <div className={styles.heading}>
             <p className={`font-display tracking-tight ${styles.title}`}>
@@ -162,7 +106,13 @@ export function CatalogCardDetails({
         </div>
       </div>
 
-      <button {...triggerProps} aria-label={`${ariaPrefix} ${card.title}`} />
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-haspopup="dialog"
+        aria-label={`${ariaPrefix} ${card.title}`}
+        className="absolute inset-0 z-30 cursor-pointer rounded-[inherit] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-bright"
+      />
     </>
   );
 }

@@ -44,6 +44,7 @@ import {
   ProfileSettingsModal,
   type EditableUserProfile,
 } from './profile-settings-modal';
+import { getLibraryVersion } from '@/lib/library-changes';
 
 type StatusFilter = 'all' | EntryStatus;
 type TypeFilter = 'all' | MediaType;
@@ -612,6 +613,17 @@ export function LibraryWorkspace({
     },
     [sortOption, statusFilter, typeFilter],
   );
+
+  // Next keeps this page alive when leaving it: reload if the library changed
+  // elsewhere in the meantime, so counts and entries are not stale.
+  const seenLibraryVersionRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (seenLibraryVersionRef.current === null) {
+      seenLibraryVersionRef.current = getLibraryVersion();
+    } else if (seenLibraryVersionRef.current !== getLibraryVersion()) {
+      window.location.reload();
+    }
+  }, []);
 
   useEffect(() => {
     if (isInitialMountRef.current) {
