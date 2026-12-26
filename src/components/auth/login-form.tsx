@@ -25,11 +25,17 @@ function subscribeNoop() {
   return () => {};
 }
 
-function readOAuthErrorQueryFlag(): boolean {
+function readOAuthErrorQuery(): 'account_not_linked' | 'generic' | null {
   if (typeof window === 'undefined') {
-    return false;
+    return null;
   }
-  return new URLSearchParams(window.location.search).get('oauth_error') === '1';
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('oauth_error') !== '1') {
+    return null;
+  }
+  return params.get('error') === 'account_not_linked'
+    ? 'account_not_linked'
+    : 'generic';
 }
 
 function extractAuthClientErrorMessage(
@@ -73,16 +79,18 @@ export function LoginForm({
   const [oauthErrorDismissed, setOauthErrorDismissed] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const hasOAuthQueryError = useSyncExternalStore(
+  const oauthQueryError = useSyncExternalStore(
     subscribeNoop,
-    readOAuthErrorQueryFlag,
-    () => false,
+    readOAuthErrorQuery,
+    () => null,
   );
 
   const displayedError =
     errorMessage ??
-    (hasOAuthQueryError && !oauthErrorDismissed
-      ? t.auth.google.genericError
+    (oauthQueryError && !oauthErrorDismissed
+      ? oauthQueryError === 'account_not_linked'
+        ? t.auth.google.accountNotLinkedError
+        : t.auth.google.genericError
       : null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {

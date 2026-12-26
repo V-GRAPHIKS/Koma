@@ -235,6 +235,7 @@ export interface Dictionary {
       redirecting: string;
       divider: string;
       genericError: string;
+      accountNotLinkedError: string;
     };
     legal: {
       agreementPrefix: string;

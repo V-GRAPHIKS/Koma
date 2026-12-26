@@ -117,7 +117,7 @@ GOOGLE_CLIENT_ID=""
 GOOGLE_CLIENT_SECRET=""
 ```
 
-> A API GraphQL do **AniList** é pública e não requer chave. **Resend**, **Cloudflare Turnstile** e **Google OAuth** (`GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET`) são 100% opcionais: sem essas variáveis, o botão Google e o widget CAPTCHA ficam ocultos e os links de recuperação de palavra-passe são registados na consola local em desenvolvimento. Quando o Google OAuth está ativo, utilizadores novos recebem automaticamente um `username` único normalizado e contas existentes com o mesmo email podem ligar-se via *account linking* confiável (`trustedProviders: ['google']`).
+> A API GraphQL do **AniList** é pública e não requer chave. **Resend**, **Cloudflare Turnstile** e **Google OAuth** (`GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET`) são 100% opcionais: sem essas variáveis, o botão Google e o widget CAPTCHA ficam ocultos e os links de recuperação de palavra-passe são registados na consola local em desenvolvimento. Quando o Google OAuth está ativo, utilizadores novos recebem automaticamente um `username` único normalizado e uma conta existente com o mesmo email só é ligada à Google depois de o email estar verificado (o que acontece ao redefinir a palavra-passe).
 
 ---
 

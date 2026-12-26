@@ -300,6 +300,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
         divider: 'ou com email',
         genericError:
           'Não foi possível autenticar com a Google. Tenta novamente.',
+        accountNotLinkedError:
+          'Já existe uma conta com este email. Para a ligares à Google, redefine primeiro a palavra-passe através de «Esqueceste-te da palavra-passe?».',
       },
       legal: {
         agreementPrefix: 'Ao continuar, aceitas os',
@@ -1108,6 +1110,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
         redirecting: 'Redirecting to Google…',
         divider: 'or with email',
         genericError: 'Unable to sign in with Google. Please try again.',
+        accountNotLinkedError:
+          'An account with this email already exists. To link it to Google, first reset your password using “Forgot password?”.',
       },
       legal: {
         agreementPrefix: 'By continuing, you agree to the',

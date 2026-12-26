@@ -119,6 +119,14 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     revokeSessionsOnPasswordReset: true,
+    // Completing a reset proves control of the mailbox. Sign-up has no
+    // verification step, so this is how a password account becomes verified.
+    async onPasswordReset({ user }) {
+      await db
+        .update(users)
+        .set({ emailVerified: true })
+        .where(eq(users.id, user.id));
+    },
     async sendResetPassword({ user, url }) {
       try {
         await sendPasswordResetEmail({
@@ -135,13 +143,11 @@ export const auth = betterAuth({
     },
   },
   socialProviders: buildSocialProviders(),
+  // Implicit Google linking keeps the Better Auth defaults: it requires a
+  // verified email both on the Google profile and on the local user.
   account: {
     accountLinking: {
       enabled: true,
-      trustedProviders: ['google'],
-      // Manual email/password sign-up does not run an email-verification flow,
-      // so allow trusted Google sign-ins with the same verified email to link.
-      requireLocalEmailVerified: false,
     },
   },
   user: {
