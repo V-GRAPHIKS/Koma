@@ -138,7 +138,7 @@
 - `GET /api/entries` — Authenticated library listing with status/type filters, sorting, and deterministic cursor pagination.
 - `GET /api/entries/lookup?source&type&externalId` — Authenticated `{ entry: UserEntryDTO | null }` for one title, `no-store`; drives the add/remove button on the landing page.
 - `GET /api/entries/export` — Authenticated data portability export (`?format=json|csv`, `10/5m` rate limit) omitting PII (`email`, `userId`) and neutralizing CSV Formula Injection (`=`, `+`, `-`, `@`, `\t`, `\r`) with UTF-8 BOM.
-- `POST /api/entries` — Authenticated entry creation (`60/min` `mutations` rate limit) with server-side TMDB TV `totalEpisodes` hydration, transactional `media_items` upsert, and `409 CONFLICT` duplicate protection.
+- `POST /api/entries` — Authenticated entry creation (`60/min` `mutations` rate limit) with shared `media_items` metadata taken from TMDB/AniList server-side (the request snapshot only identifies the title; `502 UPSTREAM_ERROR` if a new title cannot be verified), transactional upsert, and `409 CONFLICT` duplicate protection.
 - `PATCH /api/entries/[id]` — Authenticated anti-IDOR entry update (`60/min` `mutations` rate limit) with progress bounds enforcement and automatic `completed` transition.
 - `DELETE /api/entries/[id]` — Authenticated anti-IDOR entry deletion (`60/min` `mutations` rate limit) preserving shared `media_items` cache (`204 No Content`).
 - `PATCH /api/profile` — Authenticated user profile update (`name`, `avatarUrl`, `bio` up to 160 chars, `60/min` `mutations` rate limit) with `Cache-Control: no-store` and strict `{ id, name, username, avatarUrl, bio }` projection (never exposes `email`).

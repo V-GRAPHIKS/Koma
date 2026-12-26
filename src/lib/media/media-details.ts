@@ -302,6 +302,7 @@ async function fetchTmdbDetails(
   type: 'movie' | 'tv',
   externalId: string,
   locale: Locale,
+  signal?: AbortSignal,
 ): Promise<MediaDetailsDTO | null> {
   const url = new URL(`${TMDB_API_BASE_URL}/${type}/${externalId}`);
   const creditsKey = type === 'movie' ? 'credits' : 'aggregate_credits';
@@ -321,7 +322,7 @@ async function fetchTmdbDetails(
   const response = await fetch(url.toString(), {
     method: 'GET',
     headers,
-    signal: buildTmdbSignal(),
+    signal: buildTmdbSignal(signal),
   });
 
   if (response.status === 404) {
@@ -396,6 +397,7 @@ async function fetchTmdbDetails(
 
 async function fetchAnimeDetails(
   externalId: string,
+  signal?: AbortSignal,
 ): Promise<MediaDetailsDTO | null> {
   const response = await fetch(ANILIST_GRAPHQL_URL, {
     method: 'POST',
@@ -407,7 +409,7 @@ async function fetchAnimeDetails(
       query: ANIME_DETAILS_QUERY,
       variables: { id: Number(externalId) },
     }),
-    signal: buildAniListSignal(),
+    signal: buildAniListSignal(signal),
   });
 
   // AniList answers an unknown id with HTTP 404 and a GraphQL error.
@@ -494,8 +496,9 @@ export async function fetchMediaDetails(
   type: MediaType,
   externalId: string,
   locale: Locale,
+  signal?: AbortSignal,
 ): Promise<MediaDetailsDTO | null> {
   return type === 'anime'
-    ? fetchAnimeDetails(externalId)
-    : fetchTmdbDetails(type, externalId, locale);
+    ? fetchAnimeDetails(externalId, signal)
+    : fetchTmdbDetails(type, externalId, locale, signal);
 }

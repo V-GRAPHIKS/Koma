@@ -1,12 +1,16 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { transactionMock } = vi.hoisted(() => ({
+const { transactionMock, selectLimitMock } = vi.hoisted(() => ({
   transactionMock: vi.fn(),
+  selectLimitMock: vi.fn(),
 }));
 
 vi.mock('@/db', () => ({
   db: {
     transaction: transactionMock,
+    select: () => ({
+      from: () => ({ where: () => ({ limit: selectLimitMock }) }),
+    }),
   },
 }));
 
@@ -18,7 +22,100 @@ import {
   resolveCreateProgress,
   resolveEntryUpdate,
   serializeUserEntry,
+  UpstreamMediaError,
 } from '../entries.service';
+import type { CreateEntryInput } from '@/lib/validation/entries';
+import type { MediaDetailsDTO } from '@/types/media';
+
+const trustedDetails: MediaDetailsDTO = {
+  externalId: '27205',
+  source: 'tmdb',
+  type: 'movie',
+  title: 'Inception',
+  originalTitle: null,
+  releaseYear: 2010,
+  runtimeMinutes: 148,
+  seasonCount: null,
+  episodeCount: null,
+  score: 8.4,
+  genres: [],
+  overview: null,
+  overviewLanguage: null,
+  posterUrl: 'https://image.tmdb.org/t/p/w500/inception.jpg',
+  backdropUrl: null,
+  trailerYoutubeId: null,
+  credits: [],
+  cast: [],
+  images: [],
+};
+
+/** A request whose metadata differs from what the provider reports. */
+const clientInput: CreateEntryInput = {
+  media: {
+    externalId: '27205',
+    source: 'tmdb',
+    type: 'movie',
+    title: 'Client title',
+    posterUrl: 'https://client.example/poster.jpg',
+    releaseYear: 1900,
+    totalEpisodes: 999,
+  },
+  status: 'planned',
+  progress: 0,
+  score: null,
+  review: null,
+};
+
+const storedMedia = {
+  id: 'media-uuid-1',
+  externalId: '27205',
+  source: 'tmdb',
+  type: 'movie',
+  title: 'Stored title',
+  posterUrl: 'https://image.tmdb.org/t/p/w500/stored.jpg',
+  releaseYear: 2010,
+  totalEpisodes: 1,
+  updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+};
+
+/** Records what reaches the database inside the transaction. */
+function mockTransaction(media: typeof storedMedia = storedMedia) {
+  const writes = {
+    mediaValues: [] as unknown[],
+    mediaConflictSets: [] as Record<string, unknown>[],
+    entryValues: [] as unknown[],
+  };
+
+  transactionMock.mockImplementationOnce(async (callback) =>
+    callback({
+      insert: () => {
+        return {
+          values: (value: Record<string, unknown>) => {
+            if (!('userId' in value)) {
+              writes.mediaValues.push(value);
+              return {
+                onConflictDoUpdate: (config: {
+                  set: Record<string, unknown>;
+                }) => {
+                  writes.mediaConflictSets.push(config.set);
+                  return { returning: async () => [media] };
+                },
+              };
+            }
+            writes.entryValues.push(value);
+            return {
+              returning: async () => [
+                { id: 'entry-uuid-1', ...value, updatedAt: media.updatedAt },
+              ],
+            };
+          },
+        };
+      },
+    }),
+  );
+
+  return writes;
+}
 
 describe('entries.service', () => {
   afterEach(() => {
@@ -138,96 +235,118 @@ describe('entries.service', () => {
   });
 
   describe('createUserEntry', () => {
-    it('hydrates totalEpisodes for TMDB TV shows outside the DB transaction and persists the entry', async () => {
-      const getTvTotalEpisodes = vi.fn().mockResolvedValueOnce(62);
-      const now = new Date('2026-02-01T10:00:00.000Z');
+    beforeEach(() => {
+      selectLimitMock.mockResolvedValue([]);
+    });
 
-      const mediaInsertValues: unknown[] = [];
-      const entryInsertValues: unknown[] = [];
-      let insertCallCount = 0;
+    it('stores the provider metadata, never the client metadata', async () => {
+      const writes = mockTransaction();
+      const fetchDetails = vi.fn().mockResolvedValue(trustedDetails);
 
-      transactionMock.mockImplementationOnce(async (callback) => {
-        const tx = {
-          insert: vi.fn(() => {
-            insertCallCount += 1;
-            if (insertCallCount === 1) {
-              return {
-                values: (val: unknown) => {
-                  mediaInsertValues.push(val);
-                  return {
-                    onConflictDoUpdate: () => ({
-                      returning: async () => [
-                        {
-                          id: 'media-uuid-1',
-                          externalId: '1396',
-                          source: 'tmdb',
-                          type: 'tv',
-                          title: 'Breaking Bad',
-                          posterUrl: 'https://image.tmdb.org/t/p/w500/bb.jpg',
-                          releaseYear: 2008,
-                          totalEpisodes: 62,
-                          updatedAt: now,
-                        },
-                      ],
-                    }),
-                  };
-                },
-              };
-            }
+      await createUserEntry('user-uuid-1', clientInput, { fetchDetails });
 
-            return {
-              values: (val: unknown) => {
-                entryInsertValues.push(val);
-                return {
-                  returning: async () => [
-                    {
-                      id: 'entry-uuid-1',
-                      userId: 'user-uuid-1',
-                      mediaItemId: 'media-uuid-1',
-                      status: 'completed',
-                      progress: 62,
-                      score: 10,
-                      review: null,
-                      updatedAt: now,
-                    },
-                  ],
-                };
-              },
-            };
-          }),
-        };
+      expect(fetchDetails).toHaveBeenCalledWith(
+        'movie',
+        '27205',
+        'en',
+        undefined,
+      );
+      const trusted = {
+        title: 'Inception',
+        posterUrl: 'https://image.tmdb.org/t/p/w500/inception.jpg',
+        releaseYear: 2010,
+        totalEpisodes: 1,
+      };
+      expect(writes.mediaValues[0]).toMatchObject(trusted);
+      expect(writes.mediaConflictSets[0]).toMatchObject({
+        title: 'Inception',
+      });
+      expect(JSON.stringify(writes.mediaValues)).not.toContain('client');
+    });
 
-        return callback(tx);
+    it('takes TV totals from the provider and fills completed progress', async () => {
+      const writes = mockTransaction({
+        ...storedMedia,
+        type: 'tv',
+        totalEpisodes: 62,
+      });
+      const fetchDetails = vi.fn().mockResolvedValue({
+        ...trustedDetails,
+        type: 'tv',
+        episodeCount: 62,
       });
 
       const result = await createUserEntry(
         'user-uuid-1',
         {
-          media: {
-            externalId: '1396',
-            source: 'tmdb',
-            type: 'tv',
-            title: 'Breaking Bad',
-            posterUrl: 'https://image.tmdb.org/t/p/w500/bb.jpg',
-            releaseYear: 2008,
-            totalEpisodes: null,
-          },
+          ...clientInput,
+          media: { ...clientInput.media, type: 'tv' },
           status: 'completed',
-          progress: 0,
-          score: 10,
-          review: null,
         },
-        { tmdbAdapter: { getTvTotalEpisodes } },
+        { fetchDetails },
       );
 
-      expect(getTvTotalEpisodes).toHaveBeenCalledWith('1396', undefined);
-      expect(mediaInsertValues[0]).toMatchObject({ totalEpisodes: 62 });
-      expect(entryInsertValues[0]).toMatchObject({
-        status: 'completed',
-        progress: 62,
-      });
+      expect(writes.mediaValues[0]).toMatchObject({ totalEpisodes: 62 });
+      expect(writes.entryValues[0]).toMatchObject({ progress: 62 });
       expect(result.media.totalEpisodes).toBe(62);
-      expect(result.progress).toBe(62);
+    });
+
+    it.each([
+      ['the provider fails', () => Promise.reject(new Error('HTTP 503'))],
+      ['the provider has no such title', () => Promise.resolve(null)],
+    ])('leaves a stored title untouched when %s', async (_label, respond) => {
+      selectLimitMock.mockResolvedValue([storedMedia]);
+      const writes = mockTransaction();
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      const result = await createUserEntry('user-uuid-1', clientInput, {
+        fetchDetails: vi.fn(respond),
+      });
+
+      expect(writes.mediaValues).toHaveLength(0);
+      expect(writes.entryValues[0]).toMatchObject({
+        mediaItemId: 'media-uuid-1',
+      });
+      expect(result.media.title).toBe('Stored title');
+    });
+
+    it('rejects a new title when the provider fails', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+
+      await expect(
+        createUserEntry('user-uuid-1', clientInput, {
+          fetchDetails: vi.fn().mockRejectedValue(new Error('HTTP 503')),
+        }),
+      ).rejects.toBeInstanceOf(UpstreamMediaError);
+      expect(transactionMock).not.toHaveBeenCalled();
+    });
+
+    it('rejects a new title the provider does not know', async () => {
+      await expect(
+        createUserEntry('user-uuid-1', clientInput, {
+          fetchDetails: vi.fn().mockResolvedValue(null),
+        }),
+      ).rejects.toBeInstanceOf(EntryValidationError);
+      expect(transactionMock).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['a malformed id', { externalId: '27205/videos' }],
+      ['a non-canonical id', { externalId: '027205' }],
+      ['an anime from TMDB', { type: 'anime' as const }],
+      ['a movie from AniList', { source: 'anilist' as const }],
+    ])('rejects %s without calling the provider', async (_label, override) => {
+      const fetchDetails = vi.fn();
+
+      await expect(
+        createUserEntry(
+          'user-uuid-1',
+          { ...clientInput, media: { ...clientInput.media, ...override } },
+          { fetchDetails },
+        ),
+      ).rejects.toBeInstanceOf(EntryValidationError);
+      expect(fetchDetails).not.toHaveBeenCalled();
+      expect(transactionMock).not.toHaveBeenCalled();
     });
 
     it('maps PostgreSQL unique violation (23505) to EntryConflictError', async () => {
@@ -236,20 +355,8 @@ describe('entries.service', () => {
       );
 
       await expect(
-        createUserEntry('user-uuid-1', {
-          media: {
-            externalId: '27205',
-            source: 'tmdb',
-            type: 'movie',
-            title: 'Inception',
-            posterUrl: null,
-            releaseYear: 2010,
-            totalEpisodes: 1,
-          },
-          status: 'planned',
-          progress: 0,
-          score: null,
-          review: null,
+        createUserEntry('user-uuid-1', clientInput, {
+          fetchDetails: vi.fn().mockResolvedValue(trustedDetails),
         }),
       ).rejects.toBeInstanceOf(EntryConflictError);
     });

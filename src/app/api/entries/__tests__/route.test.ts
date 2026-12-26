@@ -5,6 +5,7 @@ import { resetRateLimitStore } from '@/lib/security/rate-limit';
 import {
   EntryConflictError,
   EntryValidationError,
+  UpstreamMediaError,
 } from '@/lib/entries/entries.service';
 import type { UserEntryDTO } from '@/types/media';
 
@@ -255,6 +256,30 @@ describe('/api/entries route handlers', () => {
         }),
         expect.objectContaining({ signal: request.signal }),
       );
+    });
+
+    it('returns 502 UPSTREAM_ERROR when the title cannot be verified', async () => {
+      getSessionMock.mockResolvedValueOnce(mockSession);
+      createUserEntryMock.mockRejectedValueOnce(new UpstreamMediaError());
+
+      const request = new NextRequest('http://localhost:3000/api/entries', {
+        method: 'POST',
+        body: JSON.stringify({
+          media: {
+            externalId: '1396',
+            source: 'tmdb',
+            type: 'tv',
+            title: 'Breaking Bad',
+          },
+        }),
+        headers: { 'Content-Type': 'application/json' },
+      });
+
+      const response = await POST(request);
+      const body = await response.json();
+
+      expect(response.status).toBe(502);
+      expect(body.error.code).toBe('UPSTREAM_ERROR');
     });
 
     it('returns 409 CONFLICT when entry already exists in user library', async () => {

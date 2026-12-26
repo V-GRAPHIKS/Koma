@@ -6,6 +6,7 @@ import {
   EntryConflictError,
   EntryValidationError,
   listUserEntries,
+  UpstreamMediaError,
 } from '@/lib/entries/entries.service';
 import {
   checkRateLimit,
@@ -113,6 +114,10 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     if (error instanceof EntryValidationError) {
       return jsonError(400, 'VALIDATION_ERROR', error.message, error.details);
+    }
+
+    if (error instanceof UpstreamMediaError) {
+      return jsonError(502, 'UPSTREAM_ERROR', error.message);
     }
 
     if (error instanceof EntryConflictError) {
