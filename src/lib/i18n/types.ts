@@ -172,6 +172,8 @@ export interface Dictionary {
       title: string;
       tabsAria: string;
       detailsAriaPrefix: string;
+      prevAria: string;
+      nextAria: string;
       items: readonly CatalogPreviewCardCopy[];
     };
     ticker: readonly string[];
@@ -205,18 +207,10 @@ export interface Dictionary {
   };
   auth: {
     backHome: string;
-    panelEyebrow: string;
     panelTitleBefore: string;
     panelTitleAccent: string;
     panelTitleAfter: string;
     panelDescription: string;
-    previewLabel: string;
-    previewStats: string;
-    posters: {
-      firstTag: string;
-      secondTag: string;
-      thirdTag: string;
-    };
     password: {
       showPasswordAria: string;
       hidePasswordAria: string;

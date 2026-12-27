@@ -40,7 +40,7 @@ export default function PublicProfileNotFound() {
             <LocaleControls />
             <Link
               href="/library"
-              className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface px-2.5 text-[11px] font-semibold leading-none whitespace-nowrap text-ink transition hover:border-accent-bright/60 hover:text-accent-bright active:scale-[0.985] sm:px-3.5 sm:text-xs"
+              className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface px-2.5 text-xs font-semibold leading-none whitespace-nowrap text-ink transition hover:border-accent-bright/60 hover:text-accent-bright active:scale-[0.985] sm:px-3.5"
             >
               <span className="sm:hidden">{t.library.mobileNav.library}</span>
               <span className="hidden sm:inline">

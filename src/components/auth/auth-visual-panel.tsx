@@ -12,7 +12,6 @@ import type {
 } from '@/lib/showcase/showcase-media';
 
 interface AuthVisualPanelProps {
-  previewHandle?: string;
   showcaseMedia?: ShowcaseMediaMap;
 }
 
@@ -105,7 +104,7 @@ function MarqueePosterTile({
         className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#080705]/95 via-[#080705]/45 to-transparent"
       />
 
-      <div className="absolute right-2.5 top-2.5 z-10 inline-flex h-6 items-center rounded-md border border-[#EAB34B]/40 bg-black/70 px-1.5 font-mono text-[10px] font-bold tabular-nums text-[#EAB34B] backdrop-blur-md">
+      <div className="absolute right-2.5 top-2.5 z-10 inline-flex h-6 items-center rounded-md border border-[#EAB34B]/40 bg-black/70 px-1.5 font-mono text-xs font-bold tabular-nums text-[#EAB34B] backdrop-blur-md">
         ★ {card.score}
       </div>
 
@@ -113,7 +112,7 @@ function MarqueePosterTile({
         <p className="truncate font-display text-xs font-bold text-[#FFFFFA]">
           {card.title}
         </p>
-        <p className="font-mono text-[10px] tabular-nums text-[#B4B6C2]">
+        <p className="font-mono text-xs tabular-nums text-[#B4B6C2]">
           {card.year}
         </p>
       </div>
@@ -121,13 +120,8 @@ function MarqueePosterTile({
   );
 }
 
-export function AuthVisualPanel({
-  previewHandle,
-  showcaseMedia,
-}: AuthVisualPanelProps) {
+export function AuthVisualPanel({ showcaseMedia }: AuthVisualPanelProps) {
   const { t } = useI18n();
-  const normalizedHandle = previewHandle?.trim() || 'editorial';
-  const handleInitial = normalizedHandle.charAt(0).toUpperCase() || 'K';
   const [failedImages, setFailedImages] = useState<Set<string>>(
     () => new Set(),
   );
@@ -200,7 +194,7 @@ export function AuthVisualPanel({
       />
 
       {/* Top Brand Header */}
-      <div className="relative z-10 flex items-center justify-between gap-4">
+      <div className="relative z-10 flex items-center">
         <Link
           href="/"
           aria-label="Koma"
@@ -208,10 +202,6 @@ export function AuthVisualPanel({
         >
           <KomaLogo variant="full" size="lg" showTagline surface="dark" />
         </Link>
-
-        <span className="velvet-glass-dark inline-flex h-7 items-center rounded-full px-3 font-mono text-[11px] font-semibold tracking-widest text-[#DF5B72]">
-          {t.auth.panelEyebrow}
-        </span>
       </div>
 
       {/* Foreground Editorial Headline */}
@@ -220,18 +210,6 @@ export function AuthVisualPanel({
         y={16}
         className="relative z-10 my-auto max-w-lg space-y-5 py-12"
       >
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex h-6 items-center rounded-full border border-[#DF5B72]/35 bg-[#912F40]/20 px-2.5 font-mono text-[10px] font-semibold text-[#F69AA9]">
-            {t.auth.posters.firstTag}
-          </span>
-          <span className="inline-flex h-6 items-center rounded-full border border-[#63B3ED]/35 bg-[#1B3A57]/30 px-2.5 font-mono text-[10px] font-semibold text-[#9CD3F8]">
-            {t.auth.posters.secondTag}
-          </span>
-          <span className="inline-flex h-6 items-center rounded-full border border-[#EAB34B]/40 bg-[#EAB34B]/15 px-2.5 font-mono text-[10px] font-semibold text-[#EAB34B]">
-            {t.auth.posters.thirdTag}
-          </span>
-        </div>
-
         <h2 className="font-display text-4xl font-extrabold tracking-tight text-[#FFFFFA] drop-shadow-sm xl:text-5xl xl:leading-[1.03]">
           {t.auth.panelTitleBefore}{' '}
           <span className="bg-gradient-to-r from-[#DF5B72] via-[#F28598] to-[#EAB34B] bg-clip-text text-transparent">
@@ -243,29 +221,6 @@ export function AuthVisualPanel({
         <p className="text-sm leading-relaxed text-[#C9CBD6] xl:text-base">
           {t.auth.panelDescription}
         </p>
-      </CinemaReveal>
-
-      {/* Floating Glass Public Profile Preview Card */}
-      <CinemaReveal immediate delay={0.14} y={14} className="relative z-10">
-        <div className="velvet-glass-dark flex items-center justify-between gap-4 rounded-2xl px-4 py-3.5">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DF5B72]/40 bg-gradient-to-br from-[#912F40] to-[#702632] font-display text-sm font-extrabold text-[#FFFFFA] shadow-md">
-              {handleInitial}
-            </div>
-            <div className="min-w-0">
-              <p className="text-[11px] font-medium text-[#9CA0AE]">
-                {t.auth.previewLabel}
-              </p>
-              <p className="truncate font-mono text-sm font-bold text-[#FFFFFA]">
-                koma-list.vercel.app/u/{normalizedHandle}
-              </p>
-            </div>
-          </div>
-
-          <span className="inline-flex h-7 shrink-0 items-center rounded-xl border border-[#EAB34B]/45 bg-[#EAB34B]/15 px-3 font-mono text-xs font-semibold leading-none text-[#EAB34B]">
-            {t.auth.previewStats}
-          </span>
-        </div>
       </CinemaReveal>
     </div>
   );

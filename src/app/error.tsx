@@ -95,7 +95,7 @@ export default function GlobalRouteError({
             </p>
 
             {error.digest ? (
-              <p className="mt-3 rounded-lg border border-line bg-elevated/70 px-2.5 py-1 font-mono text-[11px] text-ink-muted">
+              <p className="mt-3 rounded-lg border border-line bg-elevated/70 px-2.5 py-1 font-mono text-xs text-ink-muted">
                 Ref: {error.digest}
               </p>
             ) : null}

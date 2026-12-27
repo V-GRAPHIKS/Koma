@@ -51,7 +51,7 @@ export function ProfileHighlightsStrip({
           <h2 className="truncate font-display text-lg font-extrabold tracking-tight text-ink sm:text-xl">
             {t.publicProfile.highlights.title}
           </h2>
-          <span className="hidden shrink-0 rounded-full border border-gold/30 bg-gold-soft px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-gold sm:inline-flex">
+          <span className="hidden shrink-0 rounded-full border border-gold/30 bg-gold-soft px-2.5 py-0.5 font-mono text-xs font-semibold uppercase tracking-wider text-gold sm:inline-flex">
             {t.publicProfile.highlights.eyebrow}
           </span>
         </div>
@@ -143,7 +143,7 @@ export function ProfileHighlightsStrip({
                     </p>
                   </div>
 
-                  <p className="truncate font-mono text-[11px] tabular-nums text-ink-muted">
+                  <p className="truncate font-mono text-xs tabular-nums text-ink-muted">
                     {typeLabels[entry.media.type]}
                     {entry.media.releaseYear
                       ? ` · ${entry.media.releaseYear}`

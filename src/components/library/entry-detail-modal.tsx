@@ -51,7 +51,7 @@ const STATUS_DOT_CLASSES: Record<EntryStatus, string> = {
   watching: 'bg-status-watching',
   completed: 'bg-status-completed',
   planned: 'bg-status-planned',
-  dropped: 'bg-status-dropped',
+  dropped: 'bg-status-abandoned',
 };
 
 interface EntryDetailModalContentProps {
@@ -424,7 +424,7 @@ function EntryDetailModalContent({
         <div className="relative z-10 flex items-center justify-between gap-3 px-4 pt-4 sm:px-6 sm:pt-5">
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span
-              className={`inline-flex h-5 items-center rounded-md border px-2 text-[10px] font-semibold leading-none ${MEDIA_TYPE_BADGE_STYLES[media.type]}`}
+              className={`inline-flex h-5 items-center rounded-md border px-2 text-xs font-semibold leading-none ${MEDIA_TYPE_BADGE_STYLES[media.type]}`}
             >
               {typeLabels[media.type]}
             </span>
@@ -433,7 +433,7 @@ function EntryDetailModalContent({
                 {media.releaseYear}
               </span>
             ) : null}
-            <span className="inline-flex h-5 items-center rounded border border-line bg-surface/85 px-1.5 font-mono text-[10px] font-semibold uppercase leading-none tracking-wider text-ink-secondary">
+            <span className="inline-flex h-5 items-center rounded border border-line bg-surface/85 px-1.5 font-mono text-xs font-semibold uppercase leading-none tracking-wider text-ink-secondary">
               {media.source}
             </span>
           </div>
@@ -489,7 +489,7 @@ function EntryDetailModalContent({
                         size="sm"
                         className="opacity-60"
                       />
-                      <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
                         {t.library.card.noPoster}
                       </span>
                     </div>
@@ -497,7 +497,7 @@ function EntryDetailModalContent({
 
                   {/* Status Pill Over Poster Bottom-Left */}
                   <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between gap-1.5">
-                    <span className="velvet-glass-dark inline-flex h-6 max-w-full items-center gap-1.5 truncate rounded-full px-2.5 text-[10px] font-semibold text-[#FFFFFA]">
+                    <span className="velvet-glass-dark inline-flex h-6 max-w-full items-center gap-1.5 truncate rounded-full px-2.5 text-xs font-semibold text-[#FFFFFA]">
                       <span
                         className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATUS_DOT_CLASSES[effectiveStatus]}`}
                       />
@@ -522,7 +522,7 @@ function EntryDetailModalContent({
                         }`
                       : t.detailModal.openEndedEpisodes}
                   </p>
-                  <p className="font-mono text-[11px] text-ink-muted">
+                  <p className="font-mono text-xs text-ink-muted">
                     {t.detailModal.updatedOn} {formattedUpdated}
                   </p>
                 </div>
@@ -549,14 +549,14 @@ function EntryDetailModalContent({
                   />
                 ) : seasonPosition ? (
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="inline-flex h-5 items-center rounded-full border border-accent/35 bg-accent-soft px-2 font-mono text-[10px] font-bold leading-none tabular-nums text-accent-bright">
+                    <span className="inline-flex h-5 items-center rounded-full border border-accent/35 bg-accent-soft px-2 font-mono text-xs font-bold leading-none tabular-nums text-accent-bright">
                       {t.detailModal.seasons.shortPrefix}
                       {seasonPosition.seasonNumber} ·{' '}
                       {t.detailModal.seasons.episodeShort}{' '}
                       {seasonPosition.episodeInSeason}
                     </span>
                     {seasonPosition.isCompletedAll ? (
-                      <span className="inline-flex h-5 items-center rounded-full border border-status-completed/40 bg-status-completed-soft px-2 text-[10px] font-semibold leading-none text-status-completed">
+                      <span className="inline-flex h-5 items-center rounded-full border border-status-completed/40 bg-status-completed-soft px-2 text-xs font-semibold leading-none text-status-completed">
                         {t.detailModal.seasons.completedBadge}
                       </span>
                     ) : null}
@@ -618,7 +618,7 @@ function EntryDetailModalContent({
                       <button
                         type="button"
                         onClick={() => handleProgressValue(maxEpisodes)}
-                        className="inline-flex h-8 w-full items-center justify-center rounded-xl border border-line-strong bg-surface px-3 text-[11px] font-semibold leading-none whitespace-nowrap text-ink transition hover:border-gold/65 hover:text-gold"
+                        className="inline-flex h-8 w-full items-center justify-center rounded-xl border border-line-strong bg-surface px-3 text-xs font-semibold leading-none whitespace-nowrap text-ink transition hover:border-gold/65 hover:text-gold"
                       >
                         {t.detailModal.completeButton} ({maxEpisodes})
                       </button>
@@ -654,7 +654,7 @@ function EntryDetailModalContent({
                 <>
                   <div className="grid min-w-0 grid-cols-2 gap-3">
                     <div className="min-w-0 rounded-2xl border border-line bg-elevated/55 p-3.5">
-                      <p className="truncate text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+                      <p className="truncate text-xs font-semibold uppercase tracking-wider text-ink-muted">
                         {t.detailModal.statusLabel}
                       </p>
                       <span
@@ -665,7 +665,7 @@ function EntryDetailModalContent({
                     </div>
 
                     <div className="min-w-0 rounded-2xl border border-gold/35 bg-gold-soft p-3.5">
-                      <p className="truncate text-[10px] font-semibold uppercase tracking-wider text-gold">
+                      <p className="truncate text-xs font-semibold uppercase tracking-wider text-gold">
                         {t.detailModal.scoreLabel}
                       </p>
                       <p className="mt-2 truncate font-display text-lg font-extrabold tabular-nums text-gold">
@@ -682,7 +682,7 @@ function EntryDetailModalContent({
                             {t.detailModal.seasons.sectionTitle}
                           </h3>
                           {seasonPosition ? (
-                            <span className="font-mono text-[11px] font-medium tabular-nums text-ink-muted">
+                            <span className="font-mono text-xs font-medium tabular-nums text-ink-muted">
                               {seasonPosition.seasonProgressList.length}{' '}
                               {seasonPosition.seasonProgressList.length === 1
                                 ? t.detailModal.seasons.seasonSingular
@@ -702,7 +702,7 @@ function EntryDetailModalContent({
                               setIsSeasonsListExpanded((prev) => !prev)
                             }
                             aria-expanded={isSeasonsListExpanded}
-                            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border border-line-strong bg-surface px-2.5 text-[11px] font-semibold leading-none whitespace-nowrap text-ink transition hover:border-accent-bright/60 hover:bg-elevated"
+                            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border border-line-strong bg-surface px-2.5 text-xs font-semibold leading-none whitespace-nowrap text-ink transition hover:border-accent-bright/60 hover:bg-elevated"
                           >
                             <span>
                               {isSeasonsListExpanded
@@ -763,7 +763,7 @@ function EntryDetailModalContent({
                               >
                                 <div className="min-w-0 flex-1 space-y-1.5">
                                   <div className="flex min-w-0 items-center gap-1.5">
-                                    <span className="shrink-0 font-mono text-[11px] font-bold text-ink">
+                                    <span className="shrink-0 font-mono text-xs font-bold text-ink">
                                       {t.detailModal.seasons.shortPrefix}
                                       {season.seasonNumber}
                                     </span>
@@ -773,7 +773,7 @@ function EntryDetailModalContent({
                                       </span>
                                     ) : null}
                                     {season.airYear ? (
-                                      <span className="shrink-0 font-mono text-[10px] tabular-nums text-ink-muted">
+                                      <span className="shrink-0 font-mono text-xs tabular-nums text-ink-muted">
                                         {season.airYear}
                                       </span>
                                     ) : null}
@@ -791,7 +791,7 @@ function EntryDetailModalContent({
                                 </div>
 
                                 <div className="flex shrink-0 items-center gap-1.5">
-                                  <span className="font-mono text-[11px] font-semibold tabular-nums text-ink-secondary">
+                                  <span className="font-mono text-xs font-semibold tabular-nums text-ink-secondary">
                                     {season.watchedInSeason} /{' '}
                                     {season.episodeCount}
                                   </span>
@@ -889,7 +889,7 @@ function EntryDetailModalContent({
                             {t.detailModal.seasons.sectionTitle}
                           </span>
                           {seasonPosition ? (
-                            <span className="font-mono text-[11px] font-medium tabular-nums text-ink-muted">
+                            <span className="font-mono text-xs font-medium tabular-nums text-ink-muted">
                               {seasonPosition.seasonProgressList.length}{' '}
                               {seasonPosition.seasonProgressList.length === 1
                                 ? t.detailModal.seasons.seasonSingular
@@ -909,7 +909,7 @@ function EntryDetailModalContent({
                               setIsSeasonsListExpanded((prev) => !prev)
                             }
                             aria-expanded={isSeasonsListExpanded}
-                            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border border-line-strong bg-surface px-2.5 text-[11px] font-semibold leading-none whitespace-nowrap text-ink transition hover:border-accent-bright/60 hover:bg-elevated"
+                            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border border-line-strong bg-surface px-2.5 text-xs font-semibold leading-none whitespace-nowrap text-ink transition hover:border-accent-bright/60 hover:bg-elevated"
                           >
                             <span>
                               {isSeasonsListExpanded
@@ -955,7 +955,7 @@ function EntryDetailModalContent({
                             <div className="min-w-0 space-y-1">
                               <label
                                 htmlFor="detail-season-select"
-                                className="block truncate text-[10px] font-semibold uppercase tracking-wider text-ink-muted"
+                                className="block truncate text-xs font-semibold uppercase tracking-wider text-ink-muted"
                               >
                                 {t.detailModal.seasons.seasonSelectLabel}
                               </label>
@@ -1004,7 +1004,7 @@ function EntryDetailModalContent({
                             <div className="min-w-0 space-y-1">
                               <label
                                 htmlFor="detail-episode-in-season-select"
-                                className="block truncate text-[10px] font-semibold uppercase tracking-wider text-ink-muted"
+                                className="block truncate text-xs font-semibold uppercase tracking-wider text-ink-muted"
                               >
                                 {t.detailModal.seasons.episodeSelectLabel}
                               </label>
@@ -1084,7 +1084,7 @@ function EntryDetailModalContent({
                                     >
                                       <div className="min-w-0 flex-1 space-y-1.5">
                                         <div className="flex min-w-0 items-center gap-1.5">
-                                          <span className="shrink-0 font-mono text-[11px] font-bold text-ink">
+                                          <span className="shrink-0 font-mono text-xs font-bold text-ink">
                                             {t.detailModal.seasons.shortPrefix}
                                             {season.seasonNumber}
                                           </span>
@@ -1094,7 +1094,7 @@ function EntryDetailModalContent({
                                             </span>
                                           ) : null}
                                           {season.airYear ? (
-                                            <span className="shrink-0 font-mono text-[10px] tabular-nums text-ink-muted">
+                                            <span className="shrink-0 font-mono text-xs tabular-nums text-ink-muted">
                                               {season.airYear}
                                             </span>
                                           ) : null}
@@ -1112,7 +1112,7 @@ function EntryDetailModalContent({
                                       </div>
 
                                       <div className="flex shrink-0 items-center gap-2">
-                                        <span className="font-mono text-[11px] font-semibold tabular-nums text-ink-secondary">
+                                        <span className="font-mono text-xs font-semibold tabular-nums text-ink-secondary">
                                           {season.watchedInSeason} /{' '}
                                           {season.episodeCount}
                                         </span>
@@ -1132,7 +1132,7 @@ function EntryDetailModalContent({
                                             }
                                             aria-label={`${t.detailModal.seasons.completeSeasonAriaPrefix} ${t.detailModal.seasons.shortPrefix}${season.seasonNumber}`}
                                             title={`${t.detailModal.seasons.completeSeasonAriaPrefix} ${t.detailModal.seasons.shortPrefix}${season.seasonNumber}`}
-                                            className="inline-flex h-7 shrink-0 items-center justify-center rounded-lg border border-line-strong bg-surface px-2.5 text-[11px] font-semibold leading-none text-ink shadow-xs transition hover:border-status-completed/60 hover:bg-status-completed-soft hover:text-status-completed active:scale-95"
+                                            className="inline-flex h-7 shrink-0 items-center justify-center rounded-lg border border-line-strong bg-surface px-2.5 text-xs font-semibold leading-none text-ink shadow-xs transition hover:border-status-completed/60 hover:bg-status-completed-soft hover:text-status-completed active:scale-95"
                                           >
                                             <svg
                                               aria-hidden="true"
@@ -1159,7 +1159,7 @@ function EntryDetailModalContent({
                                             }
                                             aria-label={`${t.detailModal.seasons.rewindSeasonAriaPrefix} ${t.detailModal.seasons.shortPrefix}${season.seasonNumber}`}
                                             title={`${t.detailModal.seasons.rewindSeasonAriaPrefix} ${t.detailModal.seasons.shortPrefix}${season.seasonNumber}`}
-                                            className="inline-flex h-7 shrink-0 items-center justify-center rounded-lg border border-status-completed/45 bg-status-completed-soft px-2.5 text-[11px] font-semibold leading-none text-status-completed transition hover:border-line-strong hover:bg-surface hover:text-ink active:scale-95"
+                                            className="inline-flex h-7 shrink-0 items-center justify-center rounded-lg border border-status-completed/45 bg-status-completed-soft px-2.5 text-xs font-semibold leading-none text-status-completed transition hover:border-line-strong hover:bg-surface hover:text-ink active:scale-95"
                                           >
                                             <svg
                                               aria-hidden="true"
@@ -1179,7 +1179,7 @@ function EntryDetailModalContent({
                                         ) : (
                                           <span
                                             aria-label={`${t.detailModal.seasons.completedSeasonAriaPrefix} ${t.detailModal.seasons.shortPrefix}${season.seasonNumber}`}
-                                            className="inline-flex h-7 shrink-0 items-center justify-center rounded-lg border border-status-completed/35 bg-status-completed-soft/75 px-2.5 text-[11px] font-semibold leading-none text-status-completed"
+                                            className="inline-flex h-7 shrink-0 items-center justify-center rounded-lg border border-status-completed/35 bg-status-completed-soft/75 px-2.5 text-xs font-semibold leading-none text-status-completed"
                                           >
                                             <svg
                                               aria-hidden="true"
@@ -1245,7 +1245,7 @@ function EntryDetailModalContent({
                             onClick={() => setScore(selected ? null : value)}
                             className={`inline-flex h-10 items-center justify-center rounded-xl border font-mono text-xs font-bold leading-none tabular-nums transition ${
                               selected
-                                ? 'border-gold bg-gold-soft text-gold shadow-[0_0_16px_-4px_rgba(234,179,75,0.65)] ring-1 ring-gold/50'
+                                ? 'border-gold bg-gold text-canvas shadow-[0_0_16px_-4px_rgba(234,179,75,0.65)]'
                                 : isFilledRange
                                   ? 'border-gold/50 bg-gold-soft/50 text-gold'
                                   : 'border-line-strong bg-elevated/70 text-ink hover:border-gold/60 hover:text-gold'

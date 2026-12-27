@@ -12,9 +12,6 @@ export const ANILIST_ID_TO_SHOWCASE_ID: Readonly<
   16498: 'attack-on-titan',
   101348: 'vinland-saga',
   1: 'cowboy-bebop',
-  1535: 'death-note',
-  113415: 'jujutsu-kaisen',
-  21507: 'mob-psycho',
 };
 
 interface TmdbShowcaseTarget {
@@ -33,17 +30,11 @@ export const TMDB_SHOWCASE_TARGETS: readonly TmdbShowcaseTarget[] = [
   { id: 'poor-things', mediaType: 'movie', tmdbId: 792307 },
   { id: 'everything-everywhere', mediaType: 'movie', tmdbId: 545611 },
   { id: 'spider-verse', mediaType: 'movie', tmdbId: 569094 },
-  { id: 'anatomy-of-a-fall', mediaType: 'movie', tmdbId: 915935 },
-  { id: 'perfect-days', mediaType: 'movie', tmdbId: 976893 },
-  { id: 'the-batman', mediaType: 'movie', tmdbId: 414906 },
   { id: 'the-bear', mediaType: 'tv', tmdbId: 136315 },
   { id: 'succession', mediaType: 'tv', tmdbId: 76331 },
   { id: 'andor', mediaType: 'tv', tmdbId: 83867 },
   { id: 'arcane', mediaType: 'tv', tmdbId: 94605 },
   { id: 'the-last-of-us', mediaType: 'tv', tmdbId: 100088 },
-  { id: 'dark', mediaType: 'tv', tmdbId: 70523 },
-  { id: 'better-call-saul', mediaType: 'tv', tmdbId: 60059 },
-  { id: 'chernobyl', mediaType: 'tv', tmdbId: 87108 },
 ];
 
 /** The provider record behind a catalog card, as the details view expects it. */

@@ -102,7 +102,7 @@ export function GoogleAuthButton({
 
       <div className="relative flex items-center gap-3">
         <div className="h-px flex-1 bg-line" aria-hidden="true" />
-        <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-ink-muted">
+        <span className="font-mono text-xs font-medium uppercase tracking-wider text-ink-muted">
           {t.auth.google.divider}
         </span>
         <div className="h-px flex-1 bg-line" aria-hidden="true" />

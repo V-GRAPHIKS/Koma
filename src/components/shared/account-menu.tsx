@@ -141,7 +141,7 @@ export function AccountMenu({
             className="h-6 w-6 shrink-0 rounded-lg border border-line object-cover"
           />
         ) : (
-          <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-accent/35 bg-accent-soft font-display text-[10px] font-bold text-accent-bright">
+          <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-accent/35 bg-accent-soft font-display text-xs font-bold text-accent-bright">
             {initials}
           </span>
         )}
@@ -184,7 +184,7 @@ export function AccountMenu({
               <p className="truncate font-display text-xs font-bold text-ink">
                 {user.name}
               </p>
-              <p className="mt-0.5 truncate font-mono text-[11px] text-ink-muted">
+              <p className="mt-0.5 truncate font-mono text-xs text-ink-muted">
                 @{user.username}
               </p>
             </div>

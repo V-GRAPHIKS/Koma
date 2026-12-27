@@ -107,7 +107,7 @@ const STATUS_DOT_CLASSES: Record<StatusFilter, string> = {
   watching: 'bg-status-watching',
   completed: 'bg-status-completed',
   planned: 'bg-status-planned',
-  dropped: 'bg-status-dropped',
+  dropped: 'bg-status-abandoned',
 };
 
 const FORMAT_DOT_CLASSES: Record<TypeFilter, string> = {
@@ -1403,7 +1403,7 @@ export function LibraryWorkspace({
                 <KomaLogo variant="full" size="md" />
               </span>
             </Link>
-            <span className="hidden h-6 items-center rounded-full border border-line bg-surface px-2.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-ink-secondary sm:inline-flex">
+            <span className="hidden h-6 items-center rounded-full border border-line bg-surface px-2.5 font-mono text-xs font-semibold uppercase tracking-widest text-ink-secondary sm:inline-flex">
               {t.library.workspaceBadge}
             </span>
           </div>
@@ -1455,19 +1455,19 @@ export function LibraryWorkspace({
                     <p className="truncate font-display text-sm font-bold text-ink">
                       {profileUser.name}
                     </p>
-                    <p className="truncate font-mono text-[11px] text-ink-muted">
+                    <p className="truncate font-mono text-xs text-ink-muted">
                       @{profileUser.username}
                     </p>
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <div className="grid grid-cols-2 gap-1.5">
+                  <div className="grid gap-1.5">
                     <Link
                       href={`/u/${profileUser.username}`}
                       aria-label={t.library.publicProfile}
                       title={t.library.publicProfile}
-                      className="inline-flex h-8 min-w-0 items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-surface px-2 text-[11px] font-semibold text-ink shadow-xs transition hover:border-accent-bright/60 hover:bg-elevated hover:text-accent-bright dark:bg-elevated/80"
+                      className="inline-flex h-8 min-w-0 items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-surface px-2 text-xs font-semibold text-ink shadow-xs transition hover:border-accent-bright/60 hover:bg-elevated hover:text-accent-bright dark:bg-elevated/80"
                     >
                       <svg
                         aria-hidden="true"
@@ -1493,7 +1493,7 @@ export function LibraryWorkspace({
                       title={
                         copiedProfileLink ? t.library.copied : t.library.copyLink
                       }
-                      className={`inline-flex h-8 min-w-0 items-center justify-center gap-1.5 rounded-xl border px-2 text-[11px] font-semibold transition ${
+                      className={`inline-flex h-8 min-w-0 items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-semibold transition ${
                         copiedProfileLink
                           ? 'border-status-completed/55 bg-status-completed-soft text-status-completed'
                           : 'border-line-strong bg-surface text-ink shadow-xs hover:border-accent-bright/60 hover:bg-elevated dark:bg-elevated/80'
@@ -1550,7 +1550,7 @@ export function LibraryWorkspace({
                     onClick={() => setIsProfileModalOpen(true)}
                     aria-label={t.library.accountSettings}
                     title={t.library.accountSettings}
-                    className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-surface px-2.5 text-[11px] font-semibold text-ink shadow-xs transition hover:border-accent-bright/60 hover:bg-elevated dark:bg-elevated/80"
+                    className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-surface px-2.5 text-xs font-semibold text-ink shadow-xs transition hover:border-accent-bright/60 hover:bg-elevated dark:bg-elevated/80"
                   >
                     <svg
                       aria-hidden="true"
@@ -1582,7 +1582,7 @@ export function LibraryWorkspace({
                 aria-label={t.library.statusSectionTitle}
                 className="space-y-1"
               >
-                <p className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-widest text-ink-muted">
+                <p className="px-2.5 pb-1 text-xs font-semibold uppercase tracking-widest text-ink-muted">
                   {t.library.statusSectionTitle}
                 </p>
                 {statusTabs.map((tab) => {
@@ -1616,7 +1616,7 @@ export function LibraryWorkspace({
                         <span className="truncate">{tab.label}</span>
                       </span>
                       <span
-                        className={`relative z-10 font-mono text-[11px] tabular-nums ${
+                        className={`relative z-10 font-mono text-xs tabular-nums ${
                           isActive
                             ? 'font-bold text-accent-ink/90'
                             : 'text-ink-muted'
@@ -1634,7 +1634,7 @@ export function LibraryWorkspace({
                 aria-label={t.library.formatSectionTitle}
                 className="space-y-1"
               >
-                <p className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-widest text-ink-muted">
+                <p className="px-2.5 pb-1 text-xs font-semibold uppercase tracking-widest text-ink-muted">
                   {t.library.formatSectionTitle}
                 </p>
                 {typeFilters.map((format) => {
@@ -1657,7 +1657,7 @@ export function LibraryWorkspace({
                         />
                         <span className="truncate">{format.label}</span>
                       </span>
-                      <span className="font-mono text-[11px] tabular-nums text-ink-muted">
+                      <span className="font-mono text-xs tabular-nums text-ink-muted">
                         {format.count}
                       </span>
                     </button>
@@ -1668,9 +1668,9 @@ export function LibraryWorkspace({
 
             {/* Compact Summary Footer */}
             <div className="mt-6 space-y-3 border-t border-line pt-4">
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-2">
                 <div className="velvet-surface rounded-xl px-2.5 py-2">
-                  <p className="truncate text-[10px] text-ink-muted">
+                  <p className="truncate text-xs text-ink-muted">
                     {t.library.episodesAccumulated}
                   </p>
                   <p className="mt-1 font-mono text-sm font-bold tabular-nums text-ink">
@@ -1680,7 +1680,7 @@ export function LibraryWorkspace({
                   </p>
                 </div>
                 <div className="velvet-surface rounded-xl px-2.5 py-2">
-                  <p className="truncate text-[10px] text-ink-muted">
+                  <p className="truncate text-xs text-ink-muted">
                     {t.library.averageScoreLabel}
                   </p>
                   <p className="mt-1 font-mono text-sm font-bold tabular-nums text-gold">
@@ -1759,7 +1759,7 @@ export function LibraryWorkspace({
               type="button"
               onClick={() => void handleCopyPublicUrl()}
               aria-label={t.library.copyLinkAria}
-              className={`inline-flex h-8 shrink-0 items-center justify-center rounded-xl border px-2.5 text-[11px] font-semibold leading-none whitespace-nowrap transition ${
+              className={`inline-flex h-8 shrink-0 items-center justify-center rounded-xl border px-2.5 text-xs font-semibold leading-none whitespace-nowrap transition ${
                 copiedProfileLink
                   ? 'border-status-completed/55 bg-status-completed-soft text-status-completed'
                   : 'border-line-strong bg-surface text-ink shadow-xs hover:border-accent-bright/70 hover:bg-elevated dark:bg-canvas'
@@ -1785,7 +1785,7 @@ export function LibraryWorkspace({
                     role="tab"
                     aria-selected={isActive}
                     onClick={() => setStatusFilter(tab.value)}
-                    className={`relative inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold leading-none whitespace-nowrap transition ${
+                    className={`relative inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold leading-none whitespace-nowrap transition ${
                       isActive
                         ? 'text-accent-ink'
                         : 'border border-line-strong bg-surface text-ink-secondary shadow-xs hover:text-ink dark:border-line'
@@ -1806,7 +1806,7 @@ export function LibraryWorkspace({
                     />
                     <span className="relative z-10">{tab.label}</span>
                     <span
-                      className={`relative z-10 rounded-full px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${
+                      className={`relative z-10 rounded-full px-1.5 py-0.5 font-mono text-xs tabular-nums ${
                         isActive
                           ? 'bg-black/20 text-accent-ink'
                           : 'bg-elevated text-ink-muted'
@@ -1839,7 +1839,7 @@ export function LibraryWorkspace({
                   <span
                     role="status"
                     aria-live="polite"
-                    className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg border border-accent/35 bg-accent-soft px-2.5 text-[11px] font-semibold leading-none whitespace-nowrap text-accent-bright"
+                    className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg border border-accent/35 bg-accent-soft px-2.5 text-xs font-semibold leading-none whitespace-nowrap text-accent-bright"
                   >
                     <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent-bright" />
                     {t.library.updating}
@@ -1858,7 +1858,7 @@ export function LibraryWorkspace({
                     onChange={(event) => setLocalQuery(event.target.value)}
                     placeholder={t.library.filterPlaceholder}
                     aria-label={t.library.filterAria}
-                    className={`h-9 w-full min-w-0 rounded-xl border border-line-strong bg-surface pl-3 text-xs text-ink shadow-xs placeholder:text-ink-muted transition focus:border-accent-bright focus:outline-none dark:bg-canvas ${
+                    className={`h-10 w-full min-w-0 rounded-xl border border-line-strong bg-surface pl-3 text-xs text-ink shadow-xs placeholder:text-ink-muted transition focus:border-accent-bright focus:outline-none dark:bg-canvas ${
                       localQuery.length > 0 ? 'pr-8' : 'pr-3'
                     }`}
                   />
@@ -1889,7 +1889,7 @@ export function LibraryWorkspace({
                 <button
                   type="button"
                   onClick={() => setIsMobileFilterSheetOpen(true)}
-                  className={`inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold leading-none whitespace-nowrap transition ${
+                  className={`inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold leading-none whitespace-nowrap transition ${
                     activeMobileFiltersCount > 0
                       ? 'border-accent/55 bg-accent-soft text-accent-bright'
                       : 'border-line-strong bg-surface text-ink shadow-xs hover:border-accent-bright/70 hover:bg-elevated dark:bg-canvas'
@@ -1910,7 +1910,7 @@ export function LibraryWorkspace({
                   </svg>
                   <span>{t.library.filtersButton}</span>
                   {activeMobileFiltersCount > 0 ? (
-                    <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 font-mono text-[10px] font-bold text-accent-ink">
+                    <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 font-mono text-xs font-bold text-accent-ink">
                       {activeMobileFiltersCount}
                     </span>
                   ) : null}
@@ -1955,7 +1955,7 @@ export function LibraryWorkspace({
                   ) : (
                     <kbd
                       aria-hidden="true"
-                      className="pointer-events-none absolute right-2 top-1/2 inline-flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-md border border-line bg-elevated font-mono text-[10px] font-semibold text-ink-muted"
+                      className="pointer-events-none absolute right-2 top-1/2 inline-flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-md border border-line bg-elevated font-mono text-xs font-semibold text-ink-muted"
                     >
                       /
                     </kbd>
@@ -1991,14 +1991,14 @@ export function LibraryWorkspace({
                     onClick={() => handleViewModeChange('gallery')}
                     className={`relative inline-flex h-full shrink-0 items-center justify-center gap-1.5 rounded-[9px] px-2.5 leading-none whitespace-nowrap transition ${
                       viewMode === 'gallery'
-                        ? 'text-accent-ink'
+                        ? 'text-ink'
                         : 'text-ink-secondary hover:text-ink'
                     }`}
                   >
                     {viewMode === 'gallery' ? (
                       <SlidingTabPill
                         layoutId="library-viewmode-pill"
-                        className="absolute inset-0 rounded-[9px] bg-accent shadow-xs"
+                        className="absolute inset-0 rounded-[9px] bg-subtle shadow-xs ring-1 ring-line-strong"
                       />
                     ) : null}
                     <svg
@@ -2054,14 +2054,14 @@ export function LibraryWorkspace({
                     onClick={() => handleViewModeChange('compact')}
                     className={`relative inline-flex h-full shrink-0 items-center justify-center gap-1.5 rounded-[9px] px-2.5 leading-none whitespace-nowrap transition ${
                       viewMode === 'compact'
-                        ? 'text-accent-ink'
+                        ? 'text-ink'
                         : 'text-ink-secondary hover:text-ink'
                     }`}
                   >
                     {viewMode === 'compact' ? (
                       <SlidingTabPill
                         layoutId="library-viewmode-pill"
-                        className="absolute inset-0 rounded-[9px] bg-accent shadow-xs"
+                        className="absolute inset-0 rounded-[9px] bg-subtle shadow-xs ring-1 ring-line-strong"
                       />
                     ) : null}
                     <svg
@@ -2242,7 +2242,7 @@ export function LibraryWorkspace({
 
               {/* Format selection */}
               <div className="space-y-2">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
                   {t.library.formatSectionTitle}
                 </p>
                 <div className="grid grid-cols-2 gap-2">
@@ -2270,7 +2270,7 @@ export function LibraryWorkspace({
                           />
                           <span className="truncate">{format.label}</span>
                         </span>
-                        <span className="font-mono text-[11px] tabular-nums opacity-80">
+                        <span className="font-mono text-xs tabular-nums opacity-80">
                           {format.count}
                         </span>
                       </button>
@@ -2281,7 +2281,7 @@ export function LibraryWorkspace({
 
               {/* Sort selection */}
               <div className="space-y-2">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
                   {t.library.sortAria}
                 </p>
                 <div className="grid grid-cols-3 gap-2">
@@ -2308,7 +2308,7 @@ export function LibraryWorkspace({
 
               {/* View Mode selection */}
               <div className="space-y-2">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
+                <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
                   {t.common.views.label}
                 </p>
                 <div className="grid grid-cols-2 gap-2">
@@ -2373,7 +2373,7 @@ export function LibraryWorkspace({
           <button
             type="button"
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-accent-bright"
+            className="flex flex-col items-center justify-center gap-1 text-xs font-semibold text-accent-bright"
           >
             <svg
               aria-hidden="true"
@@ -2424,7 +2424,7 @@ export function LibraryWorkspace({
           <button
             type="button"
             onClick={handleFocusSearchMobile}
-            className="flex flex-col items-center justify-center gap-1 text-[11px] font-medium text-ink-secondary transition hover:text-ink"
+            className="flex flex-col items-center justify-center gap-1 text-xs font-medium text-ink-secondary transition hover:text-ink"
           >
             <svg
               aria-hidden="true"
@@ -2451,7 +2451,7 @@ export function LibraryWorkspace({
 
           <Link
             href={`/u/${profileUser.username}`}
-            className="flex flex-col items-center justify-center gap-1 text-[11px] font-medium text-ink-secondary transition hover:text-ink"
+            className="flex flex-col items-center justify-center gap-1 text-xs font-medium text-ink-secondary transition hover:text-ink"
           >
             <svg
               aria-hidden="true"
@@ -2479,7 +2479,7 @@ export function LibraryWorkspace({
           <button
             type="button"
             onClick={() => setIsProfileModalOpen(true)}
-            className="flex flex-col items-center justify-center gap-1 text-[11px] font-medium text-ink-secondary transition hover:text-ink"
+            className="flex flex-col items-center justify-center gap-1 text-xs font-medium text-ink-secondary transition hover:text-ink"
           >
             <svg
               aria-hidden="true"

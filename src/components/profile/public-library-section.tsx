@@ -36,7 +36,7 @@ const STATUS_DOT_CLASSES: Record<StatusFilter, string> = {
   watching: 'bg-status-watching',
   completed: 'bg-status-completed',
   planned: 'bg-status-planned',
-  dropped: 'bg-status-dropped',
+  dropped: 'bg-status-abandoned',
 };
 
 function mapSortParams(option: SortOption): {
@@ -345,7 +345,7 @@ export function PublicLibrarySection({
                 />
                 <span className="relative z-10">{tab.label}</span>
                 <span
-                  className={`relative z-10 rounded-full px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${
+                  className={`relative z-10 rounded-full px-1.5 py-0.5 font-mono text-xs tabular-nums ${
                     active
                       ? 'bg-black/20 text-accent-ink'
                       : 'bg-elevated text-ink-muted'
@@ -445,14 +445,14 @@ export function PublicLibrarySection({
               onClick={() => setViewMode('gallery')}
               className={`relative inline-flex h-full shrink-0 items-center justify-center rounded-[9px] px-2.5 leading-none whitespace-nowrap transition ${
                 viewMode === 'gallery'
-                  ? 'text-accent-ink'
+                  ? 'text-ink'
                   : 'text-ink-secondary hover:text-ink'
               }`}
             >
               {viewMode === 'gallery' ? (
                 <SlidingTabPill
                   layoutId="public-profile-viewmode-pill"
-                  className="absolute inset-0 rounded-[9px] bg-accent shadow-xs"
+                  className="absolute inset-0 rounded-[9px] bg-subtle shadow-xs ring-1 ring-line-strong"
                 />
               ) : null}
               <span className="relative z-10">{t.common.views.gallery}</span>
@@ -463,14 +463,14 @@ export function PublicLibrarySection({
               onClick={() => setViewMode('compact')}
               className={`relative inline-flex h-full shrink-0 items-center justify-center rounded-[9px] px-2.5 leading-none whitespace-nowrap transition ${
                 viewMode === 'compact'
-                  ? 'text-accent-ink'
+                  ? 'text-ink'
                   : 'text-ink-secondary hover:text-ink'
               }`}
             >
               {viewMode === 'compact' ? (
                 <SlidingTabPill
                   layoutId="public-profile-viewmode-pill"
-                  className="absolute inset-0 rounded-[9px] bg-accent shadow-xs"
+                  className="absolute inset-0 rounded-[9px] bg-subtle shadow-xs ring-1 ring-line-strong"
                 />
               ) : null}
               <span className="relative z-10">{t.common.views.compact}</span>

@@ -8,40 +8,23 @@ interface CatalogCardDetailsProps {
 }
 
 /**
- * `cover` sits on a 2:3 poster: type scales with its width (`cqw`) so the
- * content fills it at every grid size. `row` is the short, wide card of the
- * filtered views, with fixed sizes.
+ * Sits on a 2:3 poster: type scales with its width (`cqw`) so the content
+ * fills it at every grid size.
  */
 const CARD_DETAILS_STYLES = {
-  cover: {
-    panel: 'p-[clamp(8px,6.5cqw,18px)]',
-    body: 'justify-between gap-[clamp(3px,3cqw,10px)]',
-    heading: 'space-y-[clamp(2px,2cqw,6px)]',
-    title:
-      'line-clamp-2 text-[length:clamp(13px,10cqw,24px)] font-extrabold leading-[1.1]',
-    meta: 'text-[length:clamp(10px,6.2cqw,14px)]',
-    genres:
-      'line-clamp-2 hidden text-[length:clamp(10px,6.2cqw,14px)] @[10rem]:[display:-webkit-box]',
-    middle: 'flex-1',
-    synopsis:
-      'line-clamp-[9] text-[length:clamp(10.5px,7.2cqw,16px)] leading-[1.32]',
-    credit:
-      'line-clamp-2 hidden pt-[clamp(4px,3cqw,10px)] text-[length:clamp(10px,5.6cqw,13px)] @[10rem]:[display:-webkit-box]',
-  },
-  row: {
-    panel: 'p-3',
-    body: 'justify-center gap-1',
-    heading: 'space-y-0.5',
-    title:
-      'line-clamp-1 text-base font-extrabold leading-tight @[32rem]:text-xl',
-    meta: 'text-[11px] @[32rem]:text-[13px]',
-    genres: 'line-clamp-1 text-[11px] @[32rem]:text-[13px]',
-    middle: 'flex-none',
-    synopsis:
-      'line-clamp-4 text-xs leading-[1.35] @[26rem]:text-[13px] @[32rem]:text-[15px]',
-    credit:
-      'line-clamp-1 hidden pt-1 text-[11px] @[17rem]:[display:-webkit-box] @[32rem]:text-xs',
-  },
+  panel: 'p-[clamp(8px,6.5cqw,18px)]',
+  body: 'justify-between gap-[clamp(3px,3cqw,10px)]',
+  heading: 'space-y-[clamp(2px,2cqw,6px)]',
+  title:
+    'line-clamp-2 text-[length:clamp(13px,10cqw,24px)] font-extrabold leading-[1.1]',
+  meta: 'text-[length:clamp(10px,6.2cqw,14px)]',
+  genres:
+    'line-clamp-2 hidden text-[length:clamp(10px,6.2cqw,14px)] @[10rem]:[display:-webkit-box]',
+  middle: 'flex-1',
+  synopsis:
+    'line-clamp-[9] text-[length:clamp(10.5px,7.2cqw,16px)] leading-[1.32]',
+  credit:
+    'line-clamp-2 hidden pt-[clamp(4px,3cqw,10px)] text-[length:clamp(10px,5.6cqw,13px)] @[10rem]:[display:-webkit-box]',
 } as const;
 
 const PANEL_HIDDEN_CLASSES =
@@ -55,12 +38,10 @@ export function CatalogCardDetails({
   card,
   ariaPrefix,
   onOpen,
-  variant = 'cover',
 }: CatalogCardDetailsProps & {
   onOpen: () => void;
-  variant?: keyof typeof CARD_DETAILS_STYLES;
 }) {
-  const styles = CARD_DETAILS_STYLES[variant];
+  const styles = CARD_DETAILS_STYLES;
 
   return (
     <>

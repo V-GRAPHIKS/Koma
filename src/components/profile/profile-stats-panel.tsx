@@ -81,8 +81,8 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
     {
       key: 'dropped',
       label: t.common.statuses.droppedPlural,
-      barClass: 'bg-status-dropped',
-      dotClass: 'bg-status-dropped',
+      barClass: 'bg-status-abandoned',
+      dotClass: 'bg-status-abandoned',
     },
   ];
 
@@ -94,44 +94,44 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
       {/* Top Strip: 4 Editorial Key Metrics (2x2 mobile, 4 cols desktop) */}
       <div className="grid min-w-0 grid-cols-[repeat(2,minmax(0,1fr))] border-b border-line lg:grid-cols-[repeat(4,minmax(0,1fr))]">
         <div className="min-w-0 border-b border-r border-line p-4 sm:p-6 lg:border-b-0">
-          <p className="truncate text-[10px] font-semibold uppercase tracking-widest text-ink-muted sm:text-[11px]">
+          <p className="truncate text-xs font-semibold uppercase tracking-widest text-ink-muted">
             {t.publicProfile.stats.totalTitles}
           </p>
           <p className="mt-2 truncate font-display text-3xl font-extrabold tracking-tight tabular-nums text-ink sm:text-4xl">
             {stats.totalEntries.toLocaleString(intlLocale)}
           </p>
-          <p className="mt-1 truncate text-[11px] text-ink-secondary sm:text-xs">
+          <p className="mt-1 truncate text-xs text-ink-secondary">
             {t.publicProfile.stats.inUnifiedLibrary}
           </p>
         </div>
 
         <div className="min-w-0 border-b border-line p-4 sm:p-6 lg:border-b-0 lg:border-r">
-          <p className="truncate text-[10px] font-semibold uppercase tracking-widest text-ink-muted sm:text-[11px]">
+          <p className="truncate text-xs font-semibold uppercase tracking-widest text-ink-muted">
             {t.publicProfile.stats.completed}
           </p>
           <p className="mt-2 truncate font-display text-3xl font-extrabold tracking-tight tabular-nums text-status-completed sm:text-4xl">
             {stats.byStatus.completed.toLocaleString(intlLocale)}
           </p>
-          <p className="mt-1 truncate font-mono text-[11px] tabular-nums text-ink-secondary sm:text-xs">
+          <p className="mt-1 truncate text-xs tabular-nums text-ink-secondary">
             {computePercentage(stats.byStatus.completed, stats.totalEntries)}%{' '}
             {t.publicProfile.stats.ofTotal}
           </p>
         </div>
 
         <div className="min-w-0 border-r border-line p-4 sm:p-6">
-          <p className="truncate text-[10px] font-semibold uppercase tracking-widest text-ink-muted sm:text-[11px]">
+          <p className="truncate text-xs font-semibold uppercase tracking-widest text-ink-muted">
             {t.publicProfile.stats.episodesWatched}
           </p>
           <p className="mt-2 truncate font-display text-3xl font-extrabold tracking-tight tabular-nums text-ink sm:text-4xl">
             {stats.totalEpisodesWatched.toLocaleString(intlLocale)}
           </p>
-          <p className="mt-1 truncate text-[11px] text-ink-secondary sm:text-xs">
+          <p className="mt-1 truncate text-xs text-ink-secondary">
             {t.publicProfile.stats.accumulatedProgress}
           </p>
         </div>
 
         <div className="min-w-0 bg-gold-soft/45 p-4 sm:p-6">
-          <p className="truncate text-[10px] font-semibold uppercase tracking-widest text-gold sm:text-[11px]">
+          <p className="truncate text-xs font-semibold uppercase tracking-widest text-gold">
             {t.publicProfile.stats.averageScore}
           </p>
           <div className="mt-2 flex flex-wrap items-baseline gap-x-1.5">
@@ -146,7 +146,7 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
               </span>
             ) : null}
           </div>
-          <p className="mt-1 truncate font-mono text-[11px] tabular-nums text-ink-secondary sm:text-xs">
+          <p className="mt-1 truncate text-xs tabular-nums text-ink-secondary">
             {stats.ratedCount.toLocaleString(intlLocale)}{' '}
             {stats.ratedCount === 1
               ? t.publicProfile.stats.ratedSingular
@@ -164,7 +164,7 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
               <h2 className="truncate font-display text-sm font-bold tracking-tight text-ink">
                 {t.publicProfile.stats.byFormatTitle}
               </h2>
-              <span className="shrink-0 font-mono text-xs tabular-nums whitespace-nowrap text-ink-muted">
+              <span className="shrink-0 text-xs tabular-nums whitespace-nowrap text-ink-muted">
                 {stats.totalEntries}{' '}
                 {stats.totalEntries === 1
                   ? t.publicProfile.stats.titlesCountSingular
@@ -274,7 +274,7 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
             <h2 className="truncate font-display text-sm font-bold tracking-tight text-ink">
               {t.publicProfile.stats.scoreDistTitle}
             </h2>
-            <span className="shrink-0 font-mono text-xs tabular-nums whitespace-nowrap text-ink-muted">
+            <span className="shrink-0 text-xs tabular-nums whitespace-nowrap text-ink-muted">
               {stats.ratedCount}{' '}
               {stats.ratedCount === 1
                 ? t.publicProfile.stats.ratingsCountSingular
@@ -320,7 +320,7 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
                   className="group flex h-full min-w-0 flex-col items-center justify-end gap-1.5"
                 >
                   <span
-                    className={`font-mono text-[10px] font-semibold tabular-nums transition ${
+                    className={`font-mono text-xs font-semibold tabular-nums transition ${
                       isPeak
                         ? 'font-bold text-gold'
                         : bucket.count > 0
@@ -347,7 +347,7 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
                   </div>
 
                   <span
-                    className={`font-mono text-[11px] tabular-nums ${
+                    className={`font-mono text-xs tabular-nums ${
                       isPeak
                         ? 'font-extrabold text-gold'
                         : 'font-semibold text-ink-secondary'

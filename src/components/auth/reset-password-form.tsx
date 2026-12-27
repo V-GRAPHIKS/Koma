@@ -97,7 +97,7 @@ export function ResetPasswordForm({ showcaseMedia }: ResetPasswordFormProps) {
         >
           {isInvalidTokenState ? (
             <div className="velvet-surface space-y-5 rounded-3xl border-status-dropped/35 p-6 sm:p-7">
-              <span className="inline-flex rounded-full border border-status-dropped/35 bg-status-dropped-soft px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-status-dropped">
+              <span className="inline-flex rounded-full border border-status-dropped/35 bg-status-dropped-soft px-3 py-1 font-mono text-xs font-semibold uppercase tracking-wider text-status-dropped">
                 {t.auth.resetPassword.invalidLinkBadge}
               </span>
               <div className="space-y-2">
@@ -117,7 +117,7 @@ export function ResetPasswordForm({ showcaseMedia }: ResetPasswordFormProps) {
             </div>
           ) : isSuccess ? (
             <div className="velvet-surface space-y-5 rounded-3xl border-status-completed/35 p-6 sm:p-7">
-              <span className="inline-flex rounded-full border border-status-completed/35 bg-status-completed-soft px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-status-completed">
+              <span className="inline-flex rounded-full border border-status-completed/35 bg-status-completed-soft px-3 py-1 font-mono text-xs font-semibold uppercase tracking-wider text-status-completed">
                 {t.auth.resetPassword.successBadge}
               </span>
               <div className="space-y-2">
@@ -219,7 +219,7 @@ export function ResetPasswordForm({ showcaseMedia }: ResetPasswordFormProps) {
           )}
         </CinemaReveal>
 
-        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-[11px] text-ink-muted">
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-xs text-ink-muted">
           <span className="font-mono">koma-list.vercel.app</span>
           <span aria-hidden="true">·</span>
           <Link href="/privacy" className="transition hover:text-ink">

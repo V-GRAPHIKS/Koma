@@ -169,7 +169,7 @@ export function PasswordInput({
               />
             ))}
           </div>
-          <div className="flex items-center justify-between text-[11px]">
+          <div className="flex items-center justify-between text-xs">
             <span className="text-ink-muted">{t.auth.password.strengthLabel}</span>
             <span
               className={`font-semibold ${STRENGTH_TEXT_CLASSES[activeStrength]}`}

@@ -155,7 +155,7 @@ export function LandingLibraryButton({
         <Link href="/login" className={`${BASE_CLASSES} ${PRIMARY_CLASSES}`}>
           {t.library.search.add}
         </Link>
-        <p className="text-[11px] text-ink-muted">
+        <p className="text-xs text-ink-muted">
           {t.landing.search.libraryLoginHint}
         </p>
       </div>
@@ -190,12 +190,12 @@ export function LandingLibraryButton({
       </button>
       <div aria-live="polite">
         {isConfirming ? (
-          <p className="text-[11px] text-ink-muted">
+          <p className="text-xs text-ink-muted">
             {t.landing.search.libraryRemoveWarning}
           </p>
         ) : null}
         {hasFailed ? (
-          <p className="text-[11px] text-status-dropped">
+          <p className="text-xs text-status-dropped">
             {t.landing.search.libraryFailed}{' '}
             {library.status === 'loading' ? (
               <button

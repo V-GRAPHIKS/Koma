@@ -99,7 +99,7 @@ export function PublicProfileHeader({
                 </>
               )}
             </Link>
-            <span className="hidden h-6 items-center rounded-full border border-line bg-surface px-2.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-ink-secondary md:inline-flex">
+            <span className="hidden h-6 items-center rounded-full border border-line bg-surface px-2.5 font-mono text-xs font-semibold uppercase tracking-widest text-ink-secondary md:inline-flex">
               {t.publicProfile.badge}
             </span>
           </div>
@@ -107,24 +107,24 @@ export function PublicProfileHeader({
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <LocaleControls />
 
-            <nav className="flex shrink-0 items-center gap-1 text-[11px] font-semibold sm:gap-2 sm:text-xs">
+            <nav className="flex shrink-0 items-center gap-1 text-xs font-semibold sm:gap-2">
               {viewerUser ? (
                 <>
-                  <Link
-                    href="/library"
-                    className="hidden h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-accent px-4 leading-none whitespace-nowrap text-accent-ink shadow-xs transition hover:bg-accent-hover sm:inline-flex"
-                  >
-                    {isOwnProfile
-                      ? t.publicProfile.editOwnLibrary
-                      : t.publicProfile.myLibrary}
-                  </Link>
+                  {isOwnProfile ? null : (
+                    <Link
+                      href="/library"
+                      className="hidden h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-accent px-4 leading-none whitespace-nowrap text-accent-ink shadow-xs transition hover:bg-accent-hover sm:inline-flex"
+                    >
+                      {t.publicProfile.myLibrary}
+                    </Link>
+                  )}
                   <AccountMenu user={viewerUser} currentRoute="profile" />
                 </>
               ) : (
                 <>
                   <Link
                     href="/login"
-                    className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface px-2 text-[11px] font-semibold leading-none whitespace-nowrap text-ink shadow-xs transition hover:border-accent-bright/70 hover:bg-elevated sm:px-3 sm:text-xs"
+                    className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface px-2 text-xs font-semibold leading-none whitespace-nowrap text-ink shadow-xs transition hover:border-accent-bright/70 hover:bg-elevated sm:px-3"
                   >
                     {t.publicProfile.signIn}
                   </Link>
@@ -192,11 +192,11 @@ export function PublicProfileHeader({
 
                 <div className="min-w-0 flex-1 space-y-2">
                   <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-2.5">
-                    <span className="inline-flex h-5 shrink-0 items-center rounded-full border border-accent/35 bg-accent-soft px-2.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-accent-bright">
+                    <span className="inline-flex h-5 shrink-0 items-center rounded-full border border-accent/35 bg-accent-soft px-2.5 font-mono text-xs font-semibold uppercase tracking-widest text-accent-bright">
                       {t.publicProfile.badge}
                     </span>
                     {isOwnProfile ? (
-                      <span className="inline-flex h-5 shrink-0 items-center rounded-full border border-status-completed/40 bg-status-completed-soft px-2.5 text-[10px] font-semibold leading-none whitespace-nowrap text-status-completed">
+                      <span className="inline-flex h-5 shrink-0 items-center rounded-full border border-status-completed/40 bg-status-completed-soft px-2.5 text-xs font-semibold leading-none whitespace-nowrap text-status-completed">
                         {t.publicProfile.yourProfileBadge}
                       </span>
                     ) : null}

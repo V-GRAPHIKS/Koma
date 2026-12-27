@@ -105,7 +105,7 @@ function CastCard({ member }: { member: MediaCastMemberDTO }) {
           {member.name}
         </p>
         {member.character ? (
-          <p className="break-words text-[11px] leading-snug text-ink-muted">
+          <p className="break-words text-xs leading-snug text-ink-muted">
             {member.character}
           </p>
         ) : null}
@@ -120,7 +120,7 @@ function CastCard({ member }: { member: MediaCastMemberDTO }) {
                 />
               </span>
             ) : null}
-            <p className="min-w-0 break-words text-[11px] leading-snug text-ink-secondary">
+            <p className="min-w-0 break-words text-xs leading-snug text-ink-secondary">
               <span className="text-ink-muted">
                 {t.landing.search.voiceLabel}:{' '}
               </span>
@@ -336,7 +336,7 @@ export function LandingMediaDetails({
                 {facts.map((fact) => (
                   <span
                     key={fact}
-                    className="inline-flex h-6 items-center rounded border border-line bg-elevated px-2 font-mono text-[11px] tabular-nums text-ink-secondary"
+                    className="inline-flex h-6 items-center rounded border border-line bg-elevated px-2 font-mono text-xs tabular-nums text-ink-secondary"
                   >
                     {fact}
                   </span>
@@ -391,7 +391,7 @@ export function LandingMediaDetails({
                   {details.overview ?? t.landing.search.noSynopsis}
                 </p>
                 {locale === 'pt' && details.overviewLanguage === 'en' ? (
-                  <p className="mt-2 text-[11px] text-ink-muted">
+                  <p className="mt-2 text-xs text-ink-muted">
                     {t.landing.search.englishSynopsis}
                   </p>
                 ) : null}

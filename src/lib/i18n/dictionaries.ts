@@ -201,6 +201,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
         title: 'Biblioteca Unificada',
         tabsAria: 'Filtrar pré-visualização por formato',
         detailsAriaPrefix: 'Ver detalhes de',
+        prevAria: 'Ver capas anteriores',
+        nextAria: 'Ver mais capas',
         items: buildCatalogCards('pt'),
       },
       ticker: [
@@ -266,19 +268,11 @@ export const dictionaries: Record<Locale, Dictionary> = {
     },
     auth: {
       backHome: 'Voltar ao início',
-      panelEyebrow: 'KOMA · ARQUIVO VISUAL',
       panelTitleBefore: 'Cada fotograma que vês,',
       panelTitleAccent: 'catalogado com intenção',
       panelTitleAfter: '.',
       panelDescription:
-        'De longas-metragens de autor a séries em curso e temporadas de anime — tudo organizado numa única grelha widescreen com estatísticas reais.',
-      previewLabel: 'Identidade pública instantânea',
-      previewStats: '124 obras · 612 ep. · ★ 8.9',
-      posters: {
-        firstTag: 'FILME · 2024',
-        secondTag: 'SÉRIE · A VER',
-        thirdTag: 'ANIME · ★ 10',
-      },
+        'Guarda os filmes, séries e anime que vês, acompanha os episódios, dá a tua nota e partilha o teu perfil com quem quiseres.',
       password: {
         showPasswordAria: 'Mostrar palavra-passe',
         hidePasswordAria: 'Ocultar palavra-passe',
@@ -1011,6 +1005,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
         title: 'Unified Library',
         tabsAria: 'Filter catalog preview by format',
         detailsAriaPrefix: 'Show details for',
+        prevAria: 'Show previous covers',
+        nextAria: 'Show more covers',
         items: buildCatalogCards('en'),
       },
       ticker: [
@@ -1076,19 +1072,11 @@ export const dictionaries: Record<Locale, Dictionary> = {
     },
     auth: {
       backHome: 'Back to home',
-      panelEyebrow: 'KOMA · VISUAL ARCHIVE',
       panelTitleBefore: 'Every frame you watch,',
       panelTitleAccent: 'curated with intent',
       panelTitleAfter: '.',
       panelDescription:
-        'From auteur cinema to ongoing prestige TV and seasonal anime — unified in one widescreen poster grid with real SQL metrics.',
-      previewLabel: 'Instant shareable identity',
-      previewStats: '124 titles · 612 ep. · ★ 8.9',
-      posters: {
-        firstTag: 'MOVIE · 2024',
-        secondTag: 'SERIES · WATCHING',
-        thirdTag: 'ANIME · ★ 10',
-      },
+        'Save the movies, series and anime you watch, track your episodes, rate them and share your profile with anyone you like.',
       password: {
         showPasswordAria: 'Show password',
         hidePasswordAria: 'Hide password',

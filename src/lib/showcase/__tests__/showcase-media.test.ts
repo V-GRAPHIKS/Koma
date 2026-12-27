@@ -51,29 +51,20 @@ describe('sanitizeShowcaseImageUrl', () => {
 });
 
 describe('landing catalog pool', () => {
-  it('holds 30 unique titles with artwork, 2 of each format per set of 6', () => {
+  it('holds 21 unique titles with artwork, 7 of each format', () => {
     for (const locale of ['pt', 'en'] as const) {
       const cards = dictionaries[locale].landing.catalogSection.items;
 
-      expect(cards).toHaveLength(30);
-      expect(new Set(cards.map((card) => card.id)).size).toBe(30);
+      expect(cards).toHaveLength(21);
+      expect(new Set(cards.map((card) => card.id)).size).toBe(21);
       expect([...SHOWCASE_MEDIA_IDS].sort()).toEqual(
         cards.map((card) => card.id).sort(),
       );
 
-      for (let start = 0; start < cards.length; start += 6) {
-        const formats = cards
-          .slice(start, start + 6)
-          .map((card) => card.formatKey)
-          .sort();
-        expect(formats).toEqual([
-          'anime',
-          'anime',
-          'movie',
-          'movie',
-          'tv',
-          'tv',
-        ]);
+      for (const format of ['movie', 'tv', 'anime'] as const) {
+        expect(cards.filter((card) => card.formatKey === format)).toHaveLength(
+          7,
+        );
       }
     }
   });
@@ -108,7 +99,7 @@ describe('fetchShowcaseMediaUncached', () => {
           variables?: { ids?: number[] };
         };
         expect(body.variables?.ids).toEqual([
-          1, 1535, 5114, 9253, 16498, 21507, 101348, 113415, 154587, 161645,
+          1, 5114, 9253, 16498, 101348, 154587, 161645,
         ]);
 
         return new Response(
@@ -193,7 +184,7 @@ describe('fetchShowcaseMediaUncached', () => {
 
     const result = await fetchShowcaseMediaUncached();
 
-    expect(fetchMock).toHaveBeenCalledTimes(21);
+    expect(fetchMock).toHaveBeenCalledTimes(15);
     expect(result).toEqual({
       frieren: {
         posterUrl:

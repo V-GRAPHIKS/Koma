@@ -15,14 +15,14 @@ export function LocaleControls() {
       aria-label={t.common.languageSwitchLabel}
       title={t.common.languageSwitchLabel}
       onClick={toggleLocale}
-      className="group inline-flex h-9 shrink-0 cursor-pointer items-center rounded-xl border border-line-strong bg-surface p-0.5 font-mono text-[11px] font-semibold tracking-wider text-ink shadow-xs transition hover:bg-elevated"
+      className="group inline-flex h-9 shrink-0 cursor-pointer items-center rounded-xl border border-line-strong bg-surface p-0.5 font-mono text-xs font-semibold tracking-wider text-ink shadow-xs transition hover:bg-elevated"
     >
       {LOCALES.map((option) => (
         <span
           key={option}
           className={`inline-flex h-full shrink-0 items-center justify-center rounded-[9px] px-1.5 uppercase leading-none whitespace-nowrap transition sm:px-2.5 ${
             locale === option
-              ? 'bg-accent text-accent-ink shadow-xs'
+              ? 'bg-subtle text-ink shadow-xs ring-1 ring-line-strong'
               : 'text-ink-secondary group-hover:text-ink'
           }`}
         >

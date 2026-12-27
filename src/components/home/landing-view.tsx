@@ -9,6 +9,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from 'react';
 import { CatalogCardDetails } from '@/components/home/catalog-card-details';
@@ -51,7 +52,11 @@ const HERO_AUTOPLAY_MS = 6500;
 const HERO_BATCH_SIZE = 5;
 const HERO_ROTATION_INTERVAL_MS = 5 * 60 * 1000;
 const HERO_BATCH_STORAGE_KEY = 'koma-hero-batch-idx';
-const CATALOG_SET_SIZE = 8;
+const CATALOG_SET_SIZE = 7;
+/** Below `xl` the grid has 2, 3 or 6 columns: 6 covers leave no gap. */
+const CATALOG_SET_SIZE_NARROW = 6;
+const CATALOG_WIDE_QUERY = '(min-width: 1280px)';
+const CATALOG_SLIDE_PX = 72;
 const CATALOG_SET_STORAGE_KEY = 'koma-catalog-set-idx';
 
 export function LandingHeaderNav({ user }: LandingHeaderNavProps) {
@@ -59,7 +64,7 @@ export function LandingHeaderNav({ user }: LandingHeaderNavProps) {
 
   if (user) {
     return (
-      <nav className="flex shrink-0 items-center gap-1.5 text-[11px] font-semibold sm:gap-2 sm:text-xs">
+      <nav className="flex shrink-0 items-center gap-1.5 text-xs font-semibold sm:gap-2">
         <Link
           href="/library"
           className="hidden h-9 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-3.5 leading-none whitespace-nowrap text-accent-ink shadow-xs transition hover:bg-accent-hover hover:shadow-[0_8px_22px_-6px_rgba(145,47,64,0.65)] active:scale-[0.985] sm:inline-flex"
@@ -72,10 +77,10 @@ export function LandingHeaderNav({ user }: LandingHeaderNavProps) {
   }
 
   return (
-    <nav className="flex shrink-0 items-center gap-1 text-[11px] font-semibold sm:gap-2 sm:text-xs">
+    <nav className="flex shrink-0 items-center gap-1 text-xs font-semibold sm:gap-2">
       <Link
         href="/login"
-        className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface px-2 text-[11px] font-semibold leading-none whitespace-nowrap text-ink shadow-xs transition hover:border-accent-bright/70 hover:bg-elevated sm:px-3 sm:text-xs"
+        className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface px-2 text-xs font-semibold leading-none whitespace-nowrap text-ink shadow-xs transition hover:border-accent-bright/70 hover:bg-elevated sm:px-3"
       >
         {t.landing.navSignIn}
       </Link>
@@ -194,7 +199,8 @@ const CATALOG_CARD_VISUALS: Record<
   {
     gradient: string;
     progressPct: number;
-    motif: 'astral' | 'eclipse' | 'corridor' | 'threads' | 'horizon' | 'botanical';
+    motif:
+      'astral' | 'eclipse' | 'corridor' | 'threads' | 'horizon' | 'botanical';
   }
 > = {
   frieren: {
@@ -231,7 +237,7 @@ const CATALOG_CARD_VISUALS: Record<
 
 const FORMAT_BADGE_OVERLAY: Record<'movie' | 'tv' | 'anime', string> = {
   movie: 'border-[#DF5B72]/45 text-[#F69AA9]',
-  tv: 'border-[#63B3ED]/45 text-[#9CD3F8]',
+  tv: 'border-[#5896F0]/45 text-[#9CD3F8]',
   anime: 'border-[#C084FC]/45 text-[#DFB8FE]',
 };
 
@@ -241,18 +247,20 @@ const FORMAT_DOT_CLASSES: Record<'movie' | 'tv' | 'anime', string> = {
   anime: 'bg-format-anime',
 };
 
-const STATUS_DOT_CLASSES: Record<'completed' | 'watching' | 'planned', string> = {
-  completed: 'bg-status-completed',
-  watching: 'bg-status-watching',
-  planned: 'bg-status-planned',
-};
+const STATUS_DOT_CLASSES: Record<'completed' | 'watching' | 'planned', string> =
+  {
+    completed: 'bg-status-completed',
+    watching: 'bg-status-watching',
+    planned: 'bg-status-planned',
+  };
 
 const HISTOGRAM_BARS = [16, 22, 18, 28, 36, 52, 68, 86, 100, 74] as const;
 
 function PosterArtworkSvg({
   motif,
 }: {
-  motif: 'astral' | 'eclipse' | 'corridor' | 'threads' | 'horizon' | 'botanical';
+  motif:
+    'astral' | 'eclipse' | 'corridor' | 'threads' | 'horizon' | 'botanical';
 }) {
   if (motif === 'eclipse') {
     return (
@@ -300,7 +308,7 @@ function PosterArtworkSvg({
           width="68"
           height="128"
           fill="none"
-          stroke="#63B3ED"
+          stroke="#5896F0"
           strokeOpacity="0.45"
           strokeWidth="1.4"
         />
@@ -313,7 +321,7 @@ function PosterArtworkSvg({
           strokeOpacity="0.24"
           strokeWidth="1.2"
         />
-        <circle cx="90" cy="136" r="14" fill="#63B3ED" fillOpacity="0.32" />
+        <circle cx="90" cy="136" r="14" fill="#5896F0" fillOpacity="0.32" />
       </svg>
     );
   }
@@ -486,7 +494,7 @@ function HeroStageBackdrop({
       >
         <defs>
           <radialGradient id="koma-sev-glow" cx="74%" cy="44%" r="50%">
-            <stop offset="0%" stopColor="#63B3ED" stopOpacity="0.34" />
+            <stop offset="0%" stopColor="#5896F0" stopOpacity="0.34" />
             <stop offset="50%" stopColor="#40434E" stopOpacity="0.32" />
             <stop offset="100%" stopColor="#080705" stopOpacity="0" />
           </radialGradient>
@@ -508,7 +516,7 @@ function HeroStageBackdrop({
           width="260"
           height="316"
           fill="none"
-          stroke="#63B3ED"
+          stroke="#5896F0"
           strokeOpacity="0.28"
           strokeWidth="1.5"
         />
@@ -596,21 +604,21 @@ function BentoPillarPreview({
     return (
       <div
         aria-hidden="true"
-        className="mb-4 rounded-xl border border-line bg-canvas/85 p-3"
+        className="mb-4 flex min-h-36 flex-col justify-center rounded-xl border border-line bg-canvas/85 p-3"
       >
         <div className="flex items-center gap-2 rounded-lg border border-line bg-elevated/80 px-2.5 py-2">
-          <span className="shrink-0 font-mono text-[11px] font-bold text-accent-bright">
+          <span className="shrink-0 font-mono text-xs font-bold text-accent-bright">
             @
           </span>
-          <span className="truncate font-mono text-[11px] text-ink-muted">
+          <span className="truncate font-mono text-xs text-ink-muted">
             {profileHandle}
           </span>
         </div>
         <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex h-7 items-center rounded-lg bg-accent px-2.5 text-[11px] font-semibold text-accent-ink">
+          <span className="inline-flex h-7 items-center rounded-lg bg-accent px-2.5 text-xs font-semibold text-accent-ink">
             {t.auth.register.title}
           </span>
-          <span className="inline-flex h-7 items-center rounded-lg border border-line-strong bg-surface px-2.5 text-[11px] font-semibold text-ink">
+          <span className="inline-flex h-7 items-center rounded-lg border border-line-strong bg-surface px-2.5 text-xs font-semibold text-ink">
             {t.auth.google.continueButton}
           </span>
         </div>
@@ -622,13 +630,13 @@ function BentoPillarPreview({
     return (
       <div
         aria-hidden="true"
-        className="mb-4 rounded-xl border border-line bg-canvas/85 p-3"
+        className="mb-4 flex min-h-36 flex-col justify-center rounded-xl border border-line bg-canvas/85 p-3"
       >
         <div className="flex items-center gap-2 rounded-lg border border-line bg-elevated/80 px-2.5 py-2">
-          <span className="inline-flex h-5 shrink-0 items-center rounded border border-line-strong bg-surface px-1.5 font-mono text-[10px] font-semibold text-ink-secondary">
+          <span className="inline-flex h-5 shrink-0 items-center rounded border border-line-strong bg-surface px-1.5 font-mono text-xs font-semibold text-ink-secondary">
             Ctrl K
           </span>
-          <span className="truncate font-mono text-[11px] text-ink-muted">
+          <span className="truncate font-mono text-xs text-ink-muted">
             {searchQuery}
           </span>
         </div>
@@ -636,7 +644,7 @@ function BentoPillarPreview({
           {(['movie', 'tv', 'anime'] as const).map((format) => (
             <span
               key={format}
-              className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-line bg-elevated px-2 text-[10px] font-semibold text-ink-secondary"
+              className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-line bg-elevated px-2 text-xs font-semibold text-ink-secondary"
             >
               <span
                 className={`h-1.5 w-1.5 rounded-full ${FORMAT_DOT_CLASSES[format]}`}
@@ -644,7 +652,7 @@ function BentoPillarPreview({
               {t.common.formats[format]}
             </span>
           ))}
-          <span className="ml-auto inline-flex h-7 items-center rounded-lg bg-accent px-2.5 text-[11px] font-semibold whitespace-nowrap text-accent-ink">
+          <span className="ml-auto inline-flex h-7 items-center rounded-lg bg-accent px-2.5 text-xs font-semibold whitespace-nowrap text-accent-ink">
             {t.library.search.add}
           </span>
         </div>
@@ -657,17 +665,17 @@ function BentoPillarPreview({
     const statusKey = isCompleted ? 'completed' : 'watching';
 
     return (
-      <div className="mb-4 rounded-xl border border-line bg-canvas/85 p-3">
+      <div className="mb-4 flex min-h-36 flex-col justify-center rounded-xl border border-line bg-canvas/85 p-3">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
             <p className="truncate font-display text-xs font-bold text-ink">
               Severance
             </p>
-            <p className="flex items-center gap-1.5 font-mono text-[10px] tabular-nums text-ink-muted">
+            <p className="flex items-center gap-1.5 font-mono text-xs tabular-nums text-ink-muted">
               <span
                 className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATUS_DOT_CLASSES[statusKey]}`}
               />
-              <span>
+              <span className="truncate">
                 {t.common.statuses[statusKey]} · {demoEpisode} / 19
               </span>
             </p>
@@ -692,7 +700,7 @@ function BentoPillarPreview({
         </div>
         <div
           aria-hidden="true"
-          className="mt-2.5 flex items-center justify-between gap-2 font-mono text-[10px] text-ink-muted"
+          className="mt-2.5 flex items-center justify-between gap-2 font-mono text-xs text-ink-muted"
         >
           <span className="truncate">
             {t.common.views.gallery} · {t.common.views.compact}
@@ -706,13 +714,13 @@ function BentoPillarPreview({
   return (
     <div
       aria-hidden="true"
-      className="mb-4 rounded-xl border border-line bg-canvas/85 p-3"
+      className="mb-4 flex min-h-36 flex-col justify-center rounded-xl border border-line bg-canvas/85 p-3"
     >
       <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="truncate font-mono text-[10px] font-semibold text-ink-secondary">
+        <span className="truncate font-mono text-xs font-semibold text-ink-secondary">
           {profileHandle}
         </span>
-        <span className="shrink-0 rounded-md border border-line-strong bg-surface px-1.5 py-0.5 text-[10px] font-semibold text-ink">
+        <span className="shrink-0 rounded-md border border-line-strong bg-surface px-1.5 py-0.5 text-xs font-semibold text-ink">
           {t.library.copyLink}
         </span>
       </div>
@@ -791,6 +799,68 @@ function getCatalogProgressPct(progress: string): number {
   return total > 0 ? Math.round((done / total) * 100) : 0;
 }
 
+function subscribeToCatalogWidth(onChange: () => void): () => void {
+  const query = window.matchMedia(CATALOG_WIDE_QUERY);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+}
+
+const CATALOG_SLIDE_VARIANTS = {
+  enter: (direction: number) => ({
+    opacity: 0,
+    x: direction * CATALOG_SLIDE_PX,
+  }),
+  center: { opacity: 1, x: 0 },
+  exit: (direction: number) => ({
+    opacity: 0,
+    x: direction * -CATALOG_SLIDE_PX,
+  }),
+};
+
+function CatalogArrow({
+  direction,
+  label,
+  disabled,
+  onClick,
+  className,
+}: {
+  direction: 'prev' | 'next';
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+  className: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      title={label}
+      className={`h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line-strong bg-elevated text-ink shadow-xs transition hover:border-accent-bright hover:bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright active:scale-95 disabled:pointer-events-none disabled:opacity-30 ${className}`}
+    >
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 20 20"
+        fill="none"
+        className="h-5 w-5"
+      >
+        <path
+          d={
+            direction === 'prev'
+              ? 'M12.5 5.5L8 10l4.5 4.5'
+              : 'M7.5 5.5L12 10l-4.5 4.5'
+          }
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </button>
+  );
+}
+
 export function LandingView({
   showcaseMedia,
   heroPool,
@@ -812,6 +882,14 @@ export function LandingView({
   const catalogSetIndex = useReloadRotation(
     CATALOG_SET_STORAGE_KEY,
     Math.ceil(t.landing.catalogSection.items.length / CATALOG_SET_SIZE),
+  );
+  // Null until an arrow or a tab is used: the reload rotation picks the start.
+  const [catalogOffset, setCatalogOffset] = useState<number | null>(null);
+  const [catalogDirection, setCatalogDirection] = useState(0);
+  const isCatalogWide = useSyncExternalStore(
+    subscribeToCatalogWidth,
+    () => window.matchMedia(CATALOG_WIDE_QUERY).matches,
+    () => true,
   );
   const [failedImages, setFailedImages] = useState<Set<string>>(
     () => new Set(),
@@ -1074,21 +1152,37 @@ export function LandingView({
     { key: 'anime', label: t.common.formats.anime },
   ];
 
-  // Wraps around the pool, so the last set is also complete.
-  const catalogPool = t.landing.catalogSection.items;
-  const catalogSet = Array.from(
-    { length: Math.min(CATALOG_SET_SIZE, catalogPool.length) },
-    (_, offset) =>
-      catalogPool[
-        (catalogSetIndex * CATALOG_SET_SIZE + offset) % catalogPool.length
-      ],
-  );
-  const visibleCatalogItems =
+  const catalogPool =
     catalogFormat === 'all'
-      ? catalogSet
-      : catalogSet.filter((item) => item.formatKey === catalogFormat);
+      ? t.landing.catalogSection.items
+      : t.landing.catalogSection.items.filter(
+          (item) => item.formatKey === catalogFormat,
+        );
+  const catalogPageSize = Math.min(
+    isCatalogWide ? CATALOG_SET_SIZE : CATALOG_SET_SIZE_NARROW,
+    catalogPool.length,
+  );
+  const catalogStart = catalogOffset ?? catalogSetIndex * CATALOG_SET_SIZE;
+  const canPageCatalog = catalogPool.length > catalogPageSize;
+  // Wraps around the pool, so both arrows always lead to a full page.
+  const visibleCatalogItems = Array.from(
+    { length: catalogPageSize },
+    (_, index) => catalogPool[(catalogStart + index) % catalogPool.length],
+  );
 
-  const isCompactFiltered = visibleCatalogItems.length <= 2;
+  const pageCatalog = (direction: 1 | -1) => {
+    setCatalogDirection(direction);
+    setCatalogOffset(
+      (catalogStart + direction * catalogPageSize + catalogPool.length) %
+        catalogPool.length,
+    );
+  };
+
+  const selectCatalogFormat = (format: FormatFilterKey) => {
+    setCatalogDirection(0);
+    setCatalogOffset(0);
+    setCatalogFormat(format);
+  };
 
   return (
     <div className="relative flex min-h-screen w-full min-w-0 flex-1 flex-col overflow-x-clip bg-canvas text-ink">
@@ -1163,13 +1257,16 @@ export function LandingView({
                   />
                 ) : (
                   <div className="animate-ken-burns h-full w-full opacity-60 sm:opacity-70 lg:opacity-95 dark:opacity-100">
-                    <HeroStageBackdrop slideId={activeSlide.fallbackBackdropId} />
+                    <HeroStageBackdrop
+                      slideId={activeSlide.fallbackBackdropId}
+                    />
                   </div>
                 )}
               </motion.div>
             </AnimatePresence>
 
             <div className="absolute inset-0 bg-gradient-to-t from-canvas via-canvas/55 to-canvas/15 lg:from-canvas/85 lg:via-transparent lg:via-20% lg:to-transparent dark:from-[#080705] dark:via-transparent dark:to-[#080705]/55" />
+            <div className="absolute inset-0 bg-[#080705]/60 lg:hidden" />
           </div>
 
           <div
@@ -1230,13 +1327,14 @@ export function LandingView({
                       setIsHeroPanelFocused(false);
                     }
                   }}
-                  className="w-full min-w-0 max-w-md rounded-2xl border border-[#8F9BB3] bg-white/95 p-4 text-ink shadow-[0_24px_56px_-14px_rgba(15,17,23,0.32)] backdrop-blur-xl sm:p-5 dark:border-white/20 dark:bg-[#101014]/82 dark:text-[#FFFFFA] dark:shadow-[inset_0_1px_0_rgba(255,255,250,0.12),0_22px_48px_-20px_rgba(0,0,0,0.8)]">
+                  className="w-full min-w-0 max-w-md rounded-2xl border border-[#8F9BB3] bg-white/95 p-4 text-ink shadow-[0_24px_56px_-14px_rgba(15,17,23,0.32)] backdrop-blur-xl sm:p-5 dark:border-white/20 dark:bg-[#101014]/82 dark:text-[#FFFFFA] dark:shadow-[inset_0_1px_0_rgba(255,255,250,0.12),0_22px_48px_-20px_rgba(0,0,0,0.8)]"
+                >
                   <div className="mb-3 flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-ink-secondary dark:text-[#B4B6C2]">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-[0.18em] text-ink-secondary dark:text-[#B4B6C2]">
                       <span className="h-1.5 w-1.5 rounded-full bg-accent-bright dark:bg-[#DF5B72]" />
                       {t.landing.heroShowcase.featuredLabel}
                     </span>
-                    <span className="font-mono text-[10px] tabular-nums text-ink-muted dark:text-[#7B7E8C]">
+                    <span className="font-mono text-xs tabular-nums text-ink-muted dark:text-[#7B7E8C]">
                       {String(safeSlideIndex + 1).padStart(2, '0')} /{' '}
                       {String(slideCount).padStart(2, '0')}
                     </span>
@@ -1275,7 +1373,7 @@ export function LandingView({
                               <span
                                 className={`h-2 w-2 shrink-0 rounded-full ${FORMAT_DOT_CLASSES[activeSlide.formatKey]}`}
                               />
-                              <span className="truncate font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-secondary dark:text-[#B4B6C2]">
+                              <span className="truncate font-mono text-xs font-semibold uppercase tracking-wider text-ink-secondary dark:text-[#B4B6C2]">
                                 {activeSlide.progress
                                   ? `${activeSlide.statusLabel} · ${activeSlide.progress}`
                                   : activeSlide.statusLabel}
@@ -1450,7 +1548,7 @@ export function LandingView({
                       type="button"
                       role="tab"
                       aria-selected={active}
-                      onClick={() => setCatalogFormat(tab.key)}
+                      onClick={() => selectCatalogFormat(tab.key)}
                       className={`relative inline-flex h-8 shrink-0 items-center justify-center rounded-xl px-3.5 text-xs font-semibold leading-none whitespace-nowrap transition-colors ${
                         active
                           ? 'text-accent-ink'
@@ -1467,205 +1565,157 @@ export function LandingView({
               </div>
             </CinemaReveal>
 
-            <motion.div
-              layout
-              transition={{ duration: 0.38, ease: CINEMA_EASE }}
-              className={
-                isCompactFiltered
-                  ? 'grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-[repeat(2,minmax(0,1fr))]'
-                  : 'grid min-w-0 grid-cols-[repeat(2,minmax(0,1fr))] gap-3 sm:grid-cols-[repeat(4,minmax(0,1fr))] sm:gap-4 xl:grid-cols-[repeat(8,minmax(0,1fr))]'
-              }
-            >
-              <AnimatePresence mode="popLayout">
-                {visibleCatalogItems.map((card) => {
-                  const visual =
-                    CATALOG_CARD_VISUALS[card.id] ??
-                    CATALOG_CARD_VISUALS[
-                      FORMAT_FALLBACK_VISUAL[card.formatKey].visualKey
-                    ];
-                  const progressPct = getCatalogProgressPct(card.progress);
-                  const posterKey = `catalog:${card.id}`;
-                  const posterUrl =
-                    showcaseMedia?.[card.id as ShowcaseMediaId]?.posterUrl ??
-                    null;
-                  const showRealPoster =
-                    Boolean(posterUrl) && !failedImages.has(posterKey);
+            <div className="flex min-w-0 items-center gap-3 lg:gap-4">
+              <CatalogArrow
+                direction="prev"
+                label={t.landing.catalogSection.prevAria}
+                disabled={!canPageCatalog}
+                onClick={() => pageCatalog(-1)}
+                className="mb-12 hidden sm:inline-flex"
+              />
+              <div className="relative min-w-0 flex-1">
+                <AnimatePresence
+                  mode="popLayout"
+                  initial={false}
+                  custom={catalogDirection}
+                >
+                  <motion.div
+                    key={`${catalogFormat}:${catalogStart}`}
+                    custom={catalogDirection}
+                    variants={CATALOG_SLIDE_VARIANTS}
+                    initial="enter"
+                    animate="center"
+                    exit="exit"
+                    transition={{ duration: 0.38, ease: CINEMA_EASE }}
+                    className="grid w-full min-w-0 grid-cols-[repeat(2,minmax(0,1fr))] gap-3 sm:grid-cols-[repeat(3,minmax(0,1fr))] sm:gap-4 lg:grid-cols-[repeat(6,minmax(0,1fr))] xl:grid-cols-[repeat(7,minmax(0,1fr))]"
+                  >
+                    {visibleCatalogItems.map((card) => {
+                      const visual =
+                        CATALOG_CARD_VISUALS[card.id] ??
+                        CATALOG_CARD_VISUALS[
+                          FORMAT_FALLBACK_VISUAL[card.formatKey].visualKey
+                        ];
+                      const progressPct = getCatalogProgressPct(card.progress);
+                      const posterKey = `catalog:${card.id}`;
+                      const posterUrl =
+                        showcaseMedia?.[card.id as ShowcaseMediaId]
+                          ?.posterUrl ?? null;
+                      const showRealPoster =
+                        Boolean(posterUrl) && !failedImages.has(posterKey);
 
-                  const openDetails = () =>
-                    setOpenedItem(toShowcaseMediaItem({ ...card, posterUrl }));
+                      const openDetails = () =>
+                        setOpenedItem(
+                          toShowcaseMediaItem({ ...card, posterUrl }),
+                        );
 
-                  if (isCompactFiltered) {
-                    return (
-                      <motion.article
-                        layout
-                        key={card.id}
-                        initial={{ opacity: 0, scale: 0.96, y: 8 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.96 }}
-                        transition={{ duration: 0.32, ease: CINEMA_EASE }}
-                        className="velvet-surface group @container relative flex min-w-0 items-stretch gap-4 rounded-2xl p-3.5 transition duration-300 hover:-translate-y-1 hover:border-accent-bright/55 sm:p-4"
-                      >
-                        <div
-                          className={`relative aspect-[2/3] w-24 shrink-0 overflow-hidden rounded-xl border border-line bg-gradient-to-br sm:w-28 ${visual.gradient}`}
+                      return (
+                        <article
+                          key={card.id}
+                          className="group flex min-w-0 flex-col gap-2.5"
                         >
-                          {showRealPoster && posterUrl ? (
-                            <Image
-                              src={posterUrl}
-                              alt={card.title}
-                              fill
-                              sizes="(min-width: 640px) 112px, 96px"
-                              className="object-cover transition duration-500 group-hover:scale-[1.06]"
-                              onError={() => markImageFailed(posterKey)}
-                            />
-                          ) : (
-                            <PosterArtworkSvg motif={visual.motif} />
-                          )}
-                        </div>
+                          <div
+                            className={`@container relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-line bg-gradient-to-br shadow-[inset_0_1px_0_rgba(255,255,250,0.08)] transition duration-300 group-hover:-translate-y-1.5 group-hover:border-accent-bright/65 group-hover:shadow-[0_18px_36px_-14px_rgba(145,47,64,0.38)] ${visual.gradient}`}
+                          >
+                            {showRealPoster && posterUrl ? (
+                              <Image
+                                src={posterUrl}
+                                alt={card.title}
+                                fill
+                                sizes="(min-width: 1280px) 12vw, (min-width: 1024px) 14vw, (min-width: 640px) 28vw, 48vw"
+                                className="object-cover transition duration-500 ease-out group-hover:scale-[1.05]"
+                                onError={() => markImageFailed(posterKey)}
+                              />
+                            ) : (
+                              <PosterArtworkSvg motif={visual.motif} />
+                            )}
 
-                        <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">
-                          <div className="space-y-2">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="inline-flex h-6 items-center gap-1 rounded-lg border border-gold/40 bg-gold-soft px-2 font-mono text-[11px] font-bold tabular-nums text-gold">
+                            <div className="absolute inset-x-2 top-2 z-10 flex items-center justify-between gap-1">
+                              <span className="inline-flex h-6 items-center gap-1 rounded-lg border border-[#EAB34B]/45 bg-black/75 px-2 font-mono text-xs font-bold tabular-nums text-[#EAB34B] backdrop-blur-md">
                                 ★ {card.score}
                               </span>
-                              <span className="inline-flex h-6 items-center gap-1.5 rounded-lg border border-line bg-elevated px-2 font-mono text-[10px] font-semibold text-ink-secondary">
-                                <span
-                                  className={`h-1.5 w-1.5 rounded-full ${FORMAT_DOT_CLASSES[card.formatKey]}`}
-                                />
+                              <span
+                                className={`inline-flex h-6 items-center rounded-lg border bg-black/75 px-1.5 text-xs font-semibold backdrop-blur-md ${FORMAT_BADGE_OVERLAY[card.formatKey]}`}
+                              >
                                 {card.formatLabel}
                               </span>
                             </div>
 
-                            <h3 className="truncate font-display text-lg font-extrabold tracking-tight text-ink">
-                              {card.title}
-                            </h3>
-
-                            <p className="font-mono text-xs tabular-nums text-ink-muted">
-                              {card.year} · {card.statusLabel}
-                            </p>
-                          </div>
-
-                          <div className="mt-4 space-y-1.5">
-                            <div className="flex items-center justify-between gap-2 font-mono text-[11px] tabular-nums text-ink-secondary">
-                              <span className="inline-flex items-center gap-1.5">
-                                <span
-                                  className={`h-2 w-2 rounded-full ${STATUS_DOT_CLASSES[card.statusKey]}`}
-                                />
-                                {card.statusLabel}
-                              </span>
-                              <span className="font-semibold text-ink">
-                                {card.progress}
-                              </span>
+                            <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/92 via-black/50 to-transparent px-2.5 pb-2.5 pt-9">
+                              <div className="flex min-w-0 items-center justify-between gap-1.5 font-mono text-xs font-medium tabular-nums text-[#FFFFFA]/90">
+                                <span className="hidden min-w-0 truncate @[8.5rem]:block">
+                                  {card.statusLabel}
+                                </span>
+                                <span className="ml-auto shrink-0">
+                                  {card.progress}
+                                </span>
+                              </div>
                             </div>
-                            <div className="h-1.5 w-full overflow-hidden rounded-full bg-elevated">
+
+                            <div className="absolute inset-x-0 bottom-0 z-10 h-1 bg-white/15">
                               <div
-                                className={`h-full rounded-full ${
+                                className={`h-full ${
                                   card.statusKey === 'completed'
-                                    ? 'bg-status-completed'
-                                    : 'bg-accent-bright'
+                                    ? 'bg-[#34D399]'
+                                    : 'bg-[#912F40]'
                                 }`}
                                 style={{ width: `${progressPct}%` }}
                               />
                             </div>
+
+                            <CatalogCardDetails
+                              onOpen={openDetails}
+                              card={card}
+                              ariaPrefix={
+                                t.landing.catalogSection.detailsAriaPrefix
+                              }
+                            />
                           </div>
-                        </div>
 
-                        <CatalogCardDetails
-                          onOpen={openDetails}
-                          card={card}
-                          variant="row"
-                          ariaPrefix={
-                            t.landing.catalogSection.detailsAriaPrefix
-                          }
-                        />
-                      </motion.article>
-                    );
-                  }
-
-                  return (
-                    <motion.article
-                      layout
-                      key={card.id}
-                      initial={{ opacity: 0, scale: 0.96, y: 10 }}
-                      animate={{ opacity: 1, scale: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.95 }}
-                      transition={{ duration: 0.32, ease: CINEMA_EASE }}
-                      className="group flex min-w-0 flex-col gap-2.5"
-                    >
-                      <div
-                        className={`@container relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-line bg-gradient-to-br shadow-[inset_0_1px_0_rgba(255,255,250,0.08)] transition duration-300 group-hover:-translate-y-1.5 group-hover:border-accent-bright/65 group-hover:shadow-[0_18px_36px_-14px_rgba(145,47,64,0.38)] ${visual.gradient}`}
-                      >
-                        {showRealPoster && posterUrl ? (
-                          <Image
-                            src={posterUrl}
-                            alt={card.title}
-                            fill
-                            sizes="(min-width: 1280px) 12vw, (min-width: 640px) 24vw, 48vw"
-                            className="object-cover transition duration-500 ease-out group-hover:scale-[1.05]"
-                            onError={() => markImageFailed(posterKey)}
-                          />
-                        ) : (
-                          <PosterArtworkSvg motif={visual.motif} />
-                        )}
-
-                        <div className="absolute inset-x-2 top-2 z-10 flex items-center justify-between gap-1">
-                          <span className="inline-flex h-6 items-center gap-1 rounded-lg border border-[#EAB34B]/45 bg-black/75 px-2 font-mono text-[11px] font-bold tabular-nums text-[#EAB34B] backdrop-blur-md">
-                            ★ {card.score}
-                          </span>
-                          <span
-                            className={`inline-flex h-6 items-center rounded-lg border bg-black/75 px-1.5 text-[10px] font-semibold backdrop-blur-md ${FORMAT_BADGE_OVERLAY[card.formatKey]}`}
-                          >
-                            {card.formatLabel}
-                          </span>
-                        </div>
-
-                        <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/92 via-black/50 to-transparent px-2.5 pb-2.5 pt-9">
-                          <div className="flex min-w-0 items-center justify-between gap-1.5 font-mono text-[10px] font-medium tabular-nums text-[#FFFFFA]/90">
-                            <span className="min-w-0 truncate">
-                              {card.statusLabel}
-                            </span>
-                            <span className="shrink-0">{card.progress}</span>
+                          <div className="space-y-1 px-0.5">
+                            <div className="flex items-center gap-1.5">
+                              <span
+                                className={`h-2 w-2 shrink-0 rounded-full ${STATUS_DOT_CLASSES[card.statusKey]}`}
+                              />
+                              <h3 className="truncate font-display text-sm font-semibold text-ink transition-colors group-hover:text-accent-bright">
+                                {card.title}
+                              </h3>
+                            </div>
+                            <p className="truncate font-mono text-xs tabular-nums text-ink-muted">
+                              {card.formatLabel} · {card.year}
+                            </p>
                           </div>
-                        </div>
+                        </article>
+                      );
+                    })}
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+              <CatalogArrow
+                direction="next"
+                label={t.landing.catalogSection.nextAria}
+                disabled={!canPageCatalog}
+                onClick={() => pageCatalog(1)}
+                className="mb-12 hidden sm:inline-flex"
+              />
+            </div>
 
-                        <div className="absolute inset-x-0 bottom-0 z-10 h-1 bg-white/15">
-                          <div
-                            className={`h-full ${
-                              card.statusKey === 'completed'
-                                ? 'bg-[#34D399]'
-                                : 'bg-[#912F40]'
-                            }`}
-                            style={{ width: `${progressPct}%` }}
-                          />
-                        </div>
-
-                        <CatalogCardDetails
-                          onOpen={openDetails}
-                          card={card}
-                          ariaPrefix={
-                            t.landing.catalogSection.detailsAriaPrefix
-                          }
-                        />
-                      </div>
-
-                      <div className="space-y-1 px-0.5">
-                        <div className="flex items-center gap-1.5">
-                          <span
-                            className={`h-2 w-2 shrink-0 rounded-full ${STATUS_DOT_CLASSES[card.statusKey]}`}
-                          />
-                          <h3 className="truncate font-display text-sm font-semibold text-ink transition-colors group-hover:text-accent-bright">
-                            {card.title}
-                          </h3>
-                        </div>
-                        <p className="truncate font-mono text-[11px] tabular-nums text-ink-muted">
-                          {card.formatLabel} · {card.year}
-                        </p>
-                      </div>
-                    </motion.article>
-                  );
-                })}
-              </AnimatePresence>
-            </motion.div>
+            {/* Phones: no room beside the covers */}
+            <div className="flex justify-center gap-3 sm:hidden">
+              <CatalogArrow
+                direction="prev"
+                label={t.landing.catalogSection.prevAria}
+                disabled={!canPageCatalog}
+                onClick={() => pageCatalog(-1)}
+                className="inline-flex"
+              />
+              <CatalogArrow
+                direction="next"
+                label={t.landing.catalogSection.nextAria}
+                disabled={!canPageCatalog}
+                onClick={() => pageCatalog(1)}
+                className="inline-flex"
+              />
+            </div>
           </div>
         </section>
 
@@ -1696,7 +1746,7 @@ export function LandingView({
                         <span className="font-mono text-xs font-extrabold text-accent-bright">
                           {pillar.number}
                         </span>
-                        <span className="rounded-lg border border-line bg-elevated px-2.5 py-0.5 text-[11px] font-medium text-ink-secondary">
+                        <span className="rounded-lg border border-line bg-elevated px-2.5 py-0.5 text-xs font-medium text-ink-secondary">
                           {pillar.tag}
                         </span>
                       </div>
@@ -1741,7 +1791,7 @@ export function LandingView({
                 className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-gold/55 to-transparent"
               />
               <div className="relative mx-auto max-w-2xl space-y-4">
-                <span className="inline-flex h-7 items-center rounded-full border border-accent/40 bg-accent-soft px-3.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-accent-bright">
+                <span className="inline-flex h-7 items-center rounded-full border border-accent/40 bg-accent-soft px-3.5 font-mono text-xs font-semibold uppercase tracking-wider text-accent-bright">
                   {t.landing.finalCta.eyebrow}
                 </span>
                 <h2 className="font-display text-2xl font-extrabold tracking-tight text-ink sm:text-4xl">
@@ -1780,7 +1830,7 @@ export function LandingView({
             >
               |
             </span>
-            <span className="font-mono text-[11px]">
+            <span className="font-mono text-xs">
               {t.landing.footer.copyright}
             </span>
           </div>

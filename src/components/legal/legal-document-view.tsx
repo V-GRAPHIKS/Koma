@@ -95,7 +95,7 @@ export function LegalDocumentView({ kind }: LegalDocumentViewProps) {
             <LocaleControls />
             <Link
               href="/library"
-              className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface px-2.5 text-[11px] font-semibold leading-none whitespace-nowrap text-ink transition hover:border-accent-bright/60 hover:text-accent-bright active:scale-[0.985] sm:px-3.5 sm:text-xs"
+              className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface px-2.5 text-xs font-semibold leading-none whitespace-nowrap text-ink transition hover:border-accent-bright/60 hover:text-accent-bright active:scale-[0.985] sm:px-3.5"
             >
               <span className="sm:hidden">{t.library.mobileNav.library}</span>
               <span className="hidden sm:inline">{t.legal.openLibrary}</span>
@@ -112,7 +112,7 @@ export function LegalDocumentView({ kind }: LegalDocumentViewProps) {
               aria-label={t.legal.tocTitle}
               className="velvet-surface rounded-2xl p-4"
             >
-              <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-ink-muted">
+              <p className="mb-3 font-mono text-xs font-bold uppercase tracking-[0.18em] text-ink-muted">
                 {t.legal.tocTitle}
               </p>
               <ol className="space-y-1">
@@ -137,7 +137,7 @@ export function LegalDocumentView({ kind }: LegalDocumentViewProps) {
                 })}
               </ol>
 
-              <div className="mt-4 flex flex-col gap-1 border-t border-line pt-3 text-[11px]">
+              <div className="mt-4 flex flex-col gap-1 border-t border-line pt-3 text-xs">
                 <Link
                   href="/privacy"
                   aria-current={kind === 'privacy' ? 'page' : undefined}

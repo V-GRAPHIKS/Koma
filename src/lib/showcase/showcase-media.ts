@@ -23,25 +23,16 @@ export type ShowcaseMediaId =
   | 'attack-on-titan'
   | 'vinland-saga'
   | 'cowboy-bebop'
-  | 'death-note'
-  | 'jujutsu-kaisen'
-  | 'mob-psycho'
   | 'oppenheimer'
   | 'parasite'
   | 'poor-things'
   | 'everything-everywhere'
   | 'spider-verse'
-  | 'anatomy-of-a-fall'
-  | 'perfect-days'
-  | 'the-batman'
   | 'the-bear'
   | 'succession'
   | 'andor'
   | 'arcane'
-  | 'the-last-of-us'
-  | 'dark'
-  | 'better-call-saul'
-  | 'chernobyl';
+  | 'the-last-of-us';
 
 export interface ShowcaseMediaArtwork {
   posterUrl: string | null;

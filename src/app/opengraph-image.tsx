@@ -136,7 +136,7 @@ export default function OpenGraphImage() {
             }}
           >
             <div style={{ flex: 1, backgroundColor: '#DF5B72' }} />
-            <div style={{ flex: 1, backgroundColor: '#63B3ED' }} />
+            <div style={{ flex: 1, backgroundColor: '#5896F0' }} />
             <div style={{ flex: 1, backgroundColor: '#C084FC' }} />
           </div>
 
@@ -167,7 +167,7 @@ export default function OpenGraphImage() {
                     width: '10px',
                     height: '10px',
                     borderRadius: '999px',
-                    backgroundColor: '#63B3ED',
+                    backgroundColor: '#5896F0',
                   }}
                 />
                 <span>Séries</span>

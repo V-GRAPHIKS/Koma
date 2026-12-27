@@ -32,7 +32,7 @@ export const ENTRY_STATUS_STYLES: Record<EntryStatus, string> = {
   planned:
     'border-status-planned/35 bg-status-planned-soft text-status-planned',
   dropped:
-    'border-status-dropped/35 bg-status-dropped-soft text-status-dropped',
+    'border-status-abandoned/35 bg-status-abandoned-soft text-status-abandoned',
 };
 
 export const MEDIA_TYPE_BADGE_STYLES: Record<MediaType, string> = {
@@ -51,7 +51,7 @@ const STATUS_DOT_CLASSES: Record<EntryStatus, string> = {
   watching: 'bg-status-watching',
   completed: 'bg-status-completed',
   planned: 'bg-status-planned',
-  dropped: 'bg-status-dropped',
+  dropped: 'bg-status-abandoned',
 };
 
 export function EntryCard({
@@ -197,7 +197,7 @@ export function EntryCard({
             ) : (
               <div className="bg-koma-grid flex h-full w-full flex-col items-center justify-center gap-2 bg-elevated px-3 text-center">
                 <KomaLogo variant="mark" size="sm" className="opacity-55" />
-                <span className="text-[10px] font-semibold uppercase tracking-widest text-ink-muted">
+                <span className="text-xs font-semibold uppercase tracking-widest text-ink-muted">
                   {t.library.card.noPoster}
                 </span>
               </div>
@@ -212,7 +212,7 @@ export function EntryCard({
 
           {/* Top-left: ultra-clean format badge in dark velvet glass */}
           <div className="pointer-events-none absolute left-2 top-2 z-10 flex items-center">
-            <span className="velvet-glass-dark inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2 text-[10px] font-semibold tracking-wide text-[#FFFFFA]/95">
+            <span className="velvet-glass-dark inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2 text-xs font-semibold tracking-wide text-[#FFFFFA]/95">
               <span
                 className={`h-1.5 w-1.5 shrink-0 rounded-full ${FORMAT_DOT_CLASSES[media.type]}`}
               />
@@ -223,7 +223,7 @@ export function EntryCard({
           {/* Top-right: Champagne Gold score seal + subtle review micro-icon */}
           <div className="pointer-events-none absolute right-2 top-2 z-10 flex items-center gap-1">
             {entry.score !== null ? (
-              <span className="velvet-glass-dark inline-flex h-6 shrink-0 items-center gap-0.5 rounded-full border-[#EAB34B]/40 px-2 font-mono text-[11px] font-bold leading-none tabular-nums text-[#EAB34B]">
+              <span className="velvet-glass-dark inline-flex h-6 shrink-0 items-center gap-0.5 rounded-full border-[#EAB34B]/40 px-2 font-mono text-xs font-bold leading-none tabular-nums text-[#EAB34B]">
                 ★ {entry.score}
               </span>
             ) : null}
@@ -235,7 +235,7 @@ export function EntryCard({
                   onClick={() => onOpenDetail(entry)}
                   aria-label={`${t.library.card.readNoteAriaPrefix} ${media.title}`}
                   title={t.library.card.hasReviewTooltip}
-                  className="pointer-events-auto inline-flex h-6 shrink-0 items-center gap-1 rounded-full border border-[#DF5B72]/80 bg-[#912F40]/92 px-2 text-[10px] font-semibold leading-none text-[#FFFFFA] shadow-md backdrop-blur-md transition hover:border-[#FFFFFA]/60 hover:bg-[#A9394C]"
+                  className="pointer-events-auto inline-flex h-6 shrink-0 items-center gap-1 rounded-full border border-[#DF5B72]/80 bg-[#912F40]/92 px-2 text-xs font-semibold leading-none text-[#FFFFFA] shadow-md backdrop-blur-md transition hover:border-[#FFFFFA]/60 hover:bg-[#A9394C]"
                 >
                   <svg
                     aria-hidden="true"
@@ -296,7 +296,7 @@ export function EntryCard({
                     initial={{ y: -3, opacity: 0.65 }}
                     animate={{ y: 0, opacity: 1 }}
                     transition={SPRING_SNAPPY}
-                    className="min-w-0 truncate px-1 font-mono text-[11px] font-semibold tabular-nums text-[#FFFFFA]"
+                    className="min-w-0 truncate px-1 font-mono text-xs font-semibold tabular-nums text-[#FFFFFA]"
                   >
                     {progressText}
                   </motion.span>
@@ -307,7 +307,7 @@ export function EntryCard({
                       disabled={!canIncrement}
                       onClick={handleIncrement}
                       aria-label={`${t.library.card.incrementAriaPrefix} ${media.title}`}
-                      className="inline-flex h-6 shrink-0 items-center justify-center rounded-lg border border-[#DF5B72]/50 bg-[#912F40] px-2 font-mono text-[11px] font-bold leading-none text-[#FFFFFA] shadow-xs transition hover:bg-[#A9394C] active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
+                      className="inline-flex h-6 shrink-0 items-center justify-center rounded-lg border border-[#DF5B72]/50 bg-[#912F40] px-2 font-mono text-xs font-bold leading-none text-[#FFFFFA] shadow-xs transition hover:bg-[#A9394C] active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
                     >
                       +1
                     </button>
@@ -318,7 +318,7 @@ export function EntryCard({
                         onClick={() => onOpenDetail(entry)}
                         aria-label={`${t.library.card.openDetailsAriaPrefix} ${media.title}`}
                         title={t.library.card.detailsTooltip}
-                        className="inline-flex h-6 shrink-0 items-center justify-center gap-1 rounded-lg border border-white/20 bg-white/15 px-1.5 text-[10px] font-semibold leading-none text-[#FFFFFA] transition hover:border-white/35 hover:bg-white/25"
+                        className="inline-flex h-6 shrink-0 items-center justify-center gap-1 rounded-lg border border-white/20 bg-white/15 px-1.5 text-xs font-semibold leading-none text-[#FFFFFA] transition hover:border-white/35 hover:bg-white/25"
                       >
                         <svg
                           aria-hidden="true"
@@ -350,12 +350,12 @@ export function EntryCard({
                     type="button"
                     onClick={handleIncrement}
                     aria-label={`${t.library.card.incrementAriaPrefix} ${media.title}`}
-                    className="inline-flex h-7 shrink-0 items-center justify-center rounded-lg border border-white/25 bg-[#912F40]/95 px-2.5 font-mono text-[11px] font-bold leading-none text-[#FFFFFA] shadow-md backdrop-blur-md active:scale-95"
+                    className="inline-flex h-10 min-w-10 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-[#912F40]/95 px-2.5 font-mono text-xs font-bold leading-none text-[#FFFFFA] shadow-md backdrop-blur-md active:scale-95"
                   >
                     +1
                   </button>
                 ) : (
-                  <span className="velvet-glass-dark pointer-events-none inline-flex h-7 items-center rounded-lg border-white/25 px-2 font-mono text-[10px] font-semibold tabular-nums text-[#FFFFFA]">
+                  <span className="velvet-glass-dark pointer-events-none inline-flex h-10 items-center rounded-xl border-white/25 px-2 font-mono text-xs font-semibold tabular-nums text-[#FFFFFA]">
                     {progressText}
                   </span>
                 )}
@@ -366,7 +366,7 @@ export function EntryCard({
                     onClick={() => onOpenDetail(entry)}
                     aria-label={`${t.library.card.openDetailsAriaPrefix} ${media.title}`}
                     title={t.library.card.detailsTooltip}
-                    className="velvet-glass-dark inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-white/25 text-[#FFFFFA] shadow-md active:scale-95"
+                    className="velvet-glass-dark inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-white/25 text-[#FFFFFA] shadow-md active:scale-95"
                   >
                     <svg
                       aria-hidden="true"
@@ -503,11 +503,8 @@ export function EntryCard({
           )}
         </div>
 
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-ink-muted">
-          <span className="inline-flex shrink-0 items-center gap-1 font-medium text-ink-secondary">
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${FORMAT_DOT_CLASSES[media.type]}`}
-            />
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-muted">
+          <span className="shrink-0 font-medium text-ink-secondary">
             {typeLabels[media.type]}
           </span>
           <span className="truncate">{statusLabels[entry.status]}</span>
@@ -517,14 +514,14 @@ export function EntryCard({
             </span>
           ) : null}
           {entry.score !== null ? (
-            <span className="inline-flex shrink-0 items-center rounded border border-gold/30 bg-gold-soft px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none tabular-nums text-gold sm:hidden">
+            <span className="inline-flex shrink-0 items-center rounded border border-gold/30 bg-gold-soft px-1.5 py-0.5 font-mono text-xs font-bold leading-none tabular-nums text-gold sm:hidden">
               ★ {entry.score}
             </span>
           ) : null}
           {hasReview ? (
             <span
               title={t.library.card.hasReviewTooltip}
-              className="inline-flex shrink-0 items-center rounded border border-accent/30 bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold leading-none text-accent-bright"
+              className="inline-flex shrink-0 items-center rounded border border-accent/30 bg-accent-soft px-1.5 py-0.5 text-xs font-semibold leading-none text-accent-bright"
             >
               {t.library.card.reviewBadge}
             </span>
@@ -546,7 +543,7 @@ export function EntryCard({
             key={entry.progress}
             initial={{ opacity: 0.6 }}
             animate={{ opacity: 1 }}
-            className="shrink-0 font-mono text-[11px] font-semibold tabular-nums text-ink-secondary"
+            className="shrink-0 font-mono text-xs font-semibold tabular-nums text-ink-secondary"
           >
             {progressText}
           </motion.span>
@@ -612,7 +609,7 @@ export function EntryCard({
             type="button"
             onClick={() => onOpenDetail(entry)}
             aria-label={`${t.library.card.readNoteAriaPrefix} ${media.title}`}
-            className="inline-flex h-8 shrink-0 items-center justify-center rounded-xl border border-accent-bright/55 bg-accent-soft px-2.5 text-[11px] font-semibold leading-none whitespace-nowrap text-accent-bright transition hover:border-accent-bright hover:bg-accent hover:text-accent-ink"
+            className="inline-flex h-8 shrink-0 items-center justify-center rounded-xl border border-accent-bright/55 bg-accent-soft px-2.5 text-xs font-semibold leading-none whitespace-nowrap text-accent-bright transition hover:border-accent-bright hover:bg-accent hover:text-accent-ink"
           >
             {t.library.card.readReview}
           </button>

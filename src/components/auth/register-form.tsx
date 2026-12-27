@@ -124,7 +124,7 @@ export function RegisterForm({
 
   return (
     <div className="grid min-h-screen w-full min-w-0 flex-1 overflow-x-clip bg-canvas text-ink lg:grid-cols-12">
-      <AuthVisualPanel previewHandle={username} showcaseMedia={showcaseMedia} />
+      <AuthVisualPanel showcaseMedia={showcaseMedia} />
 
       <div className="flex min-w-0 flex-col justify-between px-4 py-5 sm:px-8 lg:col-span-6 xl:col-span-5 xl:px-14">
         <div className="flex h-14 min-w-0 items-center justify-between gap-2 sm:gap-3">
@@ -213,7 +213,7 @@ export function RegisterForm({
                   placeholder={t.auth.register.usernamePlaceholder}
                   className="h-11 w-full rounded-xl border border-line-strong bg-surface px-3.5 font-mono text-sm text-ink placeholder:text-ink-muted transition focus:border-accent-bright focus:ring-2 focus:ring-accent-bright/30 focus:outline-none dark:bg-canvas/75"
                 />
-                <p className="break-words text-[11px] text-ink-muted">
+                <p className="break-words text-xs text-ink-muted">
                   {t.auth.register.usernameHintPrefix}{' '}
                   <span className="break-all font-mono font-semibold text-ink">
                     /u/{username.trim() || 'username'}
@@ -286,7 +286,7 @@ export function RegisterForm({
                   : t.auth.register.submit}
               </button>
 
-              <p className="text-center text-[11px] leading-relaxed text-ink-muted">
+              <p className="text-center text-xs leading-relaxed text-ink-muted">
                 {t.auth.legal.agreementPrefix}{' '}
                 <Link
                   href="/terms"
@@ -317,7 +317,7 @@ export function RegisterForm({
           </div>
         </CinemaReveal>
 
-        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-[11px] text-ink-muted">
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-xs text-ink-muted">
           <span className="font-mono">koma-list.vercel.app</span>
           <span aria-hidden="true">·</span>
           <Link href="/privacy" className="transition hover:text-ink">

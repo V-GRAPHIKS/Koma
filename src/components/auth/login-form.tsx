@@ -266,7 +266,7 @@ export function LoginForm({
           </div>
         </CinemaReveal>
 
-        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-[11px] text-ink-muted">
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-xs text-ink-muted">
           <span className="font-mono">koma-list.vercel.app</span>
           <span aria-hidden="true">·</span>
           <Link href="/privacy" className="transition hover:text-ink">

@@ -207,7 +207,7 @@ export function LandingSearch({
                   className="object-cover transition duration-300 group-hover:scale-105"
                 />
               ) : (
-                <span className="flex h-full items-center justify-center px-2 text-center text-[10px] font-semibold uppercase text-ink-muted">
+                <span className="flex h-full items-center justify-center px-2 text-center text-xs font-semibold uppercase text-ink-muted">
                   {t.library.search.noPoster}
                 </span>
               )}
@@ -224,7 +224,7 @@ export function LandingSearch({
                 {t.common.formats[item.type]}
               </span>
               {item.releaseYear ? (
-                <span className="font-mono text-[10px] tabular-nums text-ink-muted">
+                <span className="font-mono text-xs tabular-nums text-ink-muted">
                   {item.releaseYear}
                 </span>
               ) : null}
@@ -251,7 +251,7 @@ export function LandingSearch({
           </span>
           <kbd
             aria-hidden="true"
-            className="hidden h-6 shrink-0 items-center rounded-full border border-line-strong bg-elevated px-2 font-mono text-[10px] font-semibold lg:inline-flex"
+            className="hidden h-6 shrink-0 items-center rounded-full border border-line-strong bg-elevated px-2 font-mono text-xs font-semibold lg:inline-flex"
           >
             Ctrl K
           </kbd>
@@ -394,7 +394,7 @@ export function LandingSearch({
                               {t.library.search.recommendationsTitle}
                             </h3>
                             {renderGrid(recommended, true)}
-                            <p className="mt-4 border-t border-line pt-3 text-center text-[11px] leading-relaxed text-ink-muted">
+                            <p className="mt-4 border-t border-line pt-3 text-center text-xs leading-relaxed text-ink-muted">
                               {t.landing.search.hint}
                             </p>
                           </div>
