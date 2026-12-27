@@ -19,6 +19,11 @@ const BASE_CLASSES =
   'inline-flex min-h-10 items-center justify-center rounded-xl px-3.5 py-1.5 text-center text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright disabled:cursor-wait disabled:opacity-60';
 const PRIMARY_CLASSES = 'bg-accent text-accent-ink hover:bg-accent-hover';
 
+export type LibraryChangeHandler = (
+  change: 'added' | 'removed',
+  entry: UserEntryDTO,
+) => void;
+
 /** Removing an entry also deletes whatever the user wrote on it. */
 function hasPersonalData(entry: UserEntryDTO): boolean {
   return (
@@ -33,9 +38,12 @@ function hasPersonalData(entry: UserEntryDTO): boolean {
 export function LandingLibraryButton({
   item,
   details,
+  onChange,
 }: {
   item: UnifiedMediaItem;
   details: MediaDetailsDTO;
+  /** For the library page, which updates in place instead of reloading. */
+  onChange?: LibraryChangeHandler;
 }) {
   const { t } = useI18n();
   const [library, setLibrary] = useState<LibraryState>({ status: 'loading' });
@@ -74,6 +82,14 @@ export function LandingLibraryButton({
     return () => controller.abort();
   }, [attempt, lookupUrl]);
 
+  const notifyChange: LibraryChangeHandler = (change, entry) => {
+    if (onChange) {
+      onChange(change, entry);
+    } else {
+      markLibraryChanged();
+    }
+  };
+
   const add = async () => {
     const response = await fetch('/api/entries', {
       method: 'POST',
@@ -107,11 +123,9 @@ export function LandingLibraryButton({
     if (!response.ok) {
       throw new Error(`Add failed with HTTP ${response.status}.`);
     }
-    setLibrary({
-      status: 'ready',
-      entry: (await response.json()) as UserEntryDTO,
-    });
-    markLibraryChanged();
+    const entry = (await response.json()) as UserEntryDTO;
+    setLibrary({ status: 'ready', entry });
+    notifyChange('added', entry);
   };
 
   const remove = async (entry: UserEntryDTO) => {
@@ -123,7 +137,7 @@ export function LandingLibraryButton({
       throw new Error(`Remove failed with HTTP ${response.status}.`);
     }
     setLibrary({ status: 'ready', entry: null });
-    markLibraryChanged();
+    notifyChange('removed', entry);
   };
 
   const handleClick = async () => {

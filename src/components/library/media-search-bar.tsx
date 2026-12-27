@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import Image from 'next/image';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { LibraryChangeHandler } from '@/components/home/landing-library-button';
 import { LandingMediaDetails } from '@/components/home/landing-media-details';
 import { MEDIA_TYPE_BADGE_STYLES } from '@/components/library/entry-card';
 import { useI18n } from '@/components/providers/preferences-provider';
@@ -46,6 +47,8 @@ interface MediaSearchBarProps {
   existingMediaKeys: Set<string>;
   addingKeys: Set<string>;
   onAddMedia: (item: UnifiedMediaItem) => Promise<void>;
+  /** A title added or removed from its details window. */
+  onLibraryChange: LibraryChangeHandler;
   recommendations?: UnifiedMediaItem[];
   isOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -122,6 +125,7 @@ export function MediaSearchBar({
   existingMediaKeys,
   addingKeys,
   onAddMedia,
+  onLibraryChange,
   recommendations = [],
   isOpen,
   onOpenChange,
@@ -207,20 +211,25 @@ export function MediaSearchBar({
     setSessionAddedKeys(new Set());
   }
 
+  /** Saving a recommendation must not move it to the end of the list. */
+  function keepRecommendationInPlace(mediaKey: string) {
+    setSessionAddedKeys((prev) => {
+      if (prev.has(mediaKey)) {
+        return prev;
+      }
+      const next = new Set(prev);
+      next.add(mediaKey);
+      return next;
+    });
+  }
+
   function handleAddFromCard(
     item: UnifiedMediaItem,
     mediaKey: string,
     keepInRecommendationsBatch: boolean,
   ) {
     if (keepInRecommendationsBatch) {
-      setSessionAddedKeys((prev) => {
-        if (prev.has(mediaKey)) {
-          return prev;
-        }
-        const next = new Set(prev);
-        next.add(mediaKey);
-        return next;
-      });
+      keepRecommendationInPlace(mediaKey);
     }
     void onAddMedia(item);
   }
@@ -581,10 +590,15 @@ export function MediaSearchBar({
                   item={openedDetails.item}
                   onBack={() => setOpenedDetails(null)}
                   onClose={() => setOpen(false)}
-                  libraryAction={renderAddAction(
-                    openedDetails.item,
-                    openedDetails.keepInRecommendationsBatch,
-                  )}
+                  onLibraryChange={(change, entry) => {
+                    if (openedDetails.keepInRecommendationsBatch) {
+                      const { source, externalId, type } = openedDetails.item;
+                      keepRecommendationInPlace(
+                        buildMediaKey(source, externalId, type),
+                      );
+                    }
+                    onLibraryChange(change, entry);
+                  }}
                 />
               ) : null}
 

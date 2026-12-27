@@ -2,7 +2,10 @@
 
 import Image from 'next/image';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { LandingLibraryButton } from '@/components/home/landing-library-button';
+import {
+  LandingLibraryButton,
+  type LibraryChangeHandler,
+} from '@/components/home/landing-library-button';
 import { MEDIA_TYPE_BADGE_STYLES } from '@/components/library/entry-card';
 import { useI18n } from '@/components/providers/preferences-provider';
 import type {
@@ -16,8 +19,7 @@ interface LandingMediaDetailsProps {
   /** Omitted when there is no list to go back to. */
   onBack?: () => void;
   onClose: () => void;
-  /** Replaces the save button where the page keeps its own library state. */
-  libraryAction?: ReactNode;
+  onLibraryChange?: LibraryChangeHandler;
 }
 
 interface DetailsOutcome {
@@ -239,7 +241,7 @@ export function LandingMediaDetails({
   item,
   onBack,
   onClose,
-  libraryAction,
+  onLibraryChange,
 }: LandingMediaDetailsProps) {
   const { t, locale } = useI18n();
   const [outcome, setOutcome] = useState<DetailsOutcome | null>(null);
@@ -409,14 +411,14 @@ export function LandingMediaDetails({
                   {details.credits.join(', ')}
                 </p>
               ) : null}
-              {libraryAction ??
-                (details ? (
-                  <LandingLibraryButton
-                    key={`${item.source}:${item.type}:${item.externalId}`}
-                    item={item}
-                    details={details}
-                  />
-                ) : null)}
+              {details ? (
+                <LandingLibraryButton
+                  key={`${item.source}:${item.type}:${item.externalId}`}
+                  item={item}
+                  details={details}
+                  onChange={onLibraryChange}
+                />
+              ) : null}
             </div>
           </div>
 

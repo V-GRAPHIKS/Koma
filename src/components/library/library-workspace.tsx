@@ -11,6 +11,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+import type { LibraryChangeHandler } from '@/components/home/landing-library-button';
 import { useReloadRotationIndex } from '@/components/home/use-reload-rotation';
 import { useI18n } from '@/components/providers/preferences-provider';
 import { AccountMenu } from '@/components/shared/account-menu';
@@ -854,6 +855,35 @@ export function LibraryWorkspace({
     t.library.messages.loadMoreNetworkError,
   ]);
 
+  const applyCreatedEntry = useCallback(
+    (created: UserEntryDTO) => {
+      confirmedEntriesRef.current.set(created.id, created);
+      trackedStatusRef.current.set(created.id, created.status);
+      trackedProgressRef.current.set(created.id, created.progress);
+      trackedScoreRef.current.set(created.id, created.score);
+
+      registerKnownMediaKeys([created]);
+
+      if (
+        entryMatchesActiveFilters(
+          created,
+          statusFilterRef.current,
+          typeFilterRef.current,
+        )
+      ) {
+        setEntries((prev) => {
+          const next = [
+            created,
+            ...prev.filter((existing) => existing.id !== created.id),
+          ];
+          entriesRef.current = next;
+          return next;
+        });
+      }
+    },
+    [registerKnownMediaKeys],
+  );
+
   const handleAddMedia = useCallback(
     async (item: UnifiedMediaItem) => {
       const mediaKey = buildMediaKey(item.source, item.externalId, item.type);
@@ -906,10 +936,6 @@ export function LibraryWorkspace({
         }
 
         const created = (await response.json()) as UserEntryDTO;
-        confirmedEntriesRef.current.set(created.id, created);
-        trackedStatusRef.current.set(created.id, created.status);
-        trackedProgressRef.current.set(created.id, created.progress);
-        trackedScoreRef.current.set(created.id, created.score);
 
         if (created.score !== null) {
           setStatsSummary((prev) => {
@@ -932,24 +958,7 @@ export function LibraryWorkspace({
           }));
         }
 
-        registerKnownMediaKeys([created]);
-
-        if (
-          entryMatchesActiveFilters(
-            created,
-            statusFilterRef.current,
-            typeFilterRef.current,
-          )
-        ) {
-          setEntries((prev) => {
-            const next = [
-              created,
-              ...prev.filter((existing) => existing.id !== created.id),
-            ];
-            entriesRef.current = next;
-            return next;
-          });
-        }
+        applyCreatedEntry(created);
       } catch {
         setStatusCounts((prev) => ({
           ...prev,
@@ -970,7 +979,7 @@ export function LibraryWorkspace({
       }
     },
     [
-      registerKnownMediaKeys,
+      applyCreatedEntry,
       showErrorToast,
       t.library.messages.addFailed,
       t.library.messages.addNetworkError,
@@ -1165,6 +1174,88 @@ export function LibraryWorkspace({
     ],
   );
 
+  /** Takes an entry out of the page: list, counts and stats. */
+  const applyEntryRemoval = useCallback((entry: UserEntryDTO) => {
+    const deletedStatus =
+      trackedStatusRef.current.get(entry.id) ?? entry.status;
+    const deletedProgress =
+      trackedProgressRef.current.get(entry.id) ?? entry.progress;
+    const deletedScore = trackedScoreRef.current.has(entry.id)
+      ? (trackedScoreRef.current.get(entry.id) ?? null)
+      : entry.score;
+    const deletedType = entry.media.type;
+    const mediaKey = extractEntryMediaKey(entry);
+
+    trackedStatusRef.current.delete(entry.id);
+    trackedProgressRef.current.delete(entry.id);
+    trackedScoreRef.current.delete(entry.id);
+    setStatusCounts((prev) => ({
+      ...prev,
+      all: Math.max(0, prev.all - 1),
+      [deletedStatus]: Math.max(0, prev[deletedStatus] - 1),
+    }));
+    setTypeCounts((prev) => ({
+      ...prev,
+      [deletedType]: Math.max(0, prev[deletedType] - 1),
+    }));
+    setStatsSummary((prev) => {
+      const nextRatedCount =
+        deletedScore !== null
+          ? Math.max(0, prev.ratedCount - 1)
+          : prev.ratedCount;
+      const nextScoreSum =
+        deletedScore !== null
+          ? Math.max(0, prev.scoreSum - deletedScore)
+          : prev.scoreSum;
+      return {
+        totalEpisodesWatched: Math.max(
+          0,
+          prev.totalEpisodesWatched - deletedProgress,
+        ),
+        ratedCount: nextRatedCount,
+        scoreSum: nextScoreSum,
+        averageScore: computeAverageScore(nextScoreSum, nextRatedCount),
+      };
+    });
+    setKnownMediaKeys((prev) => {
+      if (!prev.has(mediaKey)) {
+        return prev;
+      }
+      const next = new Set(prev);
+      next.delete(mediaKey);
+      return next;
+    });
+
+    const remaining = entriesRef.current.filter(
+      (item) => item.id !== entry.id,
+    );
+    entriesRef.current = remaining;
+    setEntries(remaining);
+  }, []);
+
+  /** Already saved by the details window: only the page has to catch up. */
+  const handleLibraryChange = useCallback<LibraryChangeHandler>(
+    (change, entry) => {
+      if (change === 'removed') {
+        applyEntryRemoval(entry);
+        confirmedEntriesRef.current.delete(entry.id);
+        return;
+      }
+
+      setStatusCounts((prev) => ({
+        ...prev,
+        all: prev.all + 1,
+        [entry.status]: prev[entry.status] + 1,
+      }));
+      setTypeCounts((prev) => ({
+        ...prev,
+        [entry.media.type]: prev[entry.media.type] + 1,
+      }));
+      applyCreatedEntry(entry);
+    },
+    [applyCreatedEntry, applyEntryRemoval],
+  );
+
   const handleDeleteEntry = useCallback(
     (entryId: string) => {
       const currentList = entriesRef.current;
@@ -1181,59 +1272,7 @@ export function LibraryWorkspace({
         return;
       }
 
-      const deletedStatus =
-        trackedStatusRef.current.get(entryId) ?? confirmedSnapshot.status;
-      const deletedProgress =
-        trackedProgressRef.current.get(entryId) ?? confirmedSnapshot.progress;
-      const deletedScore = trackedScoreRef.current.has(entryId)
-        ? (trackedScoreRef.current.get(entryId) ?? null)
-        : confirmedSnapshot.score;
-      const deletedType = confirmedSnapshot.media.type;
-      const mediaKey = extractEntryMediaKey(confirmedSnapshot);
-
-      trackedStatusRef.current.delete(entryId);
-      trackedProgressRef.current.delete(entryId);
-      trackedScoreRef.current.delete(entryId);
-      setStatusCounts((prev) => ({
-        ...prev,
-        all: Math.max(0, prev.all - 1),
-        [deletedStatus]: Math.max(0, prev[deletedStatus] - 1),
-      }));
-      setTypeCounts((prev) => ({
-        ...prev,
-        [deletedType]: Math.max(0, prev[deletedType] - 1),
-      }));
-      setStatsSummary((prev) => {
-        const nextRatedCount =
-          deletedScore !== null
-            ? Math.max(0, prev.ratedCount - 1)
-            : prev.ratedCount;
-        const nextScoreSum =
-          deletedScore !== null
-            ? Math.max(0, prev.scoreSum - deletedScore)
-            : prev.scoreSum;
-        return {
-          totalEpisodesWatched: Math.max(
-            0,
-            prev.totalEpisodesWatched - deletedProgress,
-          ),
-          ratedCount: nextRatedCount,
-          scoreSum: nextScoreSum,
-          averageScore: computeAverageScore(nextScoreSum, nextRatedCount),
-        };
-      });
-      setKnownMediaKeys((prev) => {
-        if (!prev.has(mediaKey)) {
-          return prev;
-        }
-        const next = new Set(prev);
-        next.delete(mediaKey);
-        return next;
-      });
-
-      const optimisticList = currentList.filter((item) => item.id !== entryId);
-      entriesRef.current = optimisticList;
-      setEntries(optimisticList);
+      applyEntryRemoval(confirmedSnapshot);
       if (selectedEntryId === entryId) {
         setSelectedEntryId(null);
       }
@@ -1325,6 +1364,7 @@ export function LibraryWorkspace({
       patchQueuesRef.current.set(entryId, deleteChain);
     },
     [
+      applyEntryRemoval,
       registerKnownMediaKeys,
       selectedEntryId,
       showErrorToast,
@@ -2613,6 +2653,7 @@ export function LibraryWorkspace({
         existingMediaKeys={knownMediaKeys}
         addingKeys={addingKeys}
         onAddMedia={handleAddMedia}
+        onLibraryChange={handleLibraryChange}
         recommendations={recommendations}
       />
 
