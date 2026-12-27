@@ -15,7 +15,7 @@ export function LocaleControls() {
       aria-label={t.common.languageSwitchLabel}
       title={t.common.languageSwitchLabel}
       onClick={toggleLocale}
-      className="group inline-flex h-9 shrink-0 cursor-pointer items-center rounded-xl border border-line-strong bg-surface p-0.5 font-mono text-xs font-semibold tracking-wider text-ink shadow-xs transition hover:bg-elevated"
+      className="group inline-flex h-9 shrink-0 cursor-pointer items-center rounded-xl border border-line-strong bg-surface p-0.5 text-xs font-semibold tracking-wider text-ink shadow-xs transition hover:bg-elevated"
     >
       {LOCALES.map((option) => (
         <span

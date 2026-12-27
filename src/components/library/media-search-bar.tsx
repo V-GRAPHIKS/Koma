@@ -103,7 +103,7 @@ export function SpotlightSearchTrigger({
         <kbd
           title={t.library.search.shortcutHint}
           aria-hidden="true"
-          className="hidden h-7 shrink-0 items-center gap-1 rounded-full border border-line-strong bg-elevated px-2.5 font-mono text-xs font-semibold text-ink-secondary transition group-hover:border-accent-bright/60 group-hover:text-ink sm:inline-flex"
+          className="hidden h-7 shrink-0 items-center gap-1 rounded-full border border-line-strong bg-elevated px-2.5 text-xs font-semibold text-ink-secondary transition group-hover:border-accent-bright/60 group-hover:text-ink sm:inline-flex"
         >
           Ctrl K
         </kbd>
@@ -330,7 +330,7 @@ export function MediaSearchBar({
               className="object-cover"
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center px-0.5 text-center text-[8px] font-semibold uppercase text-ink-muted">
+            <div className="flex h-full w-full items-center justify-center px-0.5 text-center text-xs font-semibold uppercase text-ink-muted">
               {t.library.search.noPoster}
             </div>
           )}
@@ -339,7 +339,7 @@ export function MediaSearchBar({
         <div className="min-w-0 flex-1 space-y-1 overflow-hidden">
           <p
             title={item.title}
-            className="line-clamp-2 break-words font-display text-[13px] font-bold leading-snug text-ink sm:text-sm"
+            className="line-clamp-2 break-words font-display text-xs font-bold leading-snug text-ink sm:text-sm"
           >
             {item.title}
           </p>
@@ -350,14 +350,14 @@ export function MediaSearchBar({
               {typeLabels[item.type]}
             </span>
             {item.releaseYear ? (
-              <span className="shrink-0 font-mono text-xs tabular-nums">
+              <span className="shrink-0 text-xs tabular-nums">
                 {item.releaseYear}
               </span>
             ) : null}
             {item.type !== 'movie' &&
             item.totalEpisodes !== null &&
             item.totalEpisodes > 0 ? (
-              <span className="shrink-0 font-mono text-xs tabular-nums text-ink-muted">
+              <span className="shrink-0 text-xs tabular-nums text-ink-muted">
                 · {item.totalEpisodes} {t.library.search.episodesShort}
               </span>
             ) : null}
@@ -377,7 +377,7 @@ export function MediaSearchBar({
               onClick={() =>
                 handleAddFromCard(item, mediaKey, keepInRecommendationsBatch)
               }
-              className="inline-flex h-8 shrink-0 items-center justify-center rounded-xl bg-accent px-2.5 text-xs font-semibold leading-none whitespace-nowrap text-accent-ink shadow-xs transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60 sm:px-3"
+              className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl bg-accent px-2.5 text-xs font-semibold leading-none whitespace-nowrap text-accent-ink shadow-xs transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60 sm:px-3"
             >
               {isAdding ? t.library.search.saving : t.library.search.add}
             </motion.button>
@@ -591,13 +591,13 @@ export function MediaSearchBar({
                     type="button"
                     onClick={() => setOpen(false)}
                     aria-label={t.library.search.closeSearch}
-                    className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-line-strong bg-surface text-xs font-semibold text-ink shadow-xs transition hover:border-accent-bright/70 hover:bg-elevated sm:w-auto sm:px-3.5"
+                    className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-line-strong bg-surface text-xs font-semibold text-ink shadow-xs transition hover:border-accent-bright/70 hover:bg-elevated"
                   >
                     <svg
                       aria-hidden="true"
                       viewBox="0 0 16 16"
                       fill="none"
-                      className="h-4 w-4 sm:hidden"
+                      className="h-4 w-4"
                     >
                       <path
                         d="M4 4l8 8M12 4l-8 8"
@@ -606,9 +606,6 @@ export function MediaSearchBar({
                         strokeLinecap="round"
                       />
                     </svg>
-                    <span className="hidden font-mono sm:inline">
-                      {t.common.escapeKey}
-                    </span>
                   </button>
                 </div>
 
@@ -651,7 +648,7 @@ export function MediaSearchBar({
                       {t.library.search.searching}
                     </span>
                   ) : results.length > 0 ? (
-                    <span className="hidden shrink-0 font-mono text-xs font-medium tabular-nums text-ink-muted sm:inline">
+                    <span className="hidden shrink-0 text-xs font-medium tabular-nums text-ink-muted sm:inline">
                       {t.library.search.unifiedResultsLabel} ({results.length})
                     </span>
                   ) : null}
@@ -707,14 +704,10 @@ export function MediaSearchBar({
                   <div className="min-w-0">
                     <div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-2">
                       <div className="flex min-w-0 items-center gap-2">
-                        <span
-                          aria-hidden="true"
-                          className="h-4 w-1 shrink-0 rounded-full bg-accent"
-                        />
                         <h3 className="truncate font-display text-sm font-bold text-ink">
                           {t.library.search.recommendationsTitle}
                         </h3>
-                        <span className="hidden shrink-0 rounded-md border border-line bg-elevated px-1.5 py-0.5 font-mono text-xs font-semibold text-ink-muted sm:inline-flex">
+                        <span className="hidden shrink-0 rounded-md border border-line bg-elevated px-1.5 py-0.5 text-xs font-semibold text-ink-muted sm:inline-flex">
                           {t.library.search.recommendationsSubtitle}
                         </span>
                       </div>
@@ -754,7 +747,7 @@ export function MediaSearchBar({
                       )}
                     </div>
 
-                    <p className="mt-4 border-t border-line pt-3 text-center text-xs leading-relaxed text-ink-muted">
+                    <p className="mt-4 border-t border-line pt-3 text-center text-sm leading-relaxed text-ink-muted">
                       {t.library.search.recommendationsSearchHint}
                     </p>
                   </div>
@@ -764,12 +757,12 @@ export function MediaSearchBar({
                     <h3 className="mt-3 font-display text-base font-bold text-ink">
                       {t.library.search.emptyTitle}
                     </h3>
-                    <p className="mt-1.5 max-w-md text-xs leading-relaxed text-ink-secondary">
+                    <p className="mt-1.5 max-w-md text-sm leading-relaxed text-ink-secondary">
                       {t.library.search.emptyHint}
                     </p>
 
                     <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-                      <span className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
+                      <span className="text-xs font-semibold text-ink-muted">
                         {t.library.search.quickTipsLabel}:
                       </span>
                       {QUICK_SUGGESTIONS.map((suggestion) => (

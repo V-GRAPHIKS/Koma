@@ -55,11 +55,9 @@ describe('i18n dictionaries', () => {
     expect(dictionaries.pt.auth.forgotPassword.title.length).toBeGreaterThan(0);
     expect(dictionaries.en.auth.resetPassword.title.length).toBeGreaterThan(0);
     expect(dictionaries.pt.profileModal.tabs.security).toBe('Segurança');
-    expect(dictionaries.en.profileModal.tabs.data).toBe('Data & Export');
-    expect(dictionaries.pt.publicProfile.highlights.title).toBe('Destaques');
-    expect(dictionaries.en.publicProfile.highlights.title).toBe(
-      'Top Highlights',
-    );
+    expect(dictionaries.en.profileModal.tabs.data).toBe('Data');
+    expect(dictionaries.pt.publicProfile.highlights.title).toBe('Os favoritos');
+    expect(dictionaries.en.publicProfile.highlights.title).toBe('Favourites');
     expect(
       dictionaries.pt.legal.terms.sections.some((section) =>
         section.body.includes(

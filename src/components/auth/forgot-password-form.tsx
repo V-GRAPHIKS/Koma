@@ -6,6 +6,7 @@ import { useI18n } from '@/components/providers/preferences-provider';
 import { KomaLogo } from '@/components/shared/koma-logo';
 import { CinemaReveal } from '@/components/shared/motion-primitives';
 import { LocaleControls } from '@/components/shared/locale-controls';
+import { SiteFooterLinks } from '@/components/shared/site-footer-links';
 import { authClient } from '@/lib/auth-client';
 import type { ShowcaseMediaMap } from '@/lib/showcase/showcase-media';
 import { AuthVisualPanel } from './auth-visual-panel';
@@ -96,7 +97,7 @@ export function ForgotPasswordForm({
         <div className="flex h-14 min-w-0 items-center justify-between gap-2 sm:gap-3">
           <Link
             href="/login"
-            className="inline-flex h-9 min-w-0 items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-surface px-3 text-xs font-semibold leading-none text-ink shadow-xs transition hover:border-accent-bright/60 hover:bg-elevated sm:gap-2 sm:px-3.5"
+            className="inline-flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-surface px-3 text-xs font-semibold leading-none text-ink shadow-xs transition hover:border-accent-bright/60 hover:bg-elevated sm:gap-2 sm:px-3.5"
           >
             <span aria-hidden="true" className="shrink-0">
               ←
@@ -120,9 +121,6 @@ export function ForgotPasswordForm({
               >
                 <KomaLogo variant="full" size="sm" />
               </Link>
-              <p className="font-mono text-xs font-semibold uppercase tracking-widest text-accent-bright">
-                {t.auth.forgotPassword.eyebrow}
-              </p>
               <h1 className="font-display text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
                 {t.auth.forgotPassword.title}
               </h1>
@@ -140,14 +138,14 @@ export function ForgotPasswordForm({
                   <h2 className="font-display text-lg font-bold text-ink">
                     {t.auth.forgotPassword.successTitle}
                   </h2>
-                  <p className="text-xs leading-relaxed text-ink-secondary sm:text-sm">
+                  <p className="text-sm leading-relaxed text-ink-secondary">
                     {t.auth.forgotPassword.successDescription}
                   </p>
                 </div>
                 <div className="flex flex-col gap-2 pt-1">
                   <Link
                     href="/login"
-                    className="inline-flex h-11 items-center justify-center rounded-xl bg-accent px-4 text-sm font-semibold text-accent-ink transition duration-200 hover:bg-accent-hover hover:shadow-[0_10px_24px_-8px_rgba(145,47,64,0.6)] active:scale-[0.985]"
+                    className="inline-flex h-11 items-center justify-center rounded-xl bg-accent px-4 text-sm font-semibold text-accent-ink transition duration-200 hover:bg-accent-hover active:scale-[0.985]"
                   >
                     {t.auth.forgotPassword.backToLogin}
                   </Link>
@@ -158,7 +156,7 @@ export function ForgotPasswordForm({
                       setErrorMessage(null);
                       setTurnstileResetKey((prev) => prev + 1);
                     }}
-                    className="inline-flex h-10 items-center justify-center rounded-xl border border-line-strong bg-surface px-4 text-xs font-semibold text-ink shadow-xs transition hover:border-accent-bright/60 hover:bg-elevated active:scale-[0.985]"
+                    className="inline-flex h-11 items-center justify-center rounded-xl border border-line-strong bg-surface px-4 text-xs font-semibold text-ink shadow-xs transition hover:border-accent-bright/60 hover:bg-elevated active:scale-[0.985]"
                   >
                     {t.auth.forgotPassword.sendAnother}
                   </button>
@@ -169,7 +167,7 @@ export function ForgotPasswordForm({
                 <div className="space-y-1.5">
                   <label
                     htmlFor="forgot-email"
-                    className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary"
+                    className="block text-xs font-semibold text-ink-secondary"
                   >
                     {t.auth.forgotPassword.emailLabel}
                   </label>
@@ -203,7 +201,7 @@ export function ForgotPasswordForm({
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-accent px-4 text-sm font-semibold leading-none whitespace-nowrap text-accent-ink shadow-xs transition duration-200 hover:bg-accent-hover hover:shadow-[0_10px_24px_-8px_rgba(145,47,64,0.6)] active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-accent px-4 text-sm font-semibold leading-none whitespace-nowrap text-accent-ink shadow-xs transition duration-200 hover:bg-accent-hover active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {isSubmitting
                     ? t.auth.forgotPassword.submitting
@@ -214,17 +212,7 @@ export function ForgotPasswordForm({
           </div>
         </CinemaReveal>
 
-        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-xs text-ink-muted">
-          <span className="font-mono">koma-list.vercel.app</span>
-          <span aria-hidden="true">·</span>
-          <Link href="/privacy" className="transition hover:text-ink">
-            {t.landing.footer.privacyLink}
-          </Link>
-          <span aria-hidden="true">·</span>
-          <Link href="/terms" className="transition hover:text-ink">
-            {t.landing.footer.termsLink}
-          </Link>
-        </div>
+        <SiteFooterLinks className="justify-center" />
       </div>
     </div>
   );

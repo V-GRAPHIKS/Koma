@@ -50,6 +50,13 @@
       "when": 1798342489853,
       "tag": "0006_username_and_privacy",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798401912146,
+      "tag": "0007_moderation_and_support",
+      "breakpoints": true
     }
   ]
 }

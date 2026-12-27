@@ -49,6 +49,7 @@ const tmdbMediaItemSchema = z.object({
   genre_ids: z.array(z.number()).nullable().optional(),
   original_language: z.string().nullable().optional(),
   popularity: z.number().nullable().optional(),
+  vote_count: z.number().nullable().optional(),
 });
 
 type TmdbRawItem = z.infer<typeof tmdbMediaItemSchema>;
@@ -126,10 +127,8 @@ function normalizeTmdbItem(
       raw.original_language === 'ja',
   );
 
-  const popularity =
-    typeof raw.popularity === 'number' && Number.isFinite(raw.popularity)
-      ? raw.popularity
-      : 0;
+  // Votes bring it closer to AniList's popularity, which counts people.
+  const popularity = (raw.popularity ?? 0) + (raw.vote_count ?? 0);
 
   return {
     item,

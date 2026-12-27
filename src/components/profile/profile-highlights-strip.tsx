@@ -44,16 +44,9 @@ export function ProfileHighlightsStrip({
     >
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
         <div className="flex min-w-0 items-center gap-2.5">
-          <span
-            aria-hidden="true"
-            className="h-5 w-1 shrink-0 rounded-full bg-gold"
-          />
           <h2 className="truncate font-display text-lg font-extrabold tracking-tight text-ink sm:text-xl">
             {t.publicProfile.highlights.title}
           </h2>
-          <span className="hidden shrink-0 rounded-full border border-gold/30 bg-gold-soft px-2.5 py-0.5 font-mono text-xs font-semibold uppercase tracking-wider text-gold sm:inline-flex">
-            {t.publicProfile.highlights.eyebrow}
-          </span>
         </div>
         <p className="text-xs text-ink-secondary">
           {t.publicProfile.highlights.subtitle}
@@ -83,7 +76,7 @@ export function ProfileHighlightsStrip({
                 <div
                   className={`relative aspect-[2/3] w-full overflow-hidden rounded-2xl border bg-surface transition-all duration-300 group-hover:-translate-y-1 ${
                     isTopOne
-                      ? 'border-[#EAB34B]/55 shadow-[0_18px_40px_-20px_rgba(234,179,75,0.45)] group-hover:border-[#EAB34B]'
+                      ? 'border-[#EAB34B]/55 group-hover:border-[#EAB34B]'
                       : 'border-line/80 shadow-xs group-hover:border-accent-bright/55 group-hover:shadow-[0_18px_36px_-18px_rgba(0,0,0,0.6)]'
                   }`}
                 >
@@ -104,9 +97,9 @@ export function ProfileHighlightsStrip({
                   {/* Top Rank & Score Seals */}
                   <div className="absolute inset-x-2.5 top-2.5 z-10 flex items-center justify-between gap-1.5">
                     <span
-                      className={`inline-flex h-7 items-center rounded-full border px-2.5 font-mono text-xs font-extrabold leading-none tracking-tight backdrop-blur-md ${
+                      className={`inline-flex h-7 items-center rounded-full border px-2.5 text-xs font-extrabold leading-none tracking-tight backdrop-blur-md ${
                         isTopOne
-                          ? 'border-[#EAB34B]/70 bg-black/80 text-[#EAB34B] shadow-[0_0_16px_rgba(234,179,75,0.3)]'
+                          ? 'border-[#EAB34B]/70 bg-black/80 text-[#EAB34B]'
                           : 'border-white/15 bg-black/75 text-[#FFFFFA]'
                       }`}
                     >
@@ -114,7 +107,7 @@ export function ProfileHighlightsStrip({
                     </span>
 
                     {entry.score !== null ? (
-                      <span className="velvet-glass-dark inline-flex h-7 items-center rounded-full border-[#EAB34B]/45 px-2.5 font-mono text-xs font-bold leading-none tabular-nums text-[#EAB34B]">
+                      <span className="velvet-glass-dark inline-flex h-7 items-center rounded-full border-[#EAB34B]/45 px-2.5 text-xs font-bold leading-none tabular-nums text-[#EAB34B]">
                         ★ {entry.score}
                       </span>
                     ) : null}
@@ -138,12 +131,12 @@ export function ProfileHighlightsStrip({
                     <span
                       className={`h-1.5 w-1.5 shrink-0 rounded-full ${FORMAT_DOT_CLASSES[entry.media.type]}`}
                     />
-                    <p className="min-w-0 flex-1 truncate font-display text-sm font-semibold text-ink transition group-hover:text-accent-bright sm:text-[15px]">
+                    <p className="min-w-0 flex-1 truncate font-display text-sm font-semibold text-ink transition group-hover:text-accent-bright sm:text-base">
                       {entry.media.title}
                     </p>
                   </div>
 
-                  <p className="truncate font-mono text-xs tabular-nums text-ink-muted">
+                  <p className="truncate text-xs tabular-nums text-ink-muted">
                     {typeLabels[entry.media.type]}
                     {entry.media.releaseYear
                       ? ` · ${entry.media.releaseYear}`

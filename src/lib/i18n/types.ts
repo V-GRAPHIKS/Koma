@@ -1,25 +1,11 @@
 export type Locale = 'pt' | 'en';
 
-export interface ShowcaseCardCopy {
-  title: string;
-  format: string;
-  year: string;
-  source: string;
-  status: string;
-  progress: string;
-  score: string;
-}
-
 export interface HeroSlideCopy {
   id: 'dune' | 'severance' | 'frieren';
   title: string;
   formatKey: 'movie' | 'tv' | 'anime';
-  formatLabel: string;
   year: string;
   score: string;
-  progress: string;
-  statusLabel: string;
-  source: string;
   synopsis: string;
 }
 
@@ -41,7 +27,6 @@ export interface CatalogPreviewCardCopy {
 
 export interface LandingPillarCopy {
   number: string;
-  tag: string;
   title: string;
   description: string;
 }
@@ -142,43 +127,24 @@ export interface Dictionary {
       detailsError: string;
       retry: string;
     };
-    showcase: {
-      handle: string;
-      liveTag: string;
-      episodesBadge: string;
-      cards: readonly [
-        ShowcaseCardCopy,
-        ShowcaseCardCopy,
-        ShowcaseCardCopy,
-        ShowcaseCardCopy,
-      ];
-      histogramTitle: string;
-      histogramMeta: string;
-      reviewLabel: string;
-      reviewWork: string;
-      reviewQuote: string;
-      footerMeta: string;
-    };
     heroShowcase: {
       previousSlideAria: string;
       nextSlideAria: string;
       refreshBatchAria: string;
       selectSlideAriaPrefix: string;
       featuredLabel: string;
-      trendingLabel: string;
       slides: readonly [HeroSlideCopy, HeroSlideCopy, HeroSlideCopy];
     };
     catalogSection: {
       title: string;
+      subtitle: string;
       tabsAria: string;
       detailsAriaPrefix: string;
       prevAria: string;
       nextAria: string;
       items: readonly CatalogPreviewCardCopy[];
     };
-    ticker: readonly string[];
     pillarsSection: {
-      eyebrow: string;
       title: string;
       bento: {
         searchQuery: string;
@@ -192,7 +158,6 @@ export interface Dictionary {
       ];
     };
     finalCta: {
-      eyebrow: string;
       title: string;
       subtitle: string;
       primaryGuest: string;
@@ -203,6 +168,8 @@ export interface Dictionary {
       copyright: string;
       privacyLink: string;
       termsLink: string;
+      supportLink: string;
+      attribution: string;
     };
   };
   auth: {
@@ -224,11 +191,14 @@ export interface Dictionary {
       requiredError: string;
       loadError: string;
     };
-    google: {
-      continueButton: string;
+    social: {
+      continueWith: { google: string; discord: string };
       redirecting: string;
       divider: string;
       genericError: string;
+      discordUnconfirmed: string;
+      noGmail: string;
+      noGmailLink: string;
     };
     legal: {
       agreementPrefix: string;
@@ -237,8 +207,19 @@ export interface Dictionary {
       privacyLink: string;
       agreementSuffix: string;
     };
+    confirmEmail: {
+      title: string;
+      descriptionPrefix: string;
+      descriptionSuffix: string;
+      spamHint: string;
+      resend: string;
+      resending: string;
+      resent: string;
+      resendFailed: string;
+      confirmed: string;
+      linkInvalid: string;
+    };
     login: {
-      eyebrow: string;
       title: string;
       subtitle: string;
       emailLabel: string;
@@ -254,7 +235,6 @@ export interface Dictionary {
       genericError: string;
     };
     register: {
-      eyebrow: string;
       title: string;
       subtitle: string;
       nameLabel: string;
@@ -274,10 +254,10 @@ export interface Dictionary {
       invalidUsername: string;
       shortPassword: string;
       createFailed: string;
+      emailTaken: string;
       genericError: string;
     };
     forgotPassword: {
-      eyebrow: string;
       title: string;
       subtitle: string;
       emailLabel: string;
@@ -291,7 +271,6 @@ export interface Dictionary {
       genericError: string;
     };
     resetPassword: {
-      eyebrow: string;
       title: string;
       subtitle: string;
       newPasswordLabel: string;
@@ -302,11 +281,9 @@ export interface Dictionary {
       submitting: string;
       shortPasswordError: string;
       mismatchError: string;
-      invalidLinkBadge: string;
       invalidLinkTitle: string;
       invalidLinkDescription: string;
       requestNewLink: string;
-      successBadge: string;
       successTitle: string;
       successDescription: string;
       goToLogin: string;
@@ -314,7 +291,6 @@ export interface Dictionary {
     };
   };
   library: {
-    workspaceBadge: string;
     sectionTitle: string;
     publicProfile: string;
     copyLink: string;
@@ -391,6 +367,8 @@ export interface Dictionary {
       readReview: string;
       decrementAriaPrefix: string;
       incrementAriaPrefix: string;
+      markWatched: string;
+      markWatchedAriaPrefix: string;
       statusSelectAriaPrefix: string;
       scoreSelectAriaPrefix: string;
       scorePlaceholder: string;
@@ -547,8 +525,8 @@ export interface Dictionary {
       deletingAccount: string;
       deletePasswordRequired: string;
       deleteAccountFailed: string;
-      googleManagedTitle: string;
-      googleManagedDescription: string;
+      externalLoginTitle: string;
+      externalLoginDescription: string;
       deleteUsernameLabel: string;
       deleteUsernameHintPrefix: string;
       deleteUsernameHintSuffix: string;
@@ -591,6 +569,62 @@ export interface Dictionary {
     actionError: string;
     retry: string;
     pendingAria: string;
+    blockedTitle: string;
+    unblock: string;
+  };
+  support: {
+    title: string;
+    intro: string;
+    emailLabel: string;
+    emailHint: string;
+    emailPlaceholder: string;
+    messageLabel: string;
+    messagePlaceholder: string;
+    send: string;
+    sending: string;
+    sentTitle: string;
+    sentHint: string;
+    sendAnother: string;
+    tooShort: string;
+    failed: string;
+    tooMany: string;
+    faqTitle: string;
+    faqSignInQuestion: string;
+    faqSignInAnswer: string;
+    faqSignInLink: string;
+    faqReportQuestion: string;
+    faqReportAnswer: string;
+    faqDeleteQuestion: string;
+    faqDeleteAnswer: string;
+  };
+  safety: {
+    open: string;
+    title: string;
+    close: string;
+    cancel: string;
+    back: string;
+    report: string;
+    reportHint: string;
+    block: string;
+    blockHint: string;
+    blockTitle: string;
+    blockConfirm: string;
+    reportTitle: string;
+    reasonLabel: string;
+    reasons: {
+      harassment: string;
+      inappropriate: string;
+      spam: string;
+      impersonation: string;
+      other: string;
+    };
+    detailsLabel: string;
+    detailsPlaceholder: string;
+    send: string;
+    sending: string;
+    sentTitle: string;
+    sentHint: string;
+    failed: string;
   };
   messages: {
     title: string;
@@ -630,7 +664,6 @@ export interface Dictionary {
     copyLink: string;
     copied: string;
     highlights: {
-      eyebrow: string;
       title: string;
       subtitle: string;
       openAriaPrefix: string;
@@ -675,7 +708,6 @@ export interface Dictionary {
     };
     notFound: {
       goToLibrary: string;
-      badge: string;
       title: string;
       descriptionBefore: string;
       descriptionAfter: string;
@@ -685,14 +717,12 @@ export interface Dictionary {
   };
   systemPages: {
     notFound: {
-      badge: string;
       title: string;
       description: string;
       backHome: string;
       openLibrary: string;
     };
     error: {
-      badge: string;
       title: string;
       description: string;
       retryButton: string;
@@ -709,25 +739,13 @@ export interface Dictionary {
       badge: string;
       title: string;
       intro: string;
-      sections: readonly [
-        LegalSectionCopy,
-        LegalSectionCopy,
-        LegalSectionCopy,
-        LegalSectionCopy,
-        LegalSectionCopy,
-      ];
+      sections: readonly LegalSectionCopy[];
     };
     terms: {
       badge: string;
       title: string;
       intro: string;
-      sections: readonly [
-        LegalSectionCopy,
-        LegalSectionCopy,
-        LegalSectionCopy,
-        LegalSectionCopy,
-        LegalSectionCopy,
-      ];
+      sections: readonly LegalSectionCopy[];
     };
   };
 }

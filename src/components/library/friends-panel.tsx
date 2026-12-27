@@ -3,7 +3,10 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useI18n } from '@/components/providers/preferences-provider';
-import { updateFriendship } from '@/components/shared/friend-request';
+import {
+  updateRelationship,
+  type RelationshipAction,
+} from '@/components/shared/friend-request';
 import { EmptyStateArt } from '@/components/shared/motion-primitives';
 import { UserAvatar } from '@/components/shared/user-search-results';
 import type { FriendListsDTO, UserSearchResultDTO } from '@/types/media';
@@ -14,7 +17,7 @@ interface FriendsState {
   hasActionFailed: boolean;
   savingUsername: string | null;
   reload: () => void;
-  update: (username: string, action: 'add' | 'remove') => Promise<void>;
+  update: (username: string, action: RelationshipAction) => Promise<void>;
 }
 
 async function fetchFriends(signal?: AbortSignal): Promise<FriendListsDTO> {
@@ -54,11 +57,11 @@ export function useFriends(): FriendsState {
   }, []);
 
   const update = useCallback(
-    async (username: string, action: 'add' | 'remove') => {
+    async (username: string, action: RelationshipAction) => {
       setSavingUsername(username);
       setHasActionFailed(false);
       try {
-        await updateFriendship(username, action);
+        await updateRelationship(username, action);
         setLists(await fetchFriends());
       } catch {
         setHasActionFailed(true);
@@ -80,13 +83,11 @@ export function useFriends(): FriendsState {
 }
 
 const ACTION_CLASSES =
-  'inline-flex h-10 shrink-0 items-center justify-center rounded-xl px-3 text-xs font-semibold leading-none whitespace-nowrap transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright disabled:cursor-wait disabled:opacity-60 sm:h-9';
+  'inline-flex h-11 shrink-0 items-center justify-center rounded-xl px-3 text-xs font-semibold leading-none whitespace-nowrap transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright disabled:cursor-wait disabled:opacity-60 sm:h-10';
 const PRIMARY_CLASSES =
   'bg-accent text-accent-ink shadow-xs hover:bg-accent-hover';
 const SECONDARY_CLASSES =
   'border border-line-strong bg-surface text-ink shadow-xs hover:border-accent-bright/70 hover:bg-elevated';
-const DANGER_CLASSES =
-  'border border-status-dropped/45 bg-status-dropped-soft/50 text-status-dropped hover:border-status-dropped hover:bg-status-dropped hover:text-white';
 
 export function FriendsPanel({
   friends,
@@ -101,7 +102,7 @@ export function FriendsPanel({
   const renderAction = (
     user: UserSearchResultDTO,
     label: string,
-    action: 'add' | 'remove',
+    action: RelationshipAction,
     classes: string,
   ) => (
     <button
@@ -124,7 +125,7 @@ export function FriendsPanel({
       <section className="min-w-0 space-y-2.5">
         <h2 className="flex items-center gap-2 font-display text-sm font-bold text-ink">
           {title}
-          <span className="font-mono text-xs tabular-nums text-ink-muted">
+          <span className="text-xs tabular-nums text-ink-muted">
             {users.length}
           </span>
         </h2>
@@ -143,7 +144,7 @@ export function FriendsPanel({
                   <span className="block truncate text-sm font-semibold text-ink transition group-hover:text-accent-bright">
                     {user.name}
                   </span>
-                  <span className="block truncate font-mono text-xs text-ink-muted">
+                  <span className="block truncate text-xs text-ink-muted">
                     @{user.username}
                   </span>
                 </span>
@@ -164,10 +165,6 @@ export function FriendsPanel({
   return (
     <div className="min-w-0 space-y-6">
       <div className="velvet-surface flex min-w-0 items-center gap-2.5 rounded-2xl px-4 py-3">
-        <span
-          aria-hidden="true"
-          className="h-5 w-1 shrink-0 rounded-full bg-accent"
-        />
         <h1 className="flex h-9 items-center font-display text-base font-extrabold tracking-tight text-ink sm:text-lg">
           {t.friends.title}
         </h1>
@@ -199,25 +196,26 @@ export function FriendsPanel({
             <div key={index} className="velvet-shimmer h-16 rounded-2xl" />
           ))}
         </div>
-      ) : isEmpty ? (
+      ) : (
+        <>
+          {isEmpty ? (
         <div className="velvet-surface flex flex-col items-center rounded-3xl border-dashed border-line-strong px-6 py-16 text-center">
           <EmptyStateArt variant="frame" className="h-24 w-24" />
           <p className="mt-4 font-display text-base font-bold text-ink sm:text-lg">
             {t.friends.emptyTitle}
           </p>
-          <p className="mt-1.5 max-w-md text-xs leading-relaxed text-ink-secondary">
+          <p className="mt-1.5 max-w-md text-sm leading-relaxed text-ink-secondary">
             {t.friends.emptyHint}
           </p>
           <button
             type="button"
             onClick={onSearch}
-            className="mt-5 inline-flex h-10 items-center justify-center rounded-xl bg-accent px-5 text-xs font-semibold text-accent-ink shadow-xs transition hover:bg-accent-hover"
+            className="mt-5 inline-flex h-11 items-center justify-center rounded-xl bg-accent px-5 text-xs font-semibold text-accent-ink shadow-xs transition hover:bg-accent-hover"
           >
             {t.friends.emptyCta}
           </button>
         </div>
-      ) : (
-        <>
+          ) : null}
           {renderList(t.friends.incomingTitle, lists.incoming, (user) => (
             <>
               {renderAction(user, t.friends.acceptShort, 'add', PRIMARY_CLASSES)}
@@ -238,7 +236,12 @@ export function FriendsPanel({
               >
                 {t.messages.write}
               </Link>
-              {renderAction(user, t.friends.remove, 'remove', DANGER_CLASSES)}
+              {renderAction(
+                user,
+                t.friends.remove,
+                'remove',
+                SECONDARY_CLASSES,
+              )}
             </>
           ))}
           {renderList(t.friends.outgoingTitle, lists.outgoing, (user) =>
@@ -248,6 +251,9 @@ export function FriendsPanel({
               'remove',
               SECONDARY_CLASSES,
             ),
+          )}
+          {renderList(t.friends.blockedTitle, lists.blocked, (user) =>
+            renderAction(user, t.friends.unblock, 'unblock', SECONDARY_CLASSES),
           )}
         </>
       )}

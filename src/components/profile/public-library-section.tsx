@@ -298,14 +298,10 @@ export function PublicLibrarySection({
   return (
     <section className="min-w-0 space-y-4">
       <div className="flex min-w-0 items-center gap-2.5 border-b border-line pb-3">
-        <span
-          aria-hidden="true"
-          className="h-5 w-1 shrink-0 rounded-full bg-accent"
-        />
         <h2 className="truncate font-display text-lg font-extrabold tracking-tight text-ink sm:text-xl">
           {t.publicProfile.librarySectionTitle}
         </h2>
-        <span className="inline-flex h-6 shrink-0 items-center rounded-lg border border-line bg-surface px-2 font-mono text-xs font-semibold tabular-nums text-ink-secondary">
+        <span className="inline-flex h-6 shrink-0 items-center rounded-lg border border-line bg-surface px-2 text-xs font-semibold tabular-nums text-ink-secondary">
           {visibleEntries.length}
         </span>
       </div>
@@ -326,7 +322,7 @@ export function PublicLibrarySection({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setStatusFilter(tab.value)}
-                className={`relative inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold leading-none whitespace-nowrap transition ${
+                className={`relative inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold leading-none whitespace-nowrap transition ${
                   active
                     ? 'text-accent-ink'
                     : 'border border-line bg-canvas/50 text-ink-secondary hover:border-line-strong hover:bg-elevated/60 hover:text-ink'
@@ -345,7 +341,7 @@ export function PublicLibrarySection({
                 />
                 <span className="relative z-10">{tab.label}</span>
                 <span
-                  className={`relative z-10 rounded-full px-1.5 py-0.5 font-mono text-xs tabular-nums ${
+                  className={`relative z-10 rounded-full px-1.5 py-0.5 text-xs tabular-nums ${
                     active
                       ? 'bg-black/20 text-accent-ink'
                       : 'bg-elevated text-ink-muted'

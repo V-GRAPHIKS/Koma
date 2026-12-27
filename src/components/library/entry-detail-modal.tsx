@@ -123,6 +123,15 @@ function EntryDetailModalContent({
           ? 38
           : 0;
 
+  const lengthLabel =
+    maxEpisodes === null
+      ? t.detailModal.openEndedEpisodes
+      : `${maxEpisodes} ${
+          maxEpisodes === 1
+            ? t.detailModal.unitSingular
+            : t.detailModal.episodesPlural
+        }`;
+
   const seasonPosition = useMemo(
     () => resolveSeasonPosition(effectiveProgress, seasons),
     [effectiveProgress, seasons],
@@ -428,13 +437,10 @@ function EntryDetailModalContent({
               {typeLabels[media.type]}
             </span>
             {media.releaseYear ? (
-              <span className="font-mono text-xs font-medium tabular-nums text-ink-secondary">
+              <span className="text-xs font-medium tabular-nums text-ink-secondary">
                 {media.releaseYear}
               </span>
             ) : null}
-            <span className="inline-flex h-5 items-center rounded border border-line bg-surface/85 px-1.5 font-mono text-xs font-semibold uppercase leading-none tracking-wider text-ink-secondary">
-              {media.source}
-            </span>
           </div>
 
           <button
@@ -442,13 +448,13 @@ function EntryDetailModalContent({
             type="button"
             onClick={onClose}
             aria-label={t.detailModal.closeAria}
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface/95 p-0 text-xs font-semibold leading-none text-ink shadow-xs backdrop-blur-md transition hover:border-accent-bright/60 hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:w-auto sm:px-3"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface/95 p-0 text-xs font-semibold leading-none text-ink shadow-xs backdrop-blur-md transition hover:border-accent-bright/60 hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <svg
               aria-hidden="true"
               viewBox="0 0 16 16"
               fill="none"
-              className="h-4 w-4 sm:hidden"
+              className="h-4 w-4"
             >
               <path
                 d="M4 4l8 8M12 4l-8 8"
@@ -457,9 +463,6 @@ function EntryDetailModalContent({
                 strokeLinecap="round"
               />
             </svg>
-            <span className="hidden font-mono sm:inline">
-              {t.common.escapeKey}
-            </span>
           </button>
         </div>
 
@@ -488,14 +491,14 @@ function EntryDetailModalContent({
                         size="sm"
                         className="opacity-60"
                       />
-                      <span className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
+                      <span className="text-xs font-semibold text-ink-muted">
                         {t.library.card.noPoster}
                       </span>
                     </div>
                   )}
 
-                  {/* Status Pill Over Poster Bottom-Left */}
-                  <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between gap-1.5">
+                  {/* Status Pill Over Poster Bottom-Left: does not fit on phones */}
+                  <div className="absolute bottom-2 left-2 right-2 hidden sm:flex items-center justify-between gap-1.5">
                     <span className="velvet-glass-dark inline-flex h-6 max-w-full items-center gap-1.5 truncate rounded-full px-2.5 text-xs font-semibold text-[#FFFFFA]">
                       <span
                         className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATUS_DOT_CLASSES[effectiveStatus]}`}
@@ -512,119 +515,115 @@ function EntryDetailModalContent({
                   <h2 className="break-words font-display text-lg font-extrabold leading-snug tracking-tight text-ink">
                     {media.title}
                   </h2>
-                  <p className="text-xs text-ink-secondary">
-                    {maxEpisodes !== null
-                      ? `${maxEpisodes} ${
-                          maxEpisodes === 1
-                            ? t.detailModal.unitSingular
-                            : t.detailModal.episodesPlural
-                        }`
-                      : t.detailModal.openEndedEpisodes}
-                  </p>
-                  <p className="font-mono text-xs text-ink-muted">
+                  {media.type === 'movie' ? null : (
+                    <p className="text-xs text-ink-secondary">{lengthLabel}</p>
+                  )}
+                  <p className="text-xs text-ink-muted">
                     {t.detailModal.updatedOn} {formattedUpdated}
                   </p>
                 </div>
               </div>
 
               {/* Progress Card in Left Column */}
-              <div className="space-y-3 rounded-2xl border border-line bg-elevated/55 p-3.5">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="font-semibold uppercase tracking-wider text-ink-secondary">
-                    {t.library.card.progressLabel}
-                  </span>
-                  <span className="font-mono font-bold tabular-nums text-ink">
-                    {effectiveProgress}
-                    {maxEpisodes !== null
-                      ? ` / ${maxEpisodes}`
-                      : ` ${t.library.card.episodesShort}`}
-                  </span>
-                </div>
-
-                {isLoadingSeasons ? (
-                  <div
-                    aria-hidden="true"
-                    className="velvet-shimmer h-5 w-24 rounded-full"
-                  />
-                ) : seasonPosition ? (
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="inline-flex h-5 items-center rounded-full border border-accent/35 bg-accent-soft px-2 font-mono text-xs font-bold leading-none tabular-nums text-accent-bright">
-                      {t.detailModal.seasons.shortPrefix}
-                      {seasonPosition.seasonNumber} ·{' '}
-                      {t.detailModal.seasons.episodeShort}{' '}
-                      {seasonPosition.episodeInSeason}
+              {media.type === 'movie' ? null : (
+                <div className="space-y-3 rounded-2xl border border-line bg-elevated/55 p-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-semibold text-ink-secondary">
+                      {t.library.card.progressLabel}
                     </span>
-                    {seasonPosition.isCompletedAll ? (
-                      <span className="inline-flex h-5 items-center rounded-full border border-status-completed/40 bg-status-completed-soft px-2 text-xs font-semibold leading-none text-status-completed">
-                        {t.detailModal.seasons.completedBadge}
+                    <span className="font-bold tabular-nums text-ink">
+                      {effectiveProgress}
+                      {maxEpisodes !== null
+                        ? ` / ${maxEpisodes}`
+                        : ` ${t.library.card.episodesShort}`}
+                    </span>
+                  </div>
+
+                  {isLoadingSeasons ? (
+                    <div
+                      aria-hidden="true"
+                      className="velvet-shimmer h-5 w-24 rounded-full"
+                    />
+                  ) : seasonPosition ? (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="inline-flex h-5 items-center rounded-full border border-accent/35 bg-accent-soft px-2 text-xs font-bold leading-none tabular-nums text-accent-bright">
+                        {t.detailModal.seasons.shortPrefix}
+                        {seasonPosition.seasonNumber} ·{' '}
+                        {t.detailModal.seasons.episodeShort}{' '}
+                        {seasonPosition.episodeInSeason}
                       </span>
-                    ) : null}
-                  </div>
-                ) : null}
-
-                <div className="h-2 w-full overflow-hidden rounded-full bg-subtle">
-                  <div
-                    className={`h-full rounded-full transition-all duration-500 ease-out ${
-                      effectiveStatus === 'completed'
-                        ? 'bg-gradient-to-r from-[#912F40] via-[#DF5B72] to-[#EAB34B]'
-                        : 'bg-gradient-to-r from-[#912F40] to-[#DF5B72]'
-                    }`}
-                    style={{ width: `${progressBarPercent}%` }}
-                  />
-                </div>
-
-                {!readOnly ? (
-                  <div className="space-y-2 pt-0.5">
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        disabled={progress <= 0}
-                        onClick={() => handleProgressValue(progress - 1)}
-                        aria-label={`${t.library.card.decrementAriaPrefix} ${media.title}`}
-                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface font-mono text-xs font-bold leading-none text-ink transition hover:border-accent-bright/60 hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        −
-                      </button>
-                      <input
-                        id="detail-progress-input"
-                        aria-label={t.detailModal.progressLabel}
-                        type="number"
-                        min={0}
-                        max={maxEpisodes ?? undefined}
-                        value={progress}
-                        onChange={(event) => {
-                          const parsed = Number(event.target.value);
-                          if (!Number.isNaN(parsed)) {
-                            handleProgressValue(parsed);
-                          }
-                        }}
-                        className="h-9 min-w-0 flex-1 rounded-xl border border-line-strong bg-canvas px-2 text-center font-mono text-sm font-bold tabular-nums text-ink focus:border-accent-bright focus:outline-none"
-                      />
-                      <button
-                        type="button"
-                        disabled={
-                          maxEpisodes !== null && progress >= maxEpisodes
-                        }
-                        onClick={() => handleProgressValue(progress + 1)}
-                        aria-label={`${t.library.card.incrementAriaPrefix} ${media.title}`}
-                        className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl bg-accent px-3 font-mono text-xs font-bold leading-none text-accent-ink transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        +1
-                      </button>
+                      {seasonPosition.isCompletedAll ? (
+                        <span className="inline-flex h-5 items-center rounded-full border border-status-completed/40 bg-status-completed-soft px-2 text-xs font-semibold leading-none text-status-completed">
+                          {t.detailModal.seasons.completedBadge}
+                        </span>
+                      ) : null}
                     </div>
+                  ) : null}
 
-                    {maxEpisodes !== null && progress < maxEpisodes ? (
-                      <button
-                        type="button"
-                        onClick={() => handleProgressValue(maxEpisodes)}
-                        className="inline-flex h-8 w-full items-center justify-center rounded-xl border border-line-strong bg-surface px-3 text-xs font-semibold leading-none whitespace-nowrap text-ink transition hover:border-gold/65 hover:text-gold"
-                      >
-                        {t.detailModal.completeButton} ({maxEpisodes})
-                      </button>
-                    ) : null}
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-subtle">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ease-out ${
+                        effectiveStatus === 'completed'
+                          ? 'bg-gradient-to-r from-[#912F40] via-[#DF5B72] to-[#EAB34B]'
+                          : 'bg-gradient-to-r from-[#912F40] to-[#DF5B72]'
+                      }`}
+                      style={{ width: `${progressBarPercent}%` }}
+                    />
                   </div>
-                ) : null}
-              </div>
+
+                  {!readOnly ? (
+                    <div className="space-y-2 pt-0.5">
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={progress <= 0}
+                          onClick={() => handleProgressValue(progress - 1)}
+                          aria-label={`${t.library.card.decrementAriaPrefix} ${media.title}`}
+                          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface text-xs font-bold leading-none text-ink transition hover:border-accent-bright/60 hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          −
+                        </button>
+                        <input
+                          id="detail-progress-input"
+                          aria-label={t.detailModal.progressLabel}
+                          type="number"
+                          min={0}
+                          max={maxEpisodes ?? undefined}
+                          value={progress}
+                          onChange={(event) => {
+                            const parsed = Number(event.target.value);
+                            if (!Number.isNaN(parsed)) {
+                              handleProgressValue(parsed);
+                            }
+                          }}
+                          className="h-9 min-w-0 flex-1 rounded-xl border border-line-strong bg-canvas px-2 text-center text-sm font-bold tabular-nums text-ink focus:border-accent-bright focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          disabled={
+                            maxEpisodes !== null && progress >= maxEpisodes
+                          }
+                          onClick={() => handleProgressValue(progress + 1)}
+                          aria-label={`${t.library.card.incrementAriaPrefix} ${media.title}`}
+                          className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-accent px-3 text-xs font-bold leading-none text-accent-ink transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          +1
+                        </button>
+                      </div>
+
+                      {maxEpisodes !== null && progress < maxEpisodes ? (
+                        <button
+                          type="button"
+                          onClick={() => handleProgressValue(maxEpisodes)}
+                          className="inline-flex h-9 w-full items-center justify-center rounded-xl border border-line-strong bg-surface px-3 text-xs font-semibold leading-none whitespace-nowrap text-ink transition hover:border-gold/65 hover:text-gold"
+                        >
+                          {t.detailModal.completeButton} ({maxEpisodes})
+                        </button>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+              )}
             </div>
 
             {/* Right Column: Title, Status Pills, 1-10 Champagne Gold Score, Editorial Review */}
@@ -638,14 +637,8 @@ function EntryDetailModalContent({
                   {media.title}
                 </h2>
                 <p className="text-xs text-ink-secondary">
-                  {maxEpisodes !== null
-                    ? `${maxEpisodes} ${
-                        maxEpisodes === 1
-                          ? t.detailModal.unitSingular
-                          : t.detailModal.episodesPlural
-                      }`
-                    : t.detailModal.openEndedEpisodes}{' '}
-                  · {t.detailModal.updatedOn} {formattedUpdated}
+                  {media.type === 'movie' ? '' : `${lengthLabel} · `}
+                  {t.detailModal.updatedOn} {formattedUpdated}
                 </p>
               </div>
 
@@ -653,7 +646,7 @@ function EntryDetailModalContent({
                 <>
                   <div className="grid min-w-0 grid-cols-2 gap-3">
                     <div className="min-w-0 rounded-2xl border border-line bg-elevated/55 p-3.5">
-                      <p className="truncate text-xs font-semibold uppercase tracking-wider text-ink-muted">
+                      <p className="truncate text-xs font-semibold text-ink-muted">
                         {t.detailModal.statusLabel}
                       </p>
                       <span
@@ -664,7 +657,7 @@ function EntryDetailModalContent({
                     </div>
 
                     <div className="min-w-0 rounded-2xl border border-gold/35 bg-gold-soft p-3.5">
-                      <p className="truncate text-xs font-semibold uppercase tracking-wider text-gold">
+                      <p className="truncate text-xs font-semibold text-gold">
                         {t.detailModal.scoreLabel}
                       </p>
                       <p className="mt-2 truncate font-display text-lg font-extrabold tabular-nums text-gold">
@@ -677,11 +670,11 @@ function EntryDetailModalContent({
                     <div className="min-w-0 space-y-2.5 rounded-2xl border border-line bg-elevated/45 p-3.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex min-w-0 flex-wrap items-center gap-2">
-                          <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-secondary">
+                          <h3 className="text-xs font-semibold text-ink-secondary">
                             {t.detailModal.seasons.sectionTitle}
                           </h3>
                           {seasonPosition ? (
-                            <span className="font-mono text-xs font-medium tabular-nums text-ink-muted">
+                            <span className="text-xs font-medium tabular-nums text-ink-muted">
                               {seasonPosition.seasonProgressList.length}{' '}
                               {seasonPosition.seasonProgressList.length === 1
                                 ? t.detailModal.seasons.seasonSingular
@@ -762,7 +755,7 @@ function EntryDetailModalContent({
                               >
                                 <div className="min-w-0 flex-1 space-y-1.5">
                                   <div className="flex min-w-0 items-center gap-1.5">
-                                    <span className="shrink-0 font-mono text-xs font-bold text-ink">
+                                    <span className="shrink-0 text-xs font-bold text-ink">
                                       {t.detailModal.seasons.shortPrefix}
                                       {season.seasonNumber}
                                     </span>
@@ -772,7 +765,7 @@ function EntryDetailModalContent({
                                       </span>
                                     ) : null}
                                     {season.airYear ? (
-                                      <span className="shrink-0 font-mono text-xs tabular-nums text-ink-muted">
+                                      <span className="shrink-0 text-xs tabular-nums text-ink-muted">
                                         {season.airYear}
                                       </span>
                                     ) : null}
@@ -790,7 +783,7 @@ function EntryDetailModalContent({
                                 </div>
 
                                 <div className="flex shrink-0 items-center gap-1.5">
-                                  <span className="font-mono text-xs font-semibold tabular-nums text-ink-secondary">
+                                  <span className="text-xs font-semibold tabular-nums text-ink-secondary">
                                     {season.watchedInSeason} /{' '}
                                     {season.episodeCount}
                                   </span>
@@ -825,7 +818,7 @@ function EntryDetailModalContent({
                   ) : null}
 
                   <div className="space-y-2">
-                    <h3 className="text-xs font-semibold uppercase tracking-wider text-ink-secondary">
+                    <h3 className="text-xs font-semibold text-ink-secondary">
                       {t.detailModal.reviewReadOnlyTitle}
                     </h3>
                     <div className="relative overflow-hidden rounded-2xl border border-line bg-elevated/45 p-5">
@@ -847,7 +840,7 @@ function EntryDetailModalContent({
                 <>
                   {/* Status Selector Pills */}
                   <div className="space-y-2">
-                    <span className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary">
+                    <span className="block text-xs font-semibold text-ink-secondary">
                       {t.detailModal.statusLabel}
                     </span>
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -859,7 +852,7 @@ function EntryDetailModalContent({
                             type="button"
                             aria-pressed={active}
                             onClick={() => handleStatusSelect(option.value)}
-                            className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold leading-none whitespace-nowrap transition ${
+                            className={`inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold leading-none whitespace-nowrap transition ${
                               active
                                 ? 'border-accent bg-accent text-accent-ink shadow-xs'
                                 : 'border-line-strong bg-elevated/70 text-ink hover:border-accent-bright/60 hover:bg-surface'
@@ -884,11 +877,11 @@ function EntryDetailModalContent({
                     <div className="min-w-0 space-y-3 rounded-2xl border border-line bg-elevated/45 p-3.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex min-w-0 flex-wrap items-center gap-2">
-                          <span className="text-xs font-semibold uppercase tracking-wider text-ink-secondary">
+                          <span className="text-xs font-semibold text-ink-secondary">
                             {t.detailModal.seasons.sectionTitle}
                           </span>
                           {seasonPosition ? (
-                            <span className="font-mono text-xs font-medium tabular-nums text-ink-muted">
+                            <span className="text-xs font-medium tabular-nums text-ink-muted">
                               {seasonPosition.seasonProgressList.length}{' '}
                               {seasonPosition.seasonProgressList.length === 1
                                 ? t.detailModal.seasons.seasonSingular
@@ -954,7 +947,7 @@ function EntryDetailModalContent({
                             <div className="min-w-0 space-y-1">
                               <label
                                 htmlFor="detail-season-select"
-                                className="block truncate text-xs font-semibold uppercase tracking-wider text-ink-muted"
+                                className="block truncate text-xs font-semibold text-ink-muted"
                               >
                                 {t.detailModal.seasons.seasonSelectLabel}
                               </label>
@@ -967,7 +960,7 @@ function EntryDetailModalContent({
                                       Number(event.target.value),
                                     )
                                   }
-                                  className="h-10 w-full min-w-0 appearance-none truncate rounded-xl border border-line-strong bg-surface pl-3 pr-8 font-mono text-xs font-semibold text-ink shadow-xs transition focus:border-accent-bright focus:outline-none dark:bg-canvas"
+                                  className="h-10 w-full min-w-0 appearance-none truncate rounded-xl border border-line-strong bg-surface pl-3 pr-8 text-xs font-semibold text-ink shadow-xs transition focus:border-accent-bright focus:outline-none dark:bg-canvas"
                                 >
                                   {seasonPosition.seasonProgressList.map(
                                     (season) => (
@@ -1003,7 +996,7 @@ function EntryDetailModalContent({
                             <div className="min-w-0 space-y-1">
                               <label
                                 htmlFor="detail-episode-in-season-select"
-                                className="block truncate text-xs font-semibold uppercase tracking-wider text-ink-muted"
+                                className="block truncate text-xs font-semibold text-ink-muted"
                               >
                                 {t.detailModal.seasons.episodeSelectLabel}
                               </label>
@@ -1016,7 +1009,7 @@ function EntryDetailModalContent({
                                       Number(event.target.value),
                                     )
                                   }
-                                  className="h-10 w-full min-w-0 appearance-none truncate rounded-xl border border-line-strong bg-surface pl-3 pr-8 font-mono text-xs font-semibold tabular-nums text-ink shadow-xs transition focus:border-accent-bright focus:outline-none dark:bg-canvas"
+                                  className="h-10 w-full min-w-0 appearance-none truncate rounded-xl border border-line-strong bg-surface pl-3 pr-8 text-xs font-semibold tabular-nums text-ink shadow-xs transition focus:border-accent-bright focus:outline-none dark:bg-canvas"
                                 >
                                   {Array.from(
                                     {
@@ -1083,7 +1076,7 @@ function EntryDetailModalContent({
                                     >
                                       <div className="min-w-0 flex-1 space-y-1.5">
                                         <div className="flex min-w-0 items-center gap-1.5">
-                                          <span className="shrink-0 font-mono text-xs font-bold text-ink">
+                                          <span className="shrink-0 text-xs font-bold text-ink">
                                             {t.detailModal.seasons.shortPrefix}
                                             {season.seasonNumber}
                                           </span>
@@ -1093,7 +1086,7 @@ function EntryDetailModalContent({
                                             </span>
                                           ) : null}
                                           {season.airYear ? (
-                                            <span className="shrink-0 font-mono text-xs tabular-nums text-ink-muted">
+                                            <span className="shrink-0 text-xs tabular-nums text-ink-muted">
                                               {season.airYear}
                                             </span>
                                           ) : null}
@@ -1111,7 +1104,7 @@ function EntryDetailModalContent({
                                       </div>
 
                                       <div className="flex shrink-0 items-center gap-2">
-                                        <span className="font-mono text-xs font-semibold tabular-nums text-ink-secondary">
+                                        <span className="text-xs font-semibold tabular-nums text-ink-secondary">
                                           {season.watchedInSeason} /{' '}
                                           {season.episodeCount}
                                         </span>
@@ -1211,12 +1204,12 @@ function EntryDetailModalContent({
                   {/* Interactive 1–10 Score Selector (Champagne Gold glow) */}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold uppercase tracking-wider text-ink-secondary">
+                      <span className="text-xs font-semibold text-ink-secondary">
                         {t.detailModal.scoreLabel}
                       </span>
                       <div className="flex items-center gap-2.5">
                         {score !== null ? (
-                          <span className="font-mono text-xs font-bold tabular-nums text-gold">
+                          <span className="text-xs font-bold tabular-nums text-gold">
                             ★ {score} / 10
                           </span>
                         ) : null}
@@ -1242,9 +1235,9 @@ function EntryDetailModalContent({
                             whileTap={{ scale: 0.92 }}
                             aria-pressed={selected}
                             onClick={() => setScore(selected ? null : value)}
-                            className={`inline-flex h-10 items-center justify-center rounded-xl border font-mono text-xs font-bold leading-none tabular-nums transition ${
+                            className={`inline-flex h-11 items-center justify-center rounded-xl border text-xs font-bold leading-none tabular-nums transition ${
                               selected
-                                ? 'border-gold bg-gold text-canvas shadow-[0_0_16px_-4px_rgba(234,179,75,0.65)]'
+                                ? 'border-gold bg-gold text-canvas'
                                 : isFilledRange
                                   ? 'border-gold/50 bg-gold-soft/50 text-gold'
                                   : 'border-line-strong bg-elevated/70 text-ink hover:border-gold/60 hover:text-gold'
@@ -1262,12 +1255,12 @@ function EntryDetailModalContent({
                     <div className="flex items-center justify-between">
                       <label
                         htmlFor="detail-review-textarea"
-                        className="text-xs font-semibold uppercase tracking-wider text-ink-secondary"
+                        className="text-xs font-semibold text-ink-secondary"
                       >
                         {t.detailModal.reviewLabel}
                       </label>
                       <span
-                        className={`font-mono text-xs tabular-nums ${
+                        className={`text-xs tabular-nums ${
                           review.length > MAX_REVIEW_LENGTH
                             ? 'text-status-dropped'
                             : 'text-ink-muted'
@@ -1310,7 +1303,7 @@ function EntryDetailModalContent({
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex h-10 w-full shrink-0 items-center justify-center rounded-xl bg-accent px-5 text-xs font-semibold leading-none whitespace-nowrap text-accent-ink transition hover:bg-accent-hover sm:ml-auto sm:w-auto"
+              className="inline-flex h-11 w-full shrink-0 items-center justify-center rounded-xl bg-accent px-5 text-xs font-semibold leading-none whitespace-nowrap text-accent-ink transition hover:bg-accent-hover sm:ml-auto sm:w-auto"
             >
               {t.detailModal.close}
             </button>
@@ -1319,7 +1312,7 @@ function EntryDetailModalContent({
               <button
                 type="button"
                 onClick={handleDelete}
-                className="inline-flex h-10 w-full shrink-0 items-center justify-center rounded-xl border border-status-dropped/45 bg-status-dropped-soft/50 px-3.5 text-xs font-semibold leading-none whitespace-nowrap text-status-dropped transition hover:border-status-dropped hover:bg-status-dropped hover:text-white sm:w-auto"
+                className="inline-flex h-11 w-full shrink-0 items-center justify-center rounded-xl border border-status-dropped/45 bg-status-dropped-soft/50 px-3.5 text-xs font-semibold leading-none whitespace-nowrap text-status-dropped transition hover:border-status-dropped hover:bg-status-dropped hover:text-canvas sm:w-auto"
               >
                 {t.detailModal.deleteButton}
               </button>
@@ -1328,14 +1321,14 @@ function EntryDetailModalContent({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface px-4 text-xs font-semibold leading-none whitespace-nowrap text-ink transition hover:border-accent-bright/60 hover:bg-elevated"
+                  className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface px-4 text-xs font-semibold leading-none whitespace-nowrap text-ink transition hover:border-accent-bright/60 hover:bg-elevated"
                 >
                   {t.detailModal.cancel}
                 </button>
                 <button
                   type="button"
                   onClick={handleSaveChanges}
-                  className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-accent px-5 text-xs font-semibold leading-none whitespace-nowrap text-accent-ink shadow-xs transition hover:bg-accent-hover"
+                  className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-accent px-5 text-xs font-semibold leading-none whitespace-nowrap text-accent-ink shadow-xs transition hover:bg-accent-hover"
                 >
                   {t.detailModal.save}
                 </button>

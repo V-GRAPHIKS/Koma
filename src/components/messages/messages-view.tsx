@@ -76,7 +76,7 @@ export function MessagesView({ user }: { user: AccountMenuUser }) {
               <h1 className="font-display text-lg font-extrabold tracking-tight text-ink">
                 {t.messages.title}
               </h1>
-              <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+              <p className="mt-1 text-sm leading-relaxed text-ink-muted">
                 {t.messages.privacyNote}
               </p>
             </div>
@@ -108,7 +108,7 @@ export function MessagesView({ user }: { user: AccountMenuUser }) {
                   <p className="font-display text-sm font-bold text-ink">
                     {t.messages.emptyTitle}
                   </p>
-                  <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">
+                  <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">
                     {t.messages.emptyHint}
                   </p>
                   <Link
@@ -153,7 +153,7 @@ export function MessagesView({ user }: { user: AccountMenuUser }) {
                           </span>
                         </span>
                         {unreadCount > 0 ? (
-                          <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-gold px-1.5 font-mono text-[11px] font-bold text-canvas">
+                          <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-gold px-1.5 text-xs font-bold text-canvas">
                             {unreadCount}
                             <span className="sr-only">
                               {' '}

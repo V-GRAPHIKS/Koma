@@ -85,6 +85,9 @@ function setCachedResponse(
 
 function normalizeTitle(value: string): string {
   return value
+    .normalize('NFKD')
+    // Accents: "shogun" has to match "Shōgun".
+    .replace(/[\u0300-\u036f]/g, '')
     .normalize('NFKC')
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
@@ -296,19 +299,12 @@ export async function unifiedSearch(
   const rankedItems = combinedCandidates
     .map((candidate) => ({
       candidate,
-      relevance: computeCandidateRelevance(
-        candidate,
-        rawQueryLower,
-        normalizedQuery,
-      ),
-      popularity: candidate.popularity ?? 0,
+      // The log keeps an obscure exact match from hiding a famous near one.
+      score:
+        computeCandidateRelevance(candidate, rawQueryLower, normalizedQuery) +
+        Math.log10(1 + (candidate.popularity ?? 0)),
     }))
-    .sort((a, b) => {
-      if (b.relevance !== a.relevance) {
-        return b.relevance - a.relevance;
-      }
-      return b.popularity - a.popularity;
-    })
+    .sort((a, b) => b.score - a.score)
     .slice(0, params.limit)
     .map((entry) => entry.candidate.item);
 

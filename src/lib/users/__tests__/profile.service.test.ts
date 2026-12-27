@@ -325,6 +325,35 @@ describe('profile.service', () => {
       expect(listUserEntriesMock).not.toHaveBeenCalled();
     });
 
+    it('looks like a missing profile to someone its owner blocked', async () => {
+      selectMock.mockImplementationOnce(() => ({
+        from: () => ({
+          where: () => ({
+            limit: async () => [
+              { id: 'owner', isPrivate: false, createdAt: new Date() },
+            ],
+          }),
+        }),
+      }));
+      // The block itself.
+      selectMock.mockImplementationOnce(() => ({
+        from: () => ({
+          where: () => ({ limit: async () => [{ blockerId: 'owner' }] }),
+        }),
+      }));
+
+      await expect(
+        getPublicUserProfile(
+          'anasilva',
+          { sort: 'updated_at', order: 'desc', limit: 24 },
+          'viewer',
+        ),
+      ).rejects.toBeInstanceOf(UserNotFoundError);
+
+      expect(selectMock).toHaveBeenCalledTimes(2);
+      expect(listUserEntriesMock).not.toHaveBeenCalled();
+    });
+
     it('combines public profile, SQL stats, top highlights, and paginated entries', async () => {
       const createdAt = new Date('2026-02-01T10:00:00.000Z');
       const updatedAt = new Date('2026-03-10T10:00:00.000Z');
@@ -477,7 +506,7 @@ describe('profile.service', () => {
             }),
           }),
         }));
-        // No accepted friendship.
+        // No block and no accepted friendship.
         selectMock.mockImplementation(() => ({
           from: () => ({ where: () => ({ limit: async () => [] }) }),
         }));
@@ -493,7 +522,7 @@ describe('profile.service', () => {
       await expect(read('stranger')).rejects.toBeInstanceOf(
         PrivateProfileError,
       );
-      expect(selectMock).toHaveBeenCalledTimes(2);
+      expect(selectMock).toHaveBeenCalledTimes(3);
       expect(listUserEntriesMock).not.toHaveBeenCalled();
     });
   });

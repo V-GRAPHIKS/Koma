@@ -587,7 +587,7 @@ function ProfileSettingsModalContent({
               >
                 {tabHeading.title}
               </h2>
-              <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
+              <p className="mt-1 text-sm leading-relaxed text-ink-secondary">
                 {tabHeading.subtitle}
               </p>
             </div>
@@ -598,13 +598,13 @@ function ProfileSettingsModalContent({
               disabled={isBusy}
               onClick={onClose}
               aria-label={t.profileModal.closeAria}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface p-0 text-xs font-semibold leading-none text-ink shadow-xs transition hover:border-accent-bright/60 hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:opacity-50 sm:w-auto sm:px-3"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface p-0 text-xs font-semibold leading-none text-ink shadow-xs transition hover:border-accent-bright/60 hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:opacity-50"
             >
               <svg
                 aria-hidden="true"
                 viewBox="0 0 16 16"
                 fill="none"
-                className="h-4 w-4 sm:hidden"
+                className="h-4 w-4"
               >
                 <path
                   d="M4 4l8 8M12 4l-8 8"
@@ -613,9 +613,6 @@ function ProfileSettingsModalContent({
                   strokeLinecap="round"
                 />
               </svg>
-              <span className="hidden font-mono sm:inline">
-                {t.common.escapeKey}
-              </span>
             </button>
           </div>
 
@@ -700,7 +697,7 @@ function ProfileSettingsModalContent({
             </div>
 
             <div className="rounded-xl border border-line bg-surface/70 px-3 py-2.5 text-xs text-ink-muted">
-              <p className="truncate font-mono font-semibold text-ink">
+              <p className="truncate font-semibold text-ink">
                 @{user.username}
               </p>
               <p className="mt-0.5 truncate">/u/{user.username}</p>
@@ -754,11 +751,11 @@ function ProfileSettingsModalContent({
                         <p className="truncate font-display text-base font-bold text-ink">
                           {trimmedName || user.name}
                         </p>
-                        <p className="truncate font-mono text-xs text-ink-secondary">
+                        <p className="truncate text-xs text-ink-secondary">
                           @{user.username}
                         </p>
                         <p
-                          className={`line-clamp-2 whitespace-pre-line break-words text-xs leading-relaxed ${
+                          className={`line-clamp-2 whitespace-pre-line break-words text-sm leading-relaxed ${
                             trimmedBio.length > 0
                               ? 'text-ink-secondary'
                               : 'italic text-ink-muted'
@@ -770,7 +767,7 @@ function ProfileSettingsModalContent({
                         </p>
                         <p className="break-all pt-0.5 text-xs text-ink-muted">
                           {t.profileModal.visibleAt}{' '}
-                          <span className="font-mono font-medium text-ink">
+                          <span className="font-medium text-ink">
                             /u/{user.username}
                           </span>
                         </p>
@@ -819,11 +816,11 @@ function ProfileSettingsModalContent({
                     <div className="flex items-center justify-between">
                       <label
                         htmlFor="profile-name-input"
-                        className="text-xs font-semibold uppercase tracking-wider text-ink-secondary"
+                        className="text-xs font-semibold text-ink-secondary"
                       >
                         {t.profileModal.nameLabel}
                       </label>
-                      <span className="font-mono text-xs tabular-nums text-ink-muted">
+                      <span className="text-xs tabular-nums text-ink-muted">
                         {trimmedName.length} / 80
                       </span>
                     </div>
@@ -844,11 +841,11 @@ function ProfileSettingsModalContent({
                   <div className="space-y-1.5">
                     <label
                       htmlFor="profile-username-input"
-                      className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary"
+                      className="block text-xs font-semibold text-ink-secondary"
                     >
                       {t.profileModal.username.label}
                     </label>
-                    <div className="flex h-10 items-center rounded-xl border border-line-strong bg-canvas px-3.5 font-mono text-sm transition focus-within:border-accent-bright">
+                    <div className="flex h-10 items-center rounded-xl border border-line-strong bg-canvas px-3.5 text-sm transition focus-within:border-accent-bright">
                       <span aria-hidden="true" className="text-ink-muted">
                         @
                       </span>
@@ -871,7 +868,7 @@ function ProfileSettingsModalContent({
                     <p
                       id="profile-username-hint"
                       role={isUsernameChanged ? 'status' : undefined}
-                      className={`text-xs leading-relaxed ${
+                      className={`text-sm leading-relaxed ${
                         isUsernameChanged ? 'text-gold' : 'text-ink-muted'
                       }`}
                     >
@@ -885,11 +882,11 @@ function ProfileSettingsModalContent({
                     <div className="flex items-center justify-between">
                       <label
                         htmlFor="profile-bio-textarea"
-                        className="text-xs font-semibold uppercase tracking-wider text-ink-secondary"
+                        className="text-xs font-semibold text-ink-secondary"
                       >
                         {t.profileModal.bio.label}
                       </label>
-                      <span className="font-mono text-xs tabular-nums text-ink-muted">
+                      <span className="text-xs tabular-nums text-ink-muted">
                         {bio.length} / 160
                       </span>
                     </div>
@@ -905,7 +902,7 @@ function ProfileSettingsModalContent({
                       placeholder={t.profileModal.bio.placeholder}
                       className="w-full resize-none rounded-xl border border-line-strong bg-canvas px-3.5 py-2.5 text-sm leading-relaxed text-ink placeholder:text-ink-muted transition focus:border-accent-bright focus:outline-none"
                     />
-                    <p className="text-xs leading-relaxed text-ink-muted">
+                    <p className="text-sm leading-relaxed text-ink-muted">
                       {t.profileModal.bio.hint}
                     </p>
                   </div>
@@ -917,7 +914,7 @@ function ProfileSettingsModalContent({
                       </span>
                       <span
                         id="profile-private-hint"
-                        className="block text-xs leading-relaxed text-ink-secondary"
+                        className="block text-sm leading-relaxed text-ink-secondary"
                       >
                         {isPrivate
                           ? t.profileModal.privacy.privateHint
@@ -942,9 +939,9 @@ function ProfileSettingsModalContent({
                     />
                   </label>
 
-                  <div className="break-words rounded-xl border border-line bg-elevated/45 px-3.5 py-2.5 text-xs leading-relaxed text-ink-secondary">
+                  <div className="break-words rounded-xl border border-line bg-elevated/45 px-3.5 py-2.5 text-sm leading-relaxed text-ink-secondary">
                     {t.profileModal.publicUrlNotePrefix}{' '}
-                    <span className="break-all font-mono font-semibold text-ink">
+                    <span className="break-all font-semibold text-ink">
                       /u/{user.username}
                     </span>
                     . {t.profileModal.publicUrlNoteSuffix}
@@ -965,14 +962,14 @@ function ProfileSettingsModalContent({
                     type="button"
                     disabled={isSavingProfile}
                     onClick={onClose}
-                    className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface px-4 text-xs font-semibold leading-none whitespace-nowrap text-ink transition hover:border-accent-bright/60 hover:bg-elevated disabled:opacity-50"
+                    className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface px-4 text-xs font-semibold leading-none whitespace-nowrap text-ink transition hover:border-accent-bright/60 hover:bg-elevated disabled:opacity-50"
                   >
                     {t.profileModal.cancel}
                   </button>
                   <button
                     type="submit"
                     disabled={isSavingProfile}
-                    className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-accent px-5 text-xs font-semibold leading-none whitespace-nowrap text-accent-ink shadow-xs transition hover:bg-accent-hover disabled:opacity-60"
+                    className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-accent px-5 text-xs font-semibold leading-none whitespace-nowrap text-accent-ink shadow-xs transition hover:bg-accent-hover disabled:opacity-60"
                   >
                     {isSavingProfile
                       ? t.profileModal.saving
@@ -999,7 +996,7 @@ function ProfileSettingsModalContent({
                       <h3 className="font-display text-sm font-bold text-ink">
                         {t.profileModal.security.changePasswordTitle}
                       </h3>
-                      <p className="text-xs leading-relaxed text-ink-secondary">
+                      <p className="text-sm leading-relaxed text-ink-secondary">
                         {t.profileModal.security.changePasswordSubtitle}
                       </p>
                     </div>
@@ -1007,7 +1004,7 @@ function ProfileSettingsModalContent({
                     <div className="space-y-1.5">
                       <label
                         htmlFor="security-current-password"
-                        className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary"
+                        className="block text-xs font-semibold text-ink-secondary"
                       >
                         {t.profileModal.security.currentPasswordLabel}
                       </label>
@@ -1031,7 +1028,7 @@ function ProfileSettingsModalContent({
                     <div className="space-y-1.5">
                       <label
                         htmlFor="security-new-password"
-                        className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary"
+                        className="block text-xs font-semibold text-ink-secondary"
                       >
                         {t.profileModal.security.newPasswordLabel}
                       </label>
@@ -1057,7 +1054,7 @@ function ProfileSettingsModalContent({
                     <div className="space-y-1.5">
                       <label
                         htmlFor="security-confirm-password"
-                        className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary"
+                        className="block text-xs font-semibold text-ink-secondary"
                       >
                         {t.profileModal.security.confirmPasswordLabel}
                       </label>
@@ -1101,7 +1098,7 @@ function ProfileSettingsModalContent({
                       <button
                         type="submit"
                         disabled={isUpdatingPassword}
-                        className="inline-flex h-10 w-full shrink-0 items-center justify-center rounded-xl bg-accent px-4 text-xs font-semibold leading-none whitespace-nowrap text-accent-ink transition hover:bg-accent-hover disabled:opacity-60 sm:w-auto"
+                        className="inline-flex h-11 w-full shrink-0 items-center justify-center rounded-xl bg-accent px-4 text-xs font-semibold leading-none whitespace-nowrap text-accent-ink transition hover:bg-accent-hover disabled:opacity-60 sm:w-auto"
                       >
                         {isUpdatingPassword
                           ? t.profileModal.security.updatingPassword
@@ -1137,10 +1134,10 @@ function ProfileSettingsModalContent({
                     </div>
                     <div className="min-w-0 space-y-1">
                       <h3 className="font-display text-sm font-bold text-ink">
-                        {t.profileModal.security.googleManagedTitle}
+                        {t.profileModal.security.externalLoginTitle}
                       </h3>
-                      <p className="text-xs leading-relaxed text-ink-secondary">
-                        {t.profileModal.security.googleManagedDescription}
+                      <p className="text-sm leading-relaxed text-ink-secondary">
+                        {t.profileModal.security.externalLoginDescription}
                       </p>
                     </div>
                   </div>
@@ -1154,7 +1151,7 @@ function ProfileSettingsModalContent({
                     <h3 className="font-display text-sm font-bold text-status-dropped">
                       {t.profileModal.security.dangerZoneTitle}
                     </h3>
-                    <p className="text-xs leading-relaxed text-ink-secondary">
+                    <p className="text-sm leading-relaxed text-ink-secondary">
                       {t.profileModal.security.dangerZoneDescription}
                     </p>
                   </div>
@@ -1163,7 +1160,7 @@ function ProfileSettingsModalContent({
                     <div className="space-y-1.5">
                       <label
                         htmlFor="security-delete-password"
-                        className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary"
+                        className="block text-xs font-semibold text-ink-secondary"
                       >
                         {t.profileModal.security.deletePasswordLabel}
                       </label>
@@ -1186,7 +1183,7 @@ function ProfileSettingsModalContent({
                     <div className="space-y-1.5">
                       <label
                         htmlFor="security-delete-username"
-                        className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary"
+                        className="block text-xs font-semibold text-ink-secondary"
                       >
                         {t.profileModal.security.deleteUsernameLabel}
                       </label>
@@ -1203,11 +1200,11 @@ function ProfileSettingsModalContent({
                         placeholder={
                           t.profileModal.security.deleteUsernamePlaceholder
                         }
-                        className="h-10 w-full rounded-xl border border-line-strong bg-canvas px-3.5 font-mono text-xs text-ink placeholder:text-ink-muted transition focus:border-status-dropped focus:outline-none disabled:opacity-60"
+                        className="h-10 w-full rounded-xl border border-line-strong bg-canvas px-3.5 text-xs text-ink placeholder:text-ink-muted transition focus:border-status-dropped focus:outline-none disabled:opacity-60"
                       />
-                      <p className="text-xs leading-relaxed text-ink-muted">
+                      <p className="text-sm leading-relaxed text-ink-muted">
                         {t.profileModal.security.deleteUsernameHintPrefix}{' '}
-                        <span className="font-mono font-semibold text-ink">
+                        <span className="font-semibold text-ink">
                           @{user.username}
                         </span>{' '}
                         {t.profileModal.security.deleteUsernameHintSuffix}
@@ -1228,7 +1225,7 @@ function ProfileSettingsModalContent({
                     <button
                       type="submit"
                       disabled={isDeletingAccount}
-                      className="inline-flex min-h-10 w-full items-center justify-center rounded-xl border border-status-dropped/45 bg-status-dropped px-4 py-2 text-center text-xs font-semibold leading-tight text-white transition hover:opacity-90 disabled:opacity-60 sm:w-auto sm:whitespace-nowrap"
+                      className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-status-dropped/45 bg-status-dropped px-4 py-2 text-center text-xs font-semibold leading-tight text-white transition hover:opacity-90 disabled:opacity-60 sm:w-auto sm:whitespace-nowrap"
                     >
                       {isDeletingAccount
                         ? t.profileModal.security.deletingAccount
@@ -1251,7 +1248,7 @@ function ProfileSettingsModalContent({
                   <h3 className="font-display text-sm font-bold text-ink">
                     {t.profileModal.dataTab.title}
                   </h3>
-                  <p className="text-xs leading-relaxed text-ink-secondary">
+                  <p className="text-sm leading-relaxed text-ink-secondary">
                     {t.profileModal.dataTab.description}
                   </p>
                 </div>
@@ -1259,13 +1256,13 @@ function ProfileSettingsModalContent({
                 <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-[repeat(2,minmax(0,1fr))]">
                   <div className="flex min-w-0 flex-col justify-between gap-4 rounded-2xl border border-line bg-elevated/45 p-4">
                     <div className="space-y-1.5">
-                      <span className="inline-flex h-5 items-center rounded-md border border-accent/35 bg-accent-soft px-2 font-mono text-xs font-semibold uppercase leading-none tracking-wider text-accent-bright">
+                      <span className="inline-flex h-5 items-center rounded-md border border-accent/35 bg-accent-soft px-2 text-xs font-semibold leading-none text-accent-bright">
                         JSON
                       </span>
                       <h4 className="font-display text-sm font-bold text-ink">
                         {t.profileModal.dataTab.jsonTitle}
                       </h4>
-                      <p className="text-xs leading-relaxed text-ink-secondary">
+                      <p className="text-sm leading-relaxed text-ink-secondary">
                         {t.profileModal.dataTab.jsonDescription}
                       </p>
                     </div>
@@ -1273,7 +1270,7 @@ function ProfileSettingsModalContent({
                       type="button"
                       disabled={downloadingFormat !== null}
                       onClick={() => void handleExport('json')}
-                      className="inline-flex h-10 w-full items-center justify-center rounded-xl bg-accent px-4 text-xs font-semibold leading-none whitespace-nowrap text-accent-ink transition hover:bg-accent-hover disabled:opacity-60"
+                      className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-accent px-4 text-xs font-semibold leading-none whitespace-nowrap text-accent-ink transition hover:bg-accent-hover disabled:opacity-60"
                     >
                       {downloadingFormat === 'json'
                         ? t.profileModal.dataTab.downloading
@@ -1283,13 +1280,13 @@ function ProfileSettingsModalContent({
 
                   <div className="flex min-w-0 flex-col justify-between gap-4 rounded-2xl border border-line bg-elevated/45 p-4">
                     <div className="space-y-1.5">
-                      <span className="inline-flex h-5 items-center rounded-md border border-status-completed/35 bg-status-completed-soft px-2 font-mono text-xs font-semibold uppercase leading-none tracking-wider text-status-completed">
+                      <span className="inline-flex h-5 items-center rounded-md border border-status-completed/35 bg-status-completed-soft px-2 text-xs font-semibold leading-none text-status-completed">
                         CSV · UTF-8
                       </span>
                       <h4 className="font-display text-sm font-bold text-ink">
                         {t.profileModal.dataTab.csvTitle}
                       </h4>
-                      <p className="text-xs leading-relaxed text-ink-secondary">
+                      <p className="text-sm leading-relaxed text-ink-secondary">
                         {t.profileModal.dataTab.csvDescription}
                       </p>
                     </div>
@@ -1297,7 +1294,7 @@ function ProfileSettingsModalContent({
                       type="button"
                       disabled={downloadingFormat !== null}
                       onClick={() => void handleExport('csv')}
-                      className="inline-flex h-10 w-full items-center justify-center rounded-xl border border-line-strong bg-surface px-4 text-xs font-semibold leading-none whitespace-nowrap text-ink transition hover:border-accent-bright/60 hover:text-accent-bright disabled:opacity-60"
+                      className="inline-flex h-11 w-full items-center justify-center rounded-xl border border-line-strong bg-surface px-4 text-xs font-semibold leading-none whitespace-nowrap text-ink transition hover:border-accent-bright/60 hover:text-accent-bright disabled:opacity-60"
                     >
                       {downloadingFormat === 'csv'
                         ? t.profileModal.dataTab.downloading
@@ -1324,7 +1321,7 @@ function ProfileSettingsModalContent({
                   </div>
                 ) : null}
 
-                <div className="rounded-xl border border-line bg-elevated/40 px-3.5 py-3 text-xs leading-relaxed text-ink-muted">
+                <div className="rounded-xl border border-line bg-elevated/40 px-3.5 py-3 text-sm leading-relaxed text-ink-muted">
                   <p>{t.profileModal.dataTab.privacyFootnote}</p>
                   <div className="mt-2 flex items-center gap-3 font-semibold text-ink-secondary">
                     <Link

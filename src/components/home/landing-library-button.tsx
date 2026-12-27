@@ -16,7 +16,7 @@ type LibraryState =
   | { status: 'ready'; entry: UserEntryDTO | null };
 
 const BASE_CLASSES =
-  'inline-flex min-h-9 items-center justify-center rounded-xl px-3.5 py-1.5 text-center text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright disabled:cursor-wait disabled:opacity-60';
+  'inline-flex min-h-10 items-center justify-center rounded-xl px-3.5 py-1.5 text-center text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright disabled:cursor-wait disabled:opacity-60';
 const PRIMARY_CLASSES = 'bg-accent text-accent-ink hover:bg-accent-hover';
 
 /** Removing an entry also deletes whatever the user wrote on it. */

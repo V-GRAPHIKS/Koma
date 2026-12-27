@@ -72,7 +72,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="min-w-0">
       <h3 className="mb-3 flex items-center gap-2 font-display text-sm font-bold text-ink sm:text-base">
-        <span aria-hidden="true" className="h-4 w-1 rounded-full bg-accent" />
         {title}
       </h3>
       {children}
@@ -332,7 +331,7 @@ export function LandingMediaDetails({
           type="button"
           onClick={onClose}
           aria-label={t.library.search.closeSearch}
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface text-lg text-ink transition hover:border-accent-bright/70 hover:bg-elevated"
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface text-lg text-ink transition hover:border-accent-bright/70 hover:bg-elevated"
         >
           <span aria-hidden="true">×</span>
         </button>
@@ -382,14 +381,14 @@ export function LandingMediaDetails({
                   {t.common.formats[item.type]}
                 </span>
                 {details?.score ? (
-                  <span className="inline-flex h-6 items-center rounded border border-gold/40 bg-gold-soft px-2 font-mono font-bold tabular-nums text-gold">
+                  <span className="inline-flex h-6 items-center rounded border border-gold/40 bg-gold-soft px-2 font-bold tabular-nums text-gold">
                     ★ {details.score.toFixed(1)}
                   </span>
                 ) : null}
                 {facts.map((fact) => (
                   <span
                     key={fact}
-                    className="inline-flex h-6 items-center rounded border border-line bg-elevated px-2 font-mono text-xs tabular-nums text-ink-secondary"
+                    className="inline-flex h-6 items-center rounded border border-line bg-elevated px-2 text-xs tabular-nums text-ink-secondary"
                   >
                     {fact}
                   </span>

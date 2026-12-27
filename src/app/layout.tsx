@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Bricolage_Grotesque, Geist, Geist_Mono } from 'next/font/google';
+import { Bricolage_Grotesque, Geist } from 'next/font/google';
 import { PreferencesProvider } from '@/components/providers/preferences-provider';
 import { MotionProvider } from '@/components/shared/motion-primitives';
 import { resolveSiteUrl } from '@/lib/site-url';
@@ -16,14 +16,9 @@ const geistSans = Geist({
   subsets: ['latin'],
 });
 
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
-  subsets: ['latin'],
-});
-
-const SITE_TITLE = 'Koma — Biblioteca Unificada de Filmes, Séries e Anime';
+const SITE_TITLE = 'Koma — Filmes, séries e anime num só sítio';
 const SITE_DESCRIPTION =
-  'Acompanha filmes, séries e anime numa única biblioteca rápida, minimalista e partilhável.';
+  'Guarda o que queres ver, acompanha cada episódio, dá a tua nota e partilha o teu perfil. Grátis.';
 
 export const metadata: Metadata = {
   metadataBase: resolveSiteUrl(),
@@ -50,7 +45,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
     <html
       lang="pt"
       suppressHydrationWarning
-      className={`${bricolageDisplay.variable} ${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}
+      className={`${bricolageDisplay.variable} ${geistSans.variable} dark h-full antialiased`}
     >
       <head>
         <script

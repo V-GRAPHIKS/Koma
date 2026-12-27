@@ -109,8 +109,16 @@ export type UserSearchResultDTO = Pick<
   'name' | 'username' | 'avatarUrl'
 >;
 
-/** `outgoing`: the viewer asked. `incoming`: the viewer was asked. */
-export type FriendshipStatus = 'none' | 'outgoing' | 'incoming' | 'friends';
+/**
+ * `outgoing`: the viewer asked. `incoming`: the viewer was asked.
+ * `blocked`: the viewer blocked the other person.
+ */
+export type FriendshipStatus =
+  | 'none'
+  | 'outgoing'
+  | 'incoming'
+  | 'friends'
+  | 'blocked';
 
 export type FriendListsDTO = Record<
   Exclude<FriendshipStatus, 'none'>,

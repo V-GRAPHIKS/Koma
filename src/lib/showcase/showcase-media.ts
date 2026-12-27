@@ -2,7 +2,7 @@ import { cacheLife } from 'next/cache';
 import { z } from 'zod';
 import { sanitizeDescription } from '@/lib/adapters/anilist.adapter';
 import {
-  fetchAnimePortugueseSynopsis,
+  fetchAnimeTmdbDetails,
   fetchPortugueseSynopsis,
 } from '@/lib/media/portuguese-synopsis';
 import {
@@ -64,6 +64,8 @@ export interface HeroShowcaseItem {
 interface HeroCandidate {
   item: HeroShowcaseItem;
   loadSynopsisPt: (signal: AbortSignal) => Promise<string | null>;
+  /** Sharper than AniList's banner; read after `loadSynopsisPt`. */
+  getBackdropUrl?: () => string | null;
 }
 
 const HERO_POOL_MAX_PER_SOURCE = 10;
@@ -615,10 +617,14 @@ async function localizeHeroItems(
 ): Promise<HeroShowcaseItem[]> {
   const signal = AbortSignal.timeout(HERO_TRANSLATION_TIMEOUT_MS);
   const items = await Promise.all(
-    candidates.map(async ({ item, loadSynopsisPt }) => ({
-      ...item,
-      synopsisPt: truncateSynopsis(await loadSynopsisPt(signal)) || null,
-    })),
+    candidates.map(async ({ item, loadSynopsisPt, getBackdropUrl }) => {
+      const synopsisPt = truncateSynopsis(await loadSynopsisPt(signal)) || null;
+      return {
+        ...item,
+        synopsisPt,
+        backdropUrl: getBackdropUrl?.() ?? item.backdropUrl,
+      };
+    }),
   );
   const translated = items.filter((item) => item.synopsisPt !== null);
 
@@ -876,6 +882,7 @@ async function fetchAniListTrendingAnime(): Promise<HeroShowcaseItem[]> {
         media.seasonYear ?? media.startDate?.year,
       );
       const releaseYear = year ? Number.parseInt(year, 10) : null;
+      let tmdbBackdropPath: string | null = null;
 
       items.push({
         item: {
@@ -894,8 +901,8 @@ async function fetchAniListTrendingAnime(): Promise<HeroShowcaseItem[]> {
           posterUrl,
           backdropUrl,
         },
-        loadSynopsisPt: (signal) =>
-          fetchAnimePortugueseSynopsis(
+        loadSynopsisPt: async (signal) => {
+          const details = await fetchAnimeTmdbDetails(
             {
               titles: [
                 media.title?.native,
@@ -906,7 +913,12 @@ async function fetchAniListTrendingAnime(): Promise<HeroShowcaseItem[]> {
               isMovie: media.format === 'MOVIE',
             },
             signal,
-          ),
+          );
+          tmdbBackdropPath = details?.backdropPath ?? null;
+          return details?.synopsisPt ?? null;
+        },
+        getBackdropUrl: () =>
+          buildTmdbImageUrl(TMDB_BACKDROP_BASE_URL, tmdbBackdropPath),
       });
     }
 

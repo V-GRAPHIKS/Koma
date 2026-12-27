@@ -14,7 +14,6 @@ interface KomaMarkProps {
 interface KomaLogoProps {
   variant?: KomaLogoVariant;
   size?: KomaLogoSize;
-  showTagline?: boolean;
   surface?: KomaLogoSurface;
   className?: string;
 }
@@ -26,7 +25,7 @@ const MARK_DIMENSIONS: Record<KomaLogoSize, { px: number; cls: string }> = {
 };
 
 const WORDMARK_CLASSES: Record<KomaLogoSize, { gap: string; text: string }> = {
-  sm: { gap: 'gap-2', text: 'text-[15px]' },
+  sm: { gap: 'gap-2', text: 'text-base' },
   md: { gap: 'gap-2.5', text: 'text-[18px]' },
   lg: { gap: 'gap-3', text: 'text-[22px]' },
 };
@@ -41,7 +40,7 @@ export function KomaMark({ size = 'md', className = '' }: KomaMarkProps) {
       height={dim.px}
       viewBox="0 0 40 40"
       fill="none"
-      className={`${dim.cls} shrink-0 transition duration-300 group-hover:drop-shadow-[0_0_10px_rgba(223,91,114,0.45)] ${className}`}
+      className={`${dim.cls} shrink-0 transition duration-300 group-hover:drop- ${className}`}
     >
       {KOMA_MARK_PATHS.map((path) => (
         <path key={path.d} {...path} />
@@ -53,7 +52,6 @@ export function KomaMark({ size = 'md', className = '' }: KomaMarkProps) {
 export function KomaLogo({
   variant = 'full',
   size = 'md',
-  showTagline = false,
   surface = 'auto',
   className = '',
 }: KomaLogoProps) {
@@ -72,8 +70,6 @@ export function KomaLogo({
   const primaryTone = surface === 'dark' ? 'text-[#FFFFFA]' : 'text-ink';
   const accentTone =
     surface === 'dark' ? 'text-[#DF5B72]' : 'text-accent-bright';
-  const taglineTone =
-    surface === 'dark' ? 'text-[#B4B6C2]/75' : 'text-ink-muted';
 
   return (
     <span
@@ -89,13 +85,6 @@ export function KomaLogo({
           <span className={accentTone}>MA</span>
         </span>
 
-        {showTagline ? (
-          <span
-            className={`mt-1 font-mono text-[8px] font-semibold uppercase tracking-[0.26em] leading-none ${taglineTone}`}
-          >
-            FILMES · SERIES · ANIME
-          </span>
-        ) : null}
       </span>
     </span>
   );

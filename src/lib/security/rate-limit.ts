@@ -36,6 +36,16 @@ export const RATE_LIMIT_PRESETS = {
     limit: 40,
     windowMs: 60 * 1000,
   },
+  /** Per recipient. */
+  emails: {
+    limit: 5,
+    windowMs: 60 * 60 * 1000,
+  },
+  /** Reports and support messages. */
+  support: {
+    limit: 5,
+    windowMs: 60 * 60 * 1000,
+  },
   uploads: {
     limit: 20,
     windowMs: 10 * 60 * 1000,

@@ -1,6 +1,11 @@
 import { and, asc, eq, isNull, or, sql } from 'drizzle-orm';
 import { db } from '@/db';
-import { friendships, users } from '@/db/schema';
+import { blocks, friendships, users } from '@/db/schema';
+import {
+  deleteBlock,
+  hasBlocked,
+  insertBlock,
+} from '@/lib/users/blocks.service';
 import {
   findPublicUserByUsername,
   UserNotFoundError,
@@ -9,7 +14,7 @@ import type { FriendListsDTO, FriendshipStatus } from '@/types/media';
 
 export class SelfFriendshipError extends Error {
   constructor() {
-    super('Não podes adicionar-te a ti próprio.');
+    super('Não podes fazer isto com a tua própria conta.');
     this.name = 'SelfFriendshipError';
   }
 }
@@ -30,14 +35,14 @@ function betweenUsers(userId: string, otherId: string) {
 function toStatus(
   row: { requesterId: string; acceptedAt: Date | null },
   viewerId: string,
-): Exclude<FriendshipStatus, 'none'> {
+): Exclude<FriendshipStatus, 'none' | 'blocked'> {
   if (row.acceptedAt) {
     return 'friends';
   }
   return row.requesterId === viewerId ? 'outgoing' : 'incoming';
 }
 
-async function resolveOtherUserId(
+export async function resolveOtherUserId(
   viewerId: string,
   username: string,
 ): Promise<string> {
@@ -64,12 +69,15 @@ export async function getFriendshipStatus(
     .where(betweenUsers(viewerId, otherId))
     .limit(1);
 
-  return row ? toStatus(row, viewerId) : 'none';
+  if (row) {
+    return toStatus(row, viewerId);
+  }
+  return (await hasBlocked(viewerId, otherId)) ? 'blocked' : 'none';
 }
 
-/** Friends and pending requests of `viewerId`, in both directions, by name. */
+/** Friends, pending requests in both directions and blocked people, by name. */
 export async function listFriends(viewerId: string): Promise<FriendListsDTO> {
-  const rows = await db
+  const friendRows = db
     .select({
       requesterId: friendships.requesterId,
       acceptedAt: friendships.acceptedAt,
@@ -90,7 +98,24 @@ export async function listFriends(viewerId: string): Promise<FriendListsDTO> {
     )
     .orderBy(asc(sql`lower(${users.name})`), asc(users.username));
 
-  const lists: FriendListsDTO = { friends: [], incoming: [], outgoing: [] };
+  const blockedRows = db
+    .select({
+      name: users.name,
+      username: users.username,
+      avatarUrl: users.avatarUrl,
+    })
+    .from(blocks)
+    .innerJoin(users, eq(users.id, blocks.blockedId))
+    .where(eq(blocks.blockerId, viewerId))
+    .orderBy(asc(sql`lower(${users.name})`), asc(users.username));
+
+  const [rows, blocked] = await Promise.all([friendRows, blockedRows]);
+  const lists: FriendListsDTO = {
+    friends: [],
+    incoming: [],
+    outgoing: [],
+    blocked,
+  };
   for (const row of rows) {
     lists[toStatus(row, viewerId)].push({
       name: row.name,
@@ -123,6 +148,14 @@ export async function addFriend(
     return 'friends';
   }
 
+  // Looks like a missing profile, so nobody learns that they were blocked.
+  if (await hasBlocked(otherId, viewerId)) {
+    throw new UserNotFoundError();
+  }
+  if (await hasBlocked(viewerId, otherId)) {
+    return 'blocked';
+  }
+
   // The unique pair index keeps repeated or simultaneous requests to one row.
   await db
     .insert(friendships)
@@ -139,5 +172,21 @@ export async function removeFriend(
 ): Promise<FriendshipStatus> {
   const otherId = await resolveOtherUserId(viewerId, username);
   await db.delete(friendships).where(betweenUsers(viewerId, otherId));
+  return 'none';
+}
+
+export async function blockUser(
+  viewerId: string,
+  username: string,
+): Promise<FriendshipStatus> {
+  await insertBlock(viewerId, await resolveOtherUserId(viewerId, username));
+  return 'blocked';
+}
+
+export async function unblockUser(
+  viewerId: string,
+  username: string,
+): Promise<FriendshipStatus> {
+  await deleteBlock(viewerId, await resolveOtherUserId(viewerId, username));
   return 'none';
 }

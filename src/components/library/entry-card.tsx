@@ -68,6 +68,12 @@ export function EntryCard({
   const canIncrement = maxEpisodes === null || entry.progress < maxEpisodes;
   const hasReview = Boolean(entry.review && entry.review.trim().length > 0);
   const isCompleted = entry.status === 'completed';
+  // A film is either seen or not: no episode count to show.
+  const isMovie = media.type === 'movie';
+  const incrementLabel = isMovie ? t.library.card.markWatched : '+1';
+  const incrementAriaPrefix = isMovie
+    ? t.library.card.markWatchedAriaPrefix
+    : t.library.card.incrementAriaPrefix;
 
   const [justCompleted, setJustCompleted] = useState(false);
   const completionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -154,7 +160,7 @@ export function EntryCard({
         <div
           className={`relative aspect-[2/3] w-full overflow-hidden rounded-2xl border bg-surface transition-all duration-300 group-hover:-translate-y-1 ${
             justCompleted
-              ? 'border-[#EAB34B] ring-2 ring-[#EAB34B]/70 shadow-[0_0_28px_-4px_rgba(234,179,75,0.55)]'
+              ? 'border-[#EAB34B] ring-2 ring-[#EAB34B]/70'
               : 'border-line shadow-sm group-hover:border-accent-bright/55 group-hover:shadow-xl dark:border-line/80 dark:shadow-xs dark:group-hover:shadow-[0_18px_36px_-18px_rgba(0,0,0,0.65)]'
           }`}
         >
@@ -191,13 +197,13 @@ export function EntryCard({
                 src={media.posterUrl}
                 alt={media.title}
                 fill
-                sizes="(min-width: 1680px) 16vw, (min-width: 1360px) 19vw, (min-width: 1040px) 23vw, (min-width: 740px) 31vw, 48vw"
+                sizes="(min-width: 1560px) 14vw, (min-width: 1024px) 17vw, (min-width: 760px) 24vw, (min-width: 540px) 32vw, 48vw"
                 className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
               />
             ) : (
               <div className="bg-koma-grid flex h-full w-full flex-col items-center justify-center gap-2 bg-elevated px-3 text-center">
                 <KomaLogo variant="mark" size="sm" className="opacity-55" />
-                <span className="text-xs font-semibold uppercase tracking-widest text-ink-muted">
+                <span className="text-xs font-semibold text-ink-muted">
                   {t.library.card.noPoster}
                 </span>
               </div>
@@ -223,7 +229,7 @@ export function EntryCard({
           {/* Top-right: Champagne Gold score seal + subtle review micro-icon */}
           <div className="pointer-events-none absolute right-2 top-2 z-10 flex items-center gap-1">
             {entry.score !== null ? (
-              <span className="velvet-glass-dark inline-flex h-6 shrink-0 items-center gap-0.5 rounded-full border-[#EAB34B]/40 px-2 font-mono text-xs font-bold leading-none tabular-nums text-[#EAB34B]">
+              <span className="velvet-glass-dark inline-flex h-6 shrink-0 items-center gap-0.5 rounded-full border-[#EAB34B]/40 px-2 text-xs font-bold leading-none tabular-nums text-[#EAB34B]">
                 ★ {entry.score}
               </span>
             ) : null}
@@ -280,37 +286,47 @@ export function EntryCard({
             <>
               {/* Desktop: slides up smoothly on hover / focus-within */}
               <div className="pointer-events-none absolute inset-x-2 bottom-2.5 z-20 hidden translate-y-2 opacity-0 transition-all duration-200 ease-out group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100 md:block">
-                <div className="velvet-glass-dark pointer-events-auto flex h-9 items-center justify-between gap-1 rounded-xl border-white/25 px-1.5">
-                  <button
-                    type="button"
-                    disabled={!canDecrement}
-                    onClick={handleDecrement}
-                    aria-label={`${t.library.card.decrementAriaPrefix} ${media.title}`}
-                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-white/20 bg-white/15 text-xs font-bold text-[#FFFFFA] transition hover:border-white/35 hover:bg-white/25 disabled:cursor-not-allowed disabled:opacity-35"
-                  >
-                    −
-                  </button>
+                <div
+                  className={`velvet-glass-dark pointer-events-auto flex h-11 items-center gap-1 rounded-xl border-white/25 px-1.5 ${
+                    isMovie ? 'justify-center' : 'justify-between'
+                  }`}
+                >
+                  {isMovie ? null : (
+                    <>
+                      <button
+                        type="button"
+                        disabled={!canDecrement}
+                        onClick={handleDecrement}
+                        aria-label={`${t.library.card.decrementAriaPrefix} ${media.title}`}
+                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/20 bg-white/15 text-xs font-bold text-[#FFFFFA] transition hover:border-white/35 hover:bg-white/25 disabled:cursor-not-allowed disabled:opacity-35"
+                      >
+                        −
+                      </button>
 
-                  <motion.span
-                    key={entry.progress}
-                    initial={{ y: -3, opacity: 0.65 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    transition={SPRING_SNAPPY}
-                    className="min-w-0 truncate px-1 font-mono text-xs font-semibold tabular-nums text-[#FFFFFA]"
-                  >
-                    {progressText}
-                  </motion.span>
+                      <motion.span
+                        key={entry.progress}
+                        initial={{ y: -3, opacity: 0.65 }}
+                        animate={{ y: 0, opacity: 1 }}
+                        transition={SPRING_SNAPPY}
+                        className="min-w-0 truncate px-1 text-xs font-semibold tabular-nums text-[#FFFFFA]"
+                      >
+                        {progressText}
+                      </motion.span>
+                    </>
+                  )}
 
                   <div className="flex shrink-0 items-center gap-1">
-                    <button
-                      type="button"
-                      disabled={!canIncrement}
-                      onClick={handleIncrement}
-                      aria-label={`${t.library.card.incrementAriaPrefix} ${media.title}`}
-                      className="inline-flex h-6 shrink-0 items-center justify-center rounded-lg border border-[#DF5B72]/50 bg-[#912F40] px-2 font-mono text-xs font-bold leading-none text-[#FFFFFA] shadow-xs transition hover:bg-[#A9394C] active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
-                    >
-                      +1
-                    </button>
+                    {isMovie && !canIncrement ? null : (
+                      <button
+                        type="button"
+                        disabled={!canIncrement}
+                        onClick={handleIncrement}
+                        aria-label={`${incrementAriaPrefix} ${media.title}`}
+                        className="inline-flex h-8 shrink-0 items-center justify-center rounded-lg border border-[#DF5B72]/50 bg-[#912F40] px-2 text-xs font-bold leading-none text-[#FFFFFA] shadow-xs transition hover:bg-[#A9394C] active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
+                      >
+                        {incrementLabel}
+                      </button>
+                    )}
 
                     {onOpenDetail ? (
                       <button
@@ -318,7 +334,7 @@ export function EntryCard({
                         onClick={() => onOpenDetail(entry)}
                         aria-label={`${t.library.card.openDetailsAriaPrefix} ${media.title}`}
                         title={t.library.card.detailsTooltip}
-                        className="inline-flex h-6 shrink-0 items-center justify-center gap-1 rounded-lg border border-white/20 bg-white/15 px-1.5 text-xs font-semibold leading-none text-[#FFFFFA] transition hover:border-white/35 hover:bg-white/25"
+                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/20 bg-white/15 text-xs font-semibold leading-none text-[#FFFFFA] transition hover:border-white/35 hover:bg-white/25"
                       >
                         <svg
                           aria-hidden="true"
@@ -334,9 +350,6 @@ export function EntryCard({
                             strokeLinejoin="round"
                           />
                         </svg>
-                        <span className="hidden xl:inline">
-                          {t.library.card.edit}
-                        </span>
                       </button>
                     ) : null}
                   </div>
@@ -349,13 +362,13 @@ export function EntryCard({
                   <button
                     type="button"
                     onClick={handleIncrement}
-                    aria-label={`${t.library.card.incrementAriaPrefix} ${media.title}`}
-                    className="inline-flex h-10 min-w-10 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-[#912F40]/95 px-2.5 font-mono text-xs font-bold leading-none text-[#FFFFFA] shadow-md backdrop-blur-md active:scale-95"
+                    aria-label={`${incrementAriaPrefix} ${media.title}`}
+                    className="inline-flex h-10 min-w-10 shrink-0 items-center justify-center rounded-xl border border-white/25 bg-[#912F40]/95 px-2.5 text-xs font-bold leading-none text-[#FFFFFA] shadow-md backdrop-blur-md active:scale-95"
                   >
-                    +1
+                    {incrementLabel}
                   </button>
-                ) : (
-                  <span className="velvet-glass-dark pointer-events-none inline-flex h-10 items-center rounded-xl border-white/25 px-2 font-mono text-xs font-semibold tabular-nums text-[#FFFFFA]">
+                ) : isMovie ? null : (
+                  <span className="velvet-glass-dark pointer-events-none inline-flex h-10 items-center rounded-xl border-white/25 px-2 text-xs font-semibold tabular-nums text-[#FFFFFA]">
                     {progressText}
                   </span>
                 )}
@@ -428,7 +441,7 @@ export function EntryCard({
             <span className="min-w-0 truncate">
               {statusLabels[entry.status]}
               {media.releaseYear ? ` · ${media.releaseYear}` : ''}
-              {maxEpisodes !== null || entry.progress > 0
+              {!isMovie && (maxEpisodes !== null || entry.progress > 0)
                 ? ` · ${progressText}`
                 : ''}
             </span>
@@ -509,12 +522,12 @@ export function EntryCard({
           </span>
           <span className="truncate">{statusLabels[entry.status]}</span>
           {media.releaseYear ? (
-            <span className="shrink-0 font-mono tabular-nums">
+            <span className="shrink-0 tabular-nums">
               · {media.releaseYear}
             </span>
           ) : null}
           {entry.score !== null ? (
-            <span className="inline-flex shrink-0 items-center rounded border border-gold/30 bg-gold-soft px-1.5 py-0.5 font-mono text-xs font-bold leading-none tabular-nums text-gold sm:hidden">
+            <span className="inline-flex shrink-0 items-center rounded border border-gold/30 bg-gold-soft px-1.5 py-0.5 text-xs font-bold leading-none tabular-nums text-gold sm:hidden">
               ★ {entry.score}
             </span>
           ) : null}
@@ -528,63 +541,69 @@ export function EntryCard({
           ) : null}
         </div>
 
-        <div className="flex min-w-0 items-center gap-2">
-          <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-subtle">
-            <div
-              className={`h-full rounded-full transition-all duration-500 ease-out ${
-                isCompleted
-                  ? 'bg-gradient-to-r from-[#912F40] via-[#DF5B72] to-[#EAB34B]'
-                  : 'bg-gradient-to-r from-[#912F40] to-[#DF5B72]'
-              }`}
-              style={{ width: `${progressBarWidth}%` }}
-            />
+        {isMovie ? null : (
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-subtle">
+              <div
+                className={`h-full rounded-full transition-all duration-500 ease-out ${
+                  isCompleted
+                    ? 'bg-gradient-to-r from-[#912F40] via-[#DF5B72] to-[#EAB34B]'
+                    : 'bg-gradient-to-r from-[#912F40] to-[#DF5B72]'
+                }`}
+                style={{ width: `${progressBarWidth}%` }}
+              />
+            </div>
+            <motion.span
+              key={entry.progress}
+              initial={{ opacity: 0.6 }}
+              animate={{ opacity: 1 }}
+              className="shrink-0 text-xs font-semibold tabular-nums text-ink-secondary"
+            >
+              {progressText}
+            </motion.span>
           </div>
-          <motion.span
-            key={entry.progress}
-            initial={{ opacity: 0.6 }}
-            animate={{ opacity: 1 }}
-            className="shrink-0 font-mono text-xs font-semibold tabular-nums text-ink-secondary"
-          >
-            {progressText}
-          </motion.span>
-        </div>
+        )}
       </div>
 
       {/* Right actions block (well-aligned, never cramped at 360px) */}
       <div className="flex shrink-0 items-center gap-1.5">
         {entry.score !== null ? (
-          <span className="hidden h-8 shrink-0 items-center rounded-xl border border-gold/30 bg-gold-soft px-2.5 font-mono text-xs font-bold leading-none tabular-nums text-gold sm:inline-flex">
+          <span className="hidden h-8 shrink-0 items-center rounded-xl border border-gold/30 bg-gold-soft px-2.5 text-xs font-bold leading-none tabular-nums text-gold sm:inline-flex">
             ★ {entry.score}
           </span>
         ) : null}
 
         {!readOnly ? (
           <>
-            <button
-              type="button"
-              disabled={!canDecrement}
-              onClick={handleDecrement}
-              aria-label={`${t.library.card.decrementAriaPrefix} ${media.title}`}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-elevated font-mono text-xs font-bold leading-none text-ink transition hover:border-accent-bright/60 hover:bg-surface disabled:cursor-not-allowed disabled:opacity-35"
-            >
-              −
-            </button>
-            <button
-              type="button"
-              disabled={!canIncrement}
-              onClick={handleIncrement}
-              aria-label={`${t.library.card.incrementAriaPrefix} ${media.title}`}
-              className="inline-flex h-8 shrink-0 items-center justify-center rounded-xl bg-accent px-2.5 font-mono text-xs font-bold leading-none text-accent-ink shadow-xs transition hover:bg-accent-hover active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
-            >
-              +1
-            </button>
+            {isMovie ? null : (
+              <button
+                type="button"
+                disabled={!canDecrement}
+                onClick={handleDecrement}
+                aria-label={`${t.library.card.decrementAriaPrefix} ${media.title}`}
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-elevated text-xs font-bold leading-none text-ink transition hover:border-accent-bright/60 hover:bg-surface disabled:cursor-not-allowed disabled:opacity-35"
+              >
+                −
+              </button>
+            )}
+            {isMovie && !canIncrement ? null : (
+              <button
+                type="button"
+                disabled={!canIncrement}
+                onClick={handleIncrement}
+                aria-label={`${incrementAriaPrefix} ${media.title}`}
+                className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl bg-accent px-2.5 text-xs font-bold leading-none text-accent-ink shadow-xs transition hover:bg-accent-hover active:scale-95 disabled:cursor-not-allowed disabled:opacity-35"
+              >
+                {incrementLabel}
+              </button>
+            )}
             {onOpenDetail ? (
               <button
                 type="button"
                 onClick={() => onOpenDetail(entry)}
                 aria-label={`${t.library.card.openDetailsAriaPrefix} ${media.title}`}
                 title={t.library.card.detailsTooltip}
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-elevated text-xs font-semibold text-ink transition hover:border-accent-bright/60 hover:bg-surface sm:w-auto sm:px-2.5"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-elevated text-xs font-semibold text-ink transition hover:border-accent-bright/60 hover:bg-surface sm:w-auto sm:px-2.5"
               >
                 <svg
                   aria-hidden="true"
@@ -609,7 +628,7 @@ export function EntryCard({
             type="button"
             onClick={() => onOpenDetail(entry)}
             aria-label={`${t.library.card.readNoteAriaPrefix} ${media.title}`}
-            className="inline-flex h-8 shrink-0 items-center justify-center rounded-xl border border-accent-bright/55 bg-accent-soft px-2.5 text-xs font-semibold leading-none whitespace-nowrap text-accent-bright transition hover:border-accent-bright hover:bg-accent hover:text-accent-ink"
+            className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl border border-accent-bright/55 bg-accent-soft px-2.5 text-xs font-semibold leading-none whitespace-nowrap text-accent-bright transition hover:border-accent-bright hover:bg-accent hover:text-accent-ink"
           >
             {t.library.card.readReview}
           </button>

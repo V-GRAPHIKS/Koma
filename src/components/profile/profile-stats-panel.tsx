@@ -94,7 +94,7 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
       {/* Top Strip: 4 Editorial Key Metrics (2x2 mobile, 4 cols desktop) */}
       <div className="grid min-w-0 grid-cols-[repeat(2,minmax(0,1fr))] border-b border-line lg:grid-cols-[repeat(4,minmax(0,1fr))]">
         <div className="min-w-0 border-b border-r border-line p-4 sm:p-6 lg:border-b-0">
-          <p className="truncate text-xs font-semibold uppercase tracking-widest text-ink-muted">
+          <p className="truncate text-xs font-semibold text-ink-muted">
             {t.publicProfile.stats.totalTitles}
           </p>
           <p className="mt-2 truncate font-display text-3xl font-extrabold tracking-tight tabular-nums text-ink sm:text-4xl">
@@ -106,7 +106,7 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
         </div>
 
         <div className="min-w-0 border-b border-line p-4 sm:p-6 lg:border-b-0 lg:border-r">
-          <p className="truncate text-xs font-semibold uppercase tracking-widest text-ink-muted">
+          <p className="truncate text-xs font-semibold text-ink-muted">
             {t.publicProfile.stats.completed}
           </p>
           <p className="mt-2 truncate font-display text-3xl font-extrabold tracking-tight tabular-nums text-status-completed sm:text-4xl">
@@ -119,7 +119,7 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
         </div>
 
         <div className="min-w-0 border-r border-line p-4 sm:p-6">
-          <p className="truncate text-xs font-semibold uppercase tracking-widest text-ink-muted">
+          <p className="truncate text-xs font-semibold text-ink-muted">
             {t.publicProfile.stats.episodesWatched}
           </p>
           <p className="mt-2 truncate font-display text-3xl font-extrabold tracking-tight tabular-nums text-ink sm:text-4xl">
@@ -131,7 +131,7 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
         </div>
 
         <div className="min-w-0 bg-gold-soft/45 p-4 sm:p-6">
-          <p className="truncate text-xs font-semibold uppercase tracking-widest text-gold">
+          <p className="truncate text-xs font-semibold text-gold">
             {t.publicProfile.stats.averageScore}
           </p>
           <div className="mt-2 flex flex-wrap items-baseline gap-x-1.5">
@@ -141,7 +141,7 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
                 : '—'}
             </p>
             {stats.averageScore !== null ? (
-              <span className="font-mono text-xs font-semibold text-ink-secondary">
+              <span className="text-xs font-semibold text-ink-secondary">
                 / 10
               </span>
             ) : null}
@@ -185,8 +185,7 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
                         key={segment.key}
                         title={`${segment.label}: ${count} (${computePercentage(count, stats.totalEntries)}%)`}
                         initial={{ scaleX: 0 }}
-                        whileInView={{ scaleX: 1 }}
-                        viewport={{ once: true, amount: 0.3 }}
+                        animate={{ scaleX: 1 }}
                         transition={{
                           duration: 0.65,
                           delay: index * 0.08,
@@ -212,7 +211,7 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
                     <span className="font-medium text-ink">
                       {segment.label}
                     </span>
-                    <span className="font-mono tabular-nums text-ink-secondary">
+                    <span className="tabular-nums text-ink-secondary">
                       {count} ({pct}%)
                     </span>
                   </div>
@@ -243,15 +242,14 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
                         />
                         <span className="truncate">{segment.label}</span>
                       </span>
-                      <span className="shrink-0 font-mono font-bold tabular-nums text-ink">
+                      <span className="shrink-0 font-bold tabular-nums text-ink">
                         {count}
                       </span>
                     </div>
                     <div className="h-1.5 w-full overflow-hidden rounded-full bg-subtle">
                       <motion.div
                         initial={{ scaleX: 0 }}
-                        whileInView={{ scaleX: 1 }}
-                        viewport={{ once: true, amount: 0.3 }}
+                        animate={{ scaleX: 1 }}
                         transition={{
                           duration: 0.6,
                           delay: index * 0.06,
@@ -302,7 +300,7 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
                 bucket.count <= 0
                   ? 'bg-subtle dark:bg-subtle/80'
                   : isPeak
-                    ? 'bg-gradient-to-t from-[#912F40] via-[#DF5B72] to-[#EAB34B] shadow-[0_0_16px_-2px_rgba(234,179,75,0.55)]'
+                    ? 'bg-gradient-to-t from-[#912F40] via-[#DF5B72] to-[#EAB34B]'
                     : bucket.score >= 8
                       ? 'bg-gradient-to-t from-[#912F40] to-[#DF5B72]'
                       : bucket.score >= 5
@@ -320,7 +318,7 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
                   className="group flex h-full min-w-0 flex-col items-center justify-end gap-1.5"
                 >
                   <span
-                    className={`font-mono text-xs font-semibold tabular-nums transition ${
+                    className={`text-xs font-semibold tabular-nums transition ${
                       isPeak
                         ? 'font-bold text-gold'
                         : bucket.count > 0
@@ -334,8 +332,7 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
                   <div className="flex h-28 w-full items-end justify-center">
                     <motion.div
                       initial={{ scaleY: 0 }}
-                      whileInView={{ scaleY: 1 }}
-                      viewport={{ once: true, amount: 0.25 }}
+                      animate={{ scaleY: 1 }}
                       transition={{
                         duration: 0.65,
                         delay: index * 0.035,
@@ -347,7 +344,7 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
                   </div>
 
                   <span
-                    className={`font-mono text-xs tabular-nums ${
+                    className={`text-xs tabular-nums ${
                       isPeak
                         ? 'font-extrabold text-gold'
                         : 'font-semibold text-ink-secondary'

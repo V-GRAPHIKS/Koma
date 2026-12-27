@@ -118,10 +118,10 @@ describe('unifiedSearch', () => {
       sources: { tmdb: 'ok', anilist: 'ok' },
     });
 
-    // Ranking: exact match ("Frieren") > prefix ("Frieren: Beyond...") > substring ("The Frieren Chronicles")
+    // A famous near match goes before an obscure exact one ("Frieren").
     expect(response.items.map((item) => `${item.source}:${item.externalId}`)).toEqual([
-      'tmdb:500',
       'anilist:154587',
+      'tmdb:500',
       'tmdb:501',
     ]);
 
@@ -130,6 +130,28 @@ describe('unifiedSearch', () => {
       expect('isJapaneseAnimation' in item).toBe(false);
       expect('popularity' in item).toBe(false);
     }
+  });
+
+  it('ignores accents when matching titles', async () => {
+    const tmdb = createMockAdapter('tmdb', async () => [
+      makeCandidate(
+        { externalId: '1', source: 'tmdb', type: 'tv', title: 'Shōgun' },
+        { popularity: 900 },
+      ),
+    ]);
+    const anilist = createMockAdapter('anilist', async () => [
+      makeCandidate(
+        { externalId: '2', source: 'anilist', type: 'anime', title: 'Dai-Shogun' },
+        { popularity: 2500 },
+      ),
+    ]);
+
+    const response = await unifiedSearch(
+      { q: 'shogun', type: 'all', limit: 20 },
+      { adapters: { tmdb, anilist } },
+    );
+
+    expect(response.items[0].title).toBe('Shōgun');
   });
 
   it('keeps TMDB Japanese animation items as fallback when AniList fails', async () => {

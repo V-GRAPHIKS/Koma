@@ -40,26 +40,9 @@ function finalizeBase(cleaned: string): string {
   return USERNAME_REGEX.test(base) ? base : DEFAULT_USERNAME_BASE;
 }
 
-export function buildUsernameBase(params: {
-  email?: string | null;
-  name?: string | null;
-}): string {
-  const emailValue = params.email?.trim() ?? '';
-  const atIndex = emailValue.indexOf('@');
-  const emailPrefix =
-    atIndex > 0 ? emailValue.slice(0, atIndex).trim() : emailValue;
-
-  const cleanedEmail = sanitizeRawCandidate(emailPrefix);
-  if (cleanedEmail.length > 0) {
-    return finalizeBase(cleanedEmail);
-  }
-
-  const cleanedName = sanitizeRawCandidate(params.name?.trim() ?? '');
-  if (cleanedName.length > 0) {
-    return finalizeBase(cleanedName);
-  }
-
-  return DEFAULT_USERNAME_BASE;
+/** Only from the name: usernames are public and must not give the email away. */
+export function buildUsernameBase(name: string): string {
+  return finalizeBase(sanitizeRawCandidate(name.trim()));
 }
 
 function buildSuffixedCandidate(base: string, suffix: string): string {
@@ -78,7 +61,7 @@ export async function resolveAvailableUsername(
 ): Promise<string> {
   const primary = USERNAME_REGEX.test(base)
     ? base
-    : buildUsernameBase({ name: base });
+    : buildUsernameBase(base);
 
   if (!(await isTaken(primary))) {
     return primary;

@@ -1,6 +1,7 @@
 import { and, count, desc, eq, isNull, lt, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { friendships, messages, users } from '@/db/schema';
+import { noBlockBetween } from '@/lib/users/blocks.service';
 import { getFriendshipStatus } from '@/lib/users/friends.service';
 import {
   findPublicUserByUsername,
@@ -51,7 +52,10 @@ function toMessageDTO(
   };
 }
 
-/** Every friend plus anyone with older messages, most recent first. */
+/**
+ * Every friend plus anyone with older messages, most recent first. A block
+ * hides the conversation from both people until it is undone.
+ */
 export async function listConversations(
   viewerId: string,
 ): Promise<ConversationDTO[]> {
@@ -91,6 +95,7 @@ export async function listConversations(
       order by m.id desc
       limit 1
     ) last on true
+    where ${noBlockBetween(sql`u.id`, sql`${viewerId}::uuid`)}
     order by last.id desc nulls last, lower(u.name), u.username
   `);
 
@@ -204,6 +209,12 @@ export async function countUnreadMessages(viewerId: string): Promise<number> {
   const [row] = await db
     .select({ total: count() })
     .from(messages)
-    .where(and(eq(messages.recipientId, viewerId), isNull(messages.readAt)));
+    .where(
+      and(
+        eq(messages.recipientId, viewerId),
+        isNull(messages.readAt),
+        noBlockBetween(messages.senderId, messages.recipientId),
+      ),
+    );
   return row?.total ?? 0;
 }

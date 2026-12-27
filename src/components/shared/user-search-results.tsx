@@ -93,7 +93,6 @@ export function UserSearchResults({
   return (
     <section className="mb-5 min-w-0">
       <h3 className="mb-3 flex items-center gap-2 font-display text-sm font-bold text-ink">
-        <span aria-hidden="true" className="h-4 w-1 rounded-full bg-accent" />
         {t.library.search.peopleTitle}
       </h3>
       <ul className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2.5 sm:grid-cols-[repeat(2,minmax(0,1fr))]">
@@ -114,7 +113,7 @@ export function UserSearchResults({
                 <span className="block truncate text-sm font-semibold text-ink">
                   {user.name}
                 </span>
-                <span className="block truncate font-mono text-xs text-ink-muted">
+                <span className="block truncate text-xs text-ink-muted">
                   @{user.username}
                 </span>
               </span>

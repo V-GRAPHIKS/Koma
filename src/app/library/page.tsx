@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { LibraryWorkspace } from '@/components/library/library-workspace';
@@ -9,6 +10,11 @@ import {
   getUserProfileStats,
 } from '@/lib/users/profile.service';
 import type { EntryStatus, MediaType } from '@/types/media';
+
+export const metadata: Metadata = {
+  title: 'A minha biblioteca — Koma',
+  description: 'Os teus filmes, séries e anime no Koma.',
+};
 
 function LibraryLoadingFallback() {
   return (

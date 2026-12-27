@@ -82,9 +82,6 @@ export default function GlobalRouteError({
           <div className="mx-auto flex flex-col items-center">
             <EmptyStateArt variant="error" className="h-24 w-24" />
 
-            <span className="mt-5 inline-flex h-7 items-center rounded-full border border-status-dropped/35 bg-status-dropped-soft px-3.5 font-mono text-xs font-semibold leading-none text-status-dropped">
-              {t.systemPages.error.badge}
-            </span>
 
             <h1 className="mt-4 font-display text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
               {t.systemPages.error.title}
@@ -95,7 +92,7 @@ export default function GlobalRouteError({
             </p>
 
             {error.digest ? (
-              <p className="mt-3 rounded-lg border border-line bg-elevated/70 px-2.5 py-1 font-mono text-xs text-ink-muted">
+              <p className="mt-3 rounded-lg border border-line bg-elevated/70 px-2.5 py-1 text-xs text-ink-muted">
                 Ref: {error.digest}
               </p>
             ) : null}
@@ -104,7 +101,7 @@ export default function GlobalRouteError({
               <button
                 type="button"
                 onClick={handleRetry}
-                className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-accent px-6 text-xs font-semibold leading-none whitespace-nowrap text-accent-ink shadow-xs transition duration-200 hover:bg-accent-hover hover:shadow-[0_10px_24px_-8px_rgba(145,47,64,0.6)] active:scale-[0.985]"
+                className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-accent px-6 text-xs font-semibold leading-none whitespace-nowrap text-accent-ink shadow-xs transition duration-200 hover:bg-accent-hover active:scale-[0.985]"
               >
                 {t.systemPages.error.retryButton}
               </button>

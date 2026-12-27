@@ -1,5 +1,6 @@
 import type { NextRequest } from 'next/server';
 import { formatZodError, jsonError, jsonOk } from '@/lib/api-response';
+import { getSessionFromHeaders } from '@/lib/auth';
 import {
   checkRateLimit,
   getClientIp,
@@ -31,7 +32,11 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const items = await searchPublicUsers(parsed.data.q);
+    const session = await getSessionFromHeaders(request.headers);
+    const items = await searchPublicUsers(
+      parsed.data.q,
+      session?.user.id ?? null,
+    );
     return jsonOk(
       { items },
       { status: 200, headers: { 'Cache-Control': 'no-store' } },

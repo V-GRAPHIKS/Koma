@@ -1,11 +1,21 @@
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { RegisterForm } from '@/components/auth/register-form';
-import { getSessionFromHeaders, isGoogleAuthConfigured } from '@/lib/auth';
+import { getSessionFromHeaders } from '@/lib/auth';
+import {
+  getSignInMethods,
+  type SignInMethods,
+} from '@/lib/auth/sign-in-methods';
 import {
   getShowcaseMedia,
   type ShowcaseMediaMap,
 } from '@/lib/showcase/showcase-media';
+
+export const metadata: Metadata = {
+  title: 'Criar conta — Koma',
+  description: 'Cria uma conta grátis para guardares filmes, séries e anime.',
+};
 
 function AuthSplitSkeleton() {
   return (
@@ -22,32 +32,27 @@ function AuthSplitSkeleton() {
 
 async function GuestOnlyRegister({
   showcaseMedia,
-  googleAuthEnabled,
+  methods,
 }: {
   showcaseMedia: ShowcaseMediaMap;
-  googleAuthEnabled: boolean;
+  methods: SignInMethods;
 }) {
   const session = await getSessionFromHeaders();
   if (session) {
     redirect('/library');
   }
-  return (
-    <RegisterForm
-      showcaseMedia={showcaseMedia}
-      googleAuthEnabled={googleAuthEnabled}
-    />
-  );
+  return <RegisterForm showcaseMedia={showcaseMedia} methods={methods} />;
 }
 
 export default async function RegisterPage() {
   const showcaseMedia = await getShowcaseMedia();
-  const googleAuthEnabled = isGoogleAuthConfigured();
+  const methods = getSignInMethods();
 
   return (
     <Suspense fallback={<AuthSplitSkeleton />}>
       <GuestOnlyRegister
         showcaseMedia={showcaseMedia}
-        googleAuthEnabled={googleAuthEnabled}
+        methods={methods}
       />
     </Suspense>
   );

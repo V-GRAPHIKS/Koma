@@ -41,11 +41,11 @@
   --status-watching-soft: rgba(34, 211, 238, 0.14);
   --status-planned: #9CA0AE;
   --status-planned-soft: rgba(156, 160, 174, 0.14);
-  --status-abandoned: #F97316;
-  --status-abandoned-soft: rgba(249, 115, 22, 0.14);
-  /* Also the error and destructive-action red; the status itself is orange. */
-  --status-dropped: #F43F5E;
-  --status-dropped-soft: rgba(244, 63, 94, 0.14);
+  --status-abandoned: #B08968;
+  --status-abandoned-soft: rgba(176, 137, 104, 0.16);
+  /* Errors and destructive actions. Kept apart from the pink of the brand. */
+  --status-dropped: #FF5C4D;
+  --status-dropped-soft: rgba(255, 92, 77, 0.13);
 
   --grid-line: rgba(64, 67, 78, 0.16);
   --glow-crimson: rgba(145, 47, 64, 0.24);
@@ -112,7 +112,10 @@
 
   --font-display: var(--font-display), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+
+  /* The default 12px is too small for the amount of text that uses it. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.4;
 }
 
 html {
@@ -127,6 +130,10 @@ body {
   background-color: var(--bg-canvas);
   color: var(--ink-primary);
   font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+}
+
+kbd {
+  font-family: inherit;
 }
 
 input[type="search"]::-webkit-search-decoration,

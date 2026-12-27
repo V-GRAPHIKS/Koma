@@ -1,11 +1,18 @@
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { ForgotPasswordForm } from '@/components/auth/forgot-password-form';
 import { getSessionFromHeaders } from '@/lib/auth';
+import { isPasswordAuthEnabled } from '@/lib/auth/sign-in-methods';
 import {
   getShowcaseMedia,
   type ShowcaseMediaMap,
 } from '@/lib/showcase/showcase-media';
+
+export const metadata: Metadata = {
+  title: 'Recuperar palavra-passe — Koma',
+  description: 'Recebe um link para escolheres uma nova palavra-passe.',
+};
 
 function AuthSplitSkeleton() {
   return (
@@ -33,6 +40,10 @@ async function GuestOnlyForgotPassword({
 }
 
 export default async function ForgotPasswordPage() {
+  if (!isPasswordAuthEnabled()) {
+    redirect('/login');
+  }
+
   const showcaseMedia = await getShowcaseMedia();
 
   return (

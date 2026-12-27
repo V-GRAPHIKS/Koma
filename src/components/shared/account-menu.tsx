@@ -171,7 +171,7 @@ export function AccountMenu({
         )}
 
         {unreadCount > 0 ? (
-          <span className="absolute -right-1.5 -top-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-gold px-1 font-mono text-[11px] font-bold leading-none text-canvas">
+          <span className="absolute -right-1.5 -top-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-gold px-1 text-xs font-bold leading-none text-canvas">
             <span aria-hidden="true">
               {unreadCount > 99 ? '99+' : unreadCount}
             </span>
@@ -181,7 +181,7 @@ export function AccountMenu({
           </span>
         ) : null}
 
-        <span className="hidden max-w-[120px] truncate font-mono sm:inline">
+        <span className="hidden max-w-[120px] truncate sm:inline">
           @{user.username}
         </span>
 
@@ -219,7 +219,7 @@ export function AccountMenu({
               <p className="truncate font-display text-xs font-bold text-ink">
                 {user.name}
               </p>
-              <p className="mt-0.5 truncate font-mono text-xs text-ink-muted">
+              <p className="mt-0.5 truncate text-xs text-ink-muted">
                 @{user.username}
               </p>
             </div>
@@ -334,7 +334,7 @@ export function AccountMenu({
                   {t.messages.title}
                 </span>
                 {unreadCount > 0 ? (
-                  <span className="font-mono tabular-nums text-gold">
+                  <span className="tabular-nums text-gold">
                     {unreadCount}
                   </span>
                 ) : null}
@@ -470,7 +470,7 @@ export function AccountMenu({
                 role="menuitem"
                 disabled={isSigningOut}
                 onClick={() => void handleSignOutClick()}
-                className="flex w-full items-center gap-2.5 rounded-xl border border-status-dropped/35 bg-status-dropped-soft/60 px-3 py-2 text-xs font-semibold text-status-dropped transition hover:border-status-dropped/70 hover:bg-status-dropped hover:text-white disabled:opacity-60"
+                className="flex w-full items-center gap-2.5 rounded-xl border border-status-dropped/35 bg-status-dropped-soft/60 px-3 py-2 text-xs font-semibold text-status-dropped transition hover:border-status-dropped/70 hover:bg-status-dropped hover:text-canvas disabled:opacity-60"
               >
                 <svg
                   aria-hidden="true"

@@ -1,6 +1,14 @@
+import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { ResetPasswordForm } from '@/components/auth/reset-password-form';
+import { isPasswordAuthEnabled } from '@/lib/auth/sign-in-methods';
 import { getShowcaseMedia } from '@/lib/showcase/showcase-media';
+
+export const metadata: Metadata = {
+  title: 'Nova palavra-passe — Koma',
+  description: 'Escolhe uma nova palavra-passe para a tua conta Koma.',
+};
 
 function AuthSplitSkeleton() {
   return (
@@ -16,6 +24,10 @@ function AuthSplitSkeleton() {
 }
 
 export default async function ResetPasswordPage() {
+  if (!isPasswordAuthEnabled()) {
+    redirect('/login');
+  }
+
   const showcaseMedia = await getShowcaseMedia();
 
   return (

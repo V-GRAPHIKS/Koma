@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Fragment,
   useCallback,
@@ -13,6 +14,7 @@ import {
 import { mergeLatestPage } from '@/components/messages/merge-thread';
 import { usePolling } from '@/components/messages/use-polling';
 import { useI18n } from '@/components/providers/preferences-provider';
+import { UserSafetyDialog } from '@/components/shared/user-safety-dialog';
 import { UserAvatar } from '@/components/shared/user-search-results';
 import { refreshUnreadMessages } from '@/components/shared/use-unread-messages';
 import { MAX_MESSAGE_LENGTH } from '@/lib/validation/messages';
@@ -38,6 +40,7 @@ export function MessageThread({
   onChanged: () => void;
 }) {
   const { t, intlLocale } = useI18n();
+  const router = useRouter();
   const url = `/api/messages/${encodeURIComponent(username)}`;
   const [thread, setThread] = useState<MessageThreadDTO | null>(null);
   const [hasLoadFailed, setHasLoadFailed] = useState(false);
@@ -186,7 +189,7 @@ export function MessageThread({
         <Link
           href="/messages"
           aria-label={t.messages.back}
-          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-ink-secondary transition hover:bg-elevated hover:text-ink md:hidden"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-secondary transition hover:bg-elevated hover:text-ink md:hidden"
         >
           <svg
             aria-hidden="true"
@@ -206,23 +209,33 @@ export function MessageThread({
         {thread ? (
           <Link
             href={`/u/${encodeURIComponent(thread.user.username)}`}
-            className="group flex min-w-0 items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright"
+            className="group flex min-w-0 flex-1 items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright"
           >
             <UserAvatar key={thread.user.avatarUrl} user={thread.user} />
             <span className="min-w-0">
               <span className="block truncate text-sm font-semibold text-ink transition group-hover:text-accent-bright">
                 {thread.user.name}
               </span>
-              <span className="block truncate font-mono text-xs text-ink-muted">
+              <span className="block truncate text-xs text-ink-muted">
                 @{thread.user.username}
               </span>
             </span>
           </Link>
         ) : (
-          <span className="flex h-10 items-center font-mono text-xs text-ink-muted">
+          <span className="flex h-10 items-center text-xs text-ink-muted">
             @{username}
           </span>
         )}
+        {thread ? (
+          <UserSafetyDialog
+            username={thread.user.username}
+            onBlocked={() => {
+              refreshUnreadMessages();
+              onChanged();
+              router.push('/messages');
+            }}
+          />
+        ) : null}
       </header>
 
       {/* Reversed, so it opens at, and stays on, the latest message. */}
@@ -272,7 +285,7 @@ export function MessageThread({
                     </p>
                     <time
                       dateTime={message.createdAt}
-                      className={`mt-0.5 block text-right text-[11px] tabular-nums ${
+                      className={`mt-0.5 block text-right text-xs tabular-nums ${
                         message.isMine
                           ? 'text-accent-ink/75'
                           : 'text-ink-muted'

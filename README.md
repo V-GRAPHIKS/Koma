@@ -13,7 +13,7 @@
 - **Tracking Instantâneo e Sem Race Conditions:** Fila sequencial de mutações otimistas por entrada (`PATCH /api/entries/[id]`) apoiada no último estado confirmado pelo servidor, com transição automática para `completed` ao atingir o último episódio e rollback seguro em caso de falha.
 - **Modal de Detalhe, Notas e Reviews:** Edição acessível de estado, progresso por episódio, classificação `1–10` e críticas/apontamentos até 2000 caracteres.
 - **Temporadas de Séries de TV (TMDB):** No `EntryDetailModal`, o progresso de uma série TMDB é apresentado e editado por **temporada e episódio**, mantendo-se guardado como um único contador cumulativo (sem alterações ao esquema). Os dados vêm de `GET /api/media/tv-seasons/[externalId]` (validação Zod do ID numérico, *rate limit* por IP, cache `'use cache'` de dias e `Cache-Control` público longo); se o TMDB não responder, a rota devolve uma lista vazia com `no-store` e o modal mantém o controlo de episódios simples.
-- **Identidade Visual "Velvet Cinema" & Marca Koma (apenas tema escuro):** Sistema de tokens semânticos CSS em Tailwind v4 com tema escuro *Velvet Cinema* (`#080705`, `#40434E`, carmesim/vinho `#912F40` / `#702632`, `#FFFFFA` e dourado `#EAB34B`), animações cinematográficas com `framer-motion`, logótipo SVG personalizado (`KomaLogo`), tipografia `Bricolage Grotesque` + `Geist` + `Geist Mono` e script anti-FOUC no `<head>`.
+- **Identidade Visual "Velvet Cinema" & Marca Koma (apenas tema escuro):** Sistema de tokens semânticos CSS em Tailwind v4 com tema escuro *Velvet Cinema* (`#080705`, `#40434E`, carmesim/vinho `#912F40` / `#702632`, `#FFFFFA` e dourado `#EAB34B`), animações cinematográficas com `framer-motion`, logótipo SVG personalizado (`KomaLogo`), tipografia `Bricolage Grotesque` + `Geist` e script anti-FOUC no `<head>`.
 - **Vitrine Cinematográfica & Hero Rotativo de 5 Tendências (TMDB + AniList):** Serviço server-side `src/lib/showcase/showcase-media.ts` com `'use cache'`: `getShowcaseMedia()` (`cacheLife('days')`) carrega capas e *backdrops* oficiais da vitrine e do painel de autenticação, enquanto `getHeroShowcasePool()` (`cacheLife('hours')`) compõe um pool curado de filmes, séries e anime em tendência (TMDB + AniList, validação Zod e allowlist `image.tmdb.org` / `s4.anilist.co`), alimentando o Hero Stage rotativo de 5 destaques (rotação por lote ao recarregar, a cada 5 minutos ou manualmente via `↻`) com fallback automático para os SVGs/gradientes *Velvet Cinema*. Cada destaque traz sinopse em PT e EN e acompanha o idioma selecionado.
 - **Interface Bilingue Instantânea (`PT | EN`):** Dicionários tipados estritos (`src/lib/i18n/`) com troca em tempo real em toda a aplicação mantendo URLs limpas (`/`, `/library`, `/u/[username]`) e paridade de chaves validada por testes unitários. As sinopses seguem o idioma ativo: em PT usam a tradução do TMDB (pt-PT, com recurso a pt-BR), incluindo para anime, já que o AniList só as publica em inglês (`src/lib/media/portuguese-synopsis.ts`). Se uma ficha não tiver tradução, mostra o texto inglês com a indicação correspondente.
 - **Estúdio Widescreen Poster-First, `<AccountMenu />` Global & Virtual Scrolling:** Workspace `/library` com barra lateral (*rail*) em desktop, barra de navegação inferior (*mobile bottom nav*) em ecrãs pequenos, menu global `<AccountMenu />` unificado em `/`, `/library` e `/u/[username]` (atalhos para Biblioteca, Perfil Público, cópia de link, Definições e Terminar Sessão), cartões *poster-first* limpos (2:3) e alternador de vista **Galeria (até 6 colunas)** e **Compacto (até 4 colunas)** via `@tanstack/react-virtual` + `ResizeObserver`.
@@ -22,9 +22,10 @@
 - **Centro de Definições em 3 Abas (Perfil, Segurança & Portabilidade de Dados):**
   - **Perfil (`PATCH /api/profile`):** Edição de nome, foto de perfil, foto de capa (JPG/PNG do dispositivo, reduzidas a JPEG no browser e guardadas em PostgreSQL, ou 8 imagens prontas de cada em `public/`; contas sem foto Google começam com uma imagem aleatória) e biografia curta (`bio` até 160 caracteres) com pré-visualização ao vivo e zero exposição de `email`.
   - **Username e privacidade:** `@username` alterável uma vez a cada 30 dias; com «Perfil privado» só os amigos veem a biblioteca, notas, críticas e estatísticas (`403` em `GET /api/users/[username]`).
+  - **Bloquear e denunciar:** No perfil ou na conversa, o menu «⋯» permite denunciar (com motivo) ou bloquear. Um bloqueio termina a amizade, esconde os dois na pesquisa e impede a pessoa bloqueada de ver o perfil e de enviar pedidos ou mensagens. As denúncias e as mensagens de `/support` ficam na base de dados e seguem por email.
   - **Segurança:** Alteração de palavra-passe (com revogação automática de outras sessões) e **Eliminação Definitiva de Conta** protegida por confirmação de palavra-passe — ou, em contas **Google-only** (sem palavra-passe local), cartão informativo dedicado e confirmação explícita por `@username`.
   - **Dados & Exportação (`GET /api/entries/export`):** Download direto em **JSON** e **CSV RFC 4180 (UTF-8 BOM)** com neutralização de *CSV Formula Injection* (`=`, `+`, `-`, `@`, `\t`, `\r`).
-- **Ciclo Completo de Autenticação & Proteção de Produção:** Login/registo por email e palavra-passe e opção **Continuar com Google (OAuth)** opcional com geração automática de `username` único e *account linking* seguro para emails correspondentes; recuperação de palavra-passe (`/forgot-password` e `/reset-password`) com envio transacional HTML/plain-text via **Resend** (`fetch` nativo, opcional com fallback em dev), input com botão Mostrar/Ocultar e medidor de força de 4 segmentos, **Cloudflare Turnstile CAPTCHA** opcional (tema escuro, adaptado a PT/EN), *sliding-window rate limiting* por rota/IP/utilizador (`429 TOO_MANY_REQUESTS`), *security headers* HTTP globais e *health check* (`GET /api/health`).
+- **Ciclo Completo de Autenticação & Proteção de Produção:** Entrada com **Google** ou **Discord** (OAuth, só com email confirmado) e geração automática de `username` único a partir do nome; email e palavra-passe só quando há SMTP configurado (ou em desenvolvimento) e *account linking* seguro para emails correspondentes; recuperação de palavra-passe (`/forgot-password` e `/reset-password`) e confirmação de email no registo, com envio por **SMTP** (Gmail gratuito, sem dependências nem domínio próprio; opcional), input com botão Mostrar/Ocultar e medidor de força de 4 segmentos, **Cloudflare Turnstile CAPTCHA** opcional (tema escuro, adaptado a PT/EN), *sliding-window rate limiting* por rota/IP/utilizador (`429 TOO_MANY_REQUESTS`), *security headers* HTTP globais e *health check* (`GET /api/health`).
 - **Perfis Públicos (`/u/[username]`) com Bio & Destaques Top 4:** Cabeçalho editorial com biografia, faixa curada **Destaques / Top Highlights** (top 4 obras com `score >= 8`), KPIs SQL, histograma `1–10`, guarda de concorrência em paginação (`AbortController`), favicon (`src/app/icon.tsx`), Apple Touch Icon (`src/app/apple-icon.tsx`), cartões OpenGraph `1200x630`, `robots.txt`, `sitemap.xml` e páginas legais bilingues (`/privacy` e `/terms`).
 
 ---
@@ -38,7 +39,7 @@
 | **Estilização & UI** | Tailwind CSS `4` (Dark *Velvet Cinema*), `framer-motion`, `Bricolage Grotesque` + `Geist`, `@tanstack/react-virtual`, `next/og` (`ImageResponse`) |
 | **Internacionalização** | Sistema `PT / EN` tipado estrito (`PreferencesProvider` + `useI18n` hydration-safe) |
 | **Base de Dados & ORM** | PostgreSQL (compatível com Neon / Supabase), Drizzle ORM + `drizzle-kit`, `postgres.js` |
-| **Autenticação & Segurança** | Better Auth (email/password, Google OAuth opcional com account linking, reset/change password, delete account), Rate Limiter *sliding-window*, Cloudflare Turnstile opcional, Resend opcional |
+| **Autenticação & Segurança** | Better Auth (Google e Discord OAuth com account linking, email/password com SMTP, reset/change password, delete account), Rate Limiter *sliding-window*, Cloudflare Turnstile opcional, email por SMTP opcional |
 | **Testes** | Vitest (testes unitários determinísticos de adaptadores, vitrine, geração de `username`, segurança, email, exportação, validações, serviços, i18n e rotas) |
 
 ---
@@ -57,6 +58,9 @@ src/
 │   │   ├── auth/[...all]/      # Better Auth handlers + rate limit & Turnstile guard
 │   │   ├── entries/            # GET/POST /api/entries, PATCH/DELETE /api/entries/[id], GET /api/entries/lookup & export
 │   │   ├── friends/            # GET /api/friends, POST/DELETE /api/friends/[username] (pedir/aceitar e remover)
+│   │   ├── blocks/             # POST/DELETE /api/blocks/[username] (bloquear e desbloquear)
+│   │   ├── reports/            # POST /api/reports/[username] (denunciar)
+│   │   ├── support/            # POST /api/support (contacto, sem conta)
 │   │   ├── health/             # GET /api/health (SELECT 1 + latência PostgreSQL)
 │   │   ├── messages/           # GET /api/messages (conversas), GET/POST/PATCH /api/messages/[username] (ler, enviar, marcar como lidas)
 │   │   ├── unread-messages/    # GET /api/unread-messages (total por ler)
@@ -113,17 +117,28 @@ BETTER_AUTH_SECRET="change-me-to-a-long-random-secret"
 BETTER_AUTH_URL="http://localhost:3000"
 
 # Opcionais de Produção v2.0 (degradação graciosa automática se omitidos)
-RESEND_API_KEY=""
-EMAIL_FROM="Koma <noreply@koma-list.vercel.app>"
+# Opcional — email por SMTP (no Gmail, com uma palavra-passe de aplicação).
+# Em produção, ativa as contas com email e palavra-passe e envia por email as
+# denúncias e o suporte. Antes de o ligar, atualiza a política de privacidade.
+SMTP_USER=""
+SMTP_PASSWORD=""
+# Opcional: destino das denúncias e do suporte (por omissão, SMTP_USER)
+SUPPORT_EMAIL=""
+# Opcional: outro fornecedor (por omissão, smtp.gmail.com e 465)
+SMTP_HOST=""
+SMTP_PORT=""
 NEXT_PUBLIC_TURNSTILE_SITE_KEY=""
 TURNSTILE_SECRET_KEY=""
 
-# Opcional — Google OAuth (degradação graciosa automática se omitido)
+# Entrar com Google e Discord: cada botão só aparece com os dois valores.
+# Endereços de retorno: <site>/api/auth/callback/google e .../callback/discord
 GOOGLE_CLIENT_ID=""
 GOOGLE_CLIENT_SECRET=""
+DISCORD_CLIENT_ID=""
+DISCORD_CLIENT_SECRET=""
 ```
 
-> A API GraphQL do **AniList** é pública e não requer chave. **Resend**, **Cloudflare Turnstile** e **Google OAuth** (`GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET`) são 100% opcionais: sem essas variáveis, o botão Google e o widget CAPTCHA ficam ocultos e os links de recuperação de palavra-passe são registados na consola local em desenvolvimento. Quando o Google OAuth está ativo, utilizadores novos recebem automaticamente um `username` único normalizado e contas existentes com o mesmo email podem ligar-se via *account linking* confiável (`trustedProviders: ['google']`).
+> A API GraphQL do **AniList** é pública e não requer chave. Em produção, é preciso pelo menos uma forma de entrar: **Google**, **Discord** ou **SMTP** (email e palavra-passe). Em desenvolvimento, o formulário de email e palavra-passe está sempre disponível e os emails são registados na consola. O **Cloudflare Turnstile** é opcional. Utilizadores novos recebem um `username` único gerado a partir do nome, e quem entra com Google e Discord com o mesmo email confirmado fica com uma só conta (*account linking*).
 
 ---
 

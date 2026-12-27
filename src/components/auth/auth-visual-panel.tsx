@@ -104,7 +104,7 @@ function MarqueePosterTile({
         className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#080705]/95 via-[#080705]/45 to-transparent"
       />
 
-      <div className="absolute right-2.5 top-2.5 z-10 inline-flex h-6 items-center rounded-md border border-[#EAB34B]/40 bg-black/70 px-1.5 font-mono text-xs font-bold tabular-nums text-[#EAB34B] backdrop-blur-md">
+      <div className="absolute right-2.5 top-2.5 z-10 inline-flex h-6 items-center rounded-md border border-[#EAB34B]/40 bg-black/70 px-1.5 text-xs font-bold tabular-nums text-[#EAB34B] backdrop-blur-md">
         ★ {card.score}
       </div>
 
@@ -112,7 +112,7 @@ function MarqueePosterTile({
         <p className="truncate font-display text-xs font-bold text-[#FFFFFA]">
           {card.title}
         </p>
-        <p className="font-mono text-xs tabular-nums text-[#B4B6C2]">
+        <p className="text-xs tabular-nums text-[#B4B6C2]">
           {card.year}
         </p>
       </div>
@@ -142,7 +142,7 @@ export function AuthVisualPanel({ showcaseMedia }: AuthVisualPanelProps) {
       {/* Live Dual-Column Vertical Marquee Poster Wall */}
       <div
         aria-hidden="true"
-        className="velvet-marquee-mask pointer-events-none absolute inset-y-0 right-4 w-[62%] overflow-hidden opacity-60 xl:right-8 xl:w-[58%]"
+        className="velvet-marquee-mask pointer-events-none absolute inset-y-0 right-4 w-[62%] overflow-hidden xl:right-8 xl:w-[58%]"
       >
         <div className="grid h-full grid-cols-2 gap-4">
           <div className="animate-vertical-marquee flex flex-col gap-4">
@@ -178,18 +178,18 @@ export function AuthVisualPanel({ showcaseMedia }: AuthVisualPanelProps) {
       {/* Obsidian Vignette + Crimson Radial Glow for Crisp Foreground Contrast */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#080705] via-[#080705]/92 to-[#080705]/45"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#080705] via-[#080705]/80 to-[#080705]/20"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#080705] via-transparent to-[#080705]/80"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#080705]/80 via-transparent to-[#080705]/60"
       />
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
         style={{
           backgroundImage:
-            'radial-gradient(660px circle at 16% 24%, rgba(145, 47, 64, 0.38), transparent 64%), radial-gradient(520px circle at 82% 84%, rgba(112, 38, 50, 0.34), transparent 64%)',
+            'radial-gradient(660px circle at 16% 24%, rgba(145, 47, 64, 0.24), transparent 64%), radial-gradient(520px circle at 82% 84%, rgba(112, 38, 50, 0.18), transparent 64%)',
         }}
       />
 
@@ -200,7 +200,7 @@ export function AuthVisualPanel({ showcaseMedia }: AuthVisualPanelProps) {
           aria-label="Koma"
           className="group inline-flex items-center"
         >
-          <KomaLogo variant="full" size="lg" showTagline surface="dark" />
+          <KomaLogo variant="full" size="lg" surface="dark" />
         </Link>
       </div>
 
@@ -212,7 +212,7 @@ export function AuthVisualPanel({ showcaseMedia }: AuthVisualPanelProps) {
       >
         <h2 className="font-display text-4xl font-extrabold tracking-tight text-[#FFFFFA] drop-shadow-sm xl:text-5xl xl:leading-[1.03]">
           {t.auth.panelTitleBefore}{' '}
-          <span className="bg-gradient-to-r from-[#DF5B72] via-[#F28598] to-[#EAB34B] bg-clip-text text-transparent">
+          <span className="text-[#E8708A]">
             {t.auth.panelTitleAccent}
           </span>
           {t.auth.panelTitleAfter}

@@ -57,7 +57,7 @@ export function CatalogCardDetails({
             </p>
 
             <p
-              className={`flex flex-wrap items-center gap-x-1.5 font-mono font-semibold leading-snug tabular-nums text-[#FFFFFA]/80 ${styles.meta}`}
+              className={`flex flex-wrap items-center gap-x-1.5 font-semibold leading-snug tabular-nums text-[#FFFFFA]/80 ${styles.meta}`}
             >
               <span className="text-[#EAB34B]">★ {card.score}</span>
               <span>{card.year}</span>

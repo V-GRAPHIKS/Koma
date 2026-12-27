@@ -5,17 +5,19 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useI18n } from '@/components/providers/preferences-provider';
 import { MessageIcon } from '@/components/shared/account-menu';
-import { updateFriendship } from '@/components/shared/friend-request';
+import {
+  updateRelationship,
+  type RelationshipAction,
+} from '@/components/shared/friend-request';
+import { UserSafetyDialog } from '@/components/shared/user-safety-dialog';
 import type { FriendshipStatus } from '@/types/media';
 
 const BUTTON_CLASSES =
-  'inline-flex h-10 min-w-0 flex-1 items-center justify-center rounded-xl px-4 text-xs font-semibold leading-none whitespace-nowrap transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright disabled:cursor-wait disabled:opacity-60 sm:flex-none';
+  'inline-flex h-11 flex-auto items-center justify-center rounded-xl px-4 text-xs font-semibold leading-none whitespace-nowrap transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright disabled:cursor-wait disabled:opacity-60 sm:flex-none';
 const PRIMARY_CLASSES =
   'bg-accent text-accent-ink shadow-xs hover:bg-accent-hover';
 const SECONDARY_CLASSES =
   'border border-line-strong bg-surface text-ink shadow-xs hover:border-accent-bright/70 hover:bg-elevated';
-const DANGER_CLASSES =
-  'border border-status-dropped/45 bg-status-dropped-soft/50 text-status-dropped hover:border-status-dropped hover:bg-status-dropped hover:text-white';
 
 /** Friendship buttons on someone else's profile. */
 export function FriendActions({
@@ -42,17 +44,20 @@ export function FriendActions({
 
   if (!isSignedIn) {
     return (
-      <Link href="/login" className={`${BUTTON_CLASSES} ${PRIMARY_CLASSES}`}>
-        {t.friends.add}
-      </Link>
+      // The row keeps `flex-1` from stretching the button's height.
+      <div className="flex min-w-0">
+        <Link href="/login" className={`${BUTTON_CLASSES} ${PRIMARY_CLASSES}`}>
+          {t.friends.add}
+        </Link>
+      </div>
     );
   }
 
-  const run = async (action: 'add' | 'remove') => {
+  const run = async (action: RelationshipAction) => {
     setIsSaving(true);
     setHasFailed(false);
     try {
-      setStatus(await updateFriendship(username, action));
+      setStatus(await updateRelationship(username, action));
       router.refresh();
     } catch {
       setHasFailed(true);
@@ -63,7 +68,7 @@ export function FriendActions({
 
   const renderButton = (
     label: string,
-    action: 'add' | 'remove',
+    action: RelationshipAction,
     classes: string,
   ) => (
     <button
@@ -81,7 +86,7 @@ export function FriendActions({
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         {status === 'friends' || status === 'outgoing' ? (
           <span
-            className={`inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold whitespace-nowrap ${
+            className={`inline-flex h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold whitespace-nowrap ${
               status === 'friends'
                 ? 'border-status-completed/40 bg-status-completed-soft text-status-completed'
                 : 'border-line-strong bg-elevated text-ink-secondary'
@@ -119,8 +124,19 @@ export function FriendActions({
           </Link>
         ) : null}
         {status === 'friends'
-          ? renderButton(t.friends.remove, 'remove', DANGER_CLASSES)
+          ? renderButton(t.friends.remove, 'remove', SECONDARY_CLASSES)
           : null}
+        {status === 'blocked'
+          ? renderButton(t.friends.unblock, 'unblock', SECONDARY_CLASSES)
+          : null}
+        <UserSafetyDialog
+          username={username}
+          isBlocked={status === 'blocked'}
+          onBlocked={() => {
+            setStatus('blocked');
+            router.refresh();
+          }}
+        />
       </div>
       <p
         role="status"

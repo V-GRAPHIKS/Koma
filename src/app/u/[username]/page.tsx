@@ -54,7 +54,7 @@ export async function generateMetadata({
   if (!parsedUsername.success) {
     return {
       title: 'Perfil não encontrado — Koma',
-      description: 'Este perfil público não foi encontrado no Koma.',
+      description: 'Este perfil não foi encontrado no Koma.',
     };
   }
 
@@ -63,7 +63,7 @@ export async function generateMetadata({
     if (!profile) {
       return {
         title: 'Perfil não encontrado — Koma',
-        description: 'Este perfil público não foi encontrado no Koma.',
+        description: 'Este perfil não foi encontrado no Koma.',
       };
     }
 
@@ -96,8 +96,8 @@ export async function generateMetadata({
     };
   } catch {
     return {
-      title: 'Perfil Público — Koma',
-      description: 'Biblioteca visual unificada de filmes, séries e anime.',
+      title: 'Perfil — Koma',
+      description: 'Biblioteca de filmes, séries e anime.',
     };
   }
 }

@@ -225,12 +225,12 @@ export function LandingSearch({
             </span>
             <span className="flex flex-wrap items-center gap-1.5">
               <span
-                className={`inline-flex h-4 items-center rounded border px-1 text-[9px] font-semibold ${MEDIA_TYPE_BADGE_STYLES[item.type]}`}
+                className={`inline-flex h-4 items-center rounded border px-1 text-xs font-semibold ${MEDIA_TYPE_BADGE_STYLES[item.type]}`}
               >
                 {t.common.formats[item.type]}
               </span>
               {item.releaseYear ? (
-                <span className="font-mono text-xs tabular-nums text-ink-muted">
+                <span className="text-xs tabular-nums text-ink-muted">
                   {item.releaseYear}
                 </span>
               ) : null}
@@ -257,7 +257,7 @@ export function LandingSearch({
           </span>
           <kbd
             aria-hidden="true"
-            className="hidden h-6 shrink-0 items-center rounded-full border border-line-strong bg-elevated px-2 font-mono text-xs font-semibold lg:inline-flex"
+            className="hidden h-6 shrink-0 items-center rounded-full border border-line-strong bg-elevated px-2 text-xs font-semibold lg:inline-flex"
           >
             Ctrl K
           </kbd>
@@ -397,14 +397,10 @@ export function LandingSearch({
                         ) : !current && recommended.length > 0 ? (
                           <div className="flex min-w-0 flex-col sm:h-full">
                             <h3 className="mb-3 flex items-center gap-2 font-display text-sm font-bold text-ink">
-                              <span
-                                aria-hidden="true"
-                                className="h-4 w-1 rounded-full bg-accent"
-                              />
                               {t.library.search.recommendationsTitle}
                             </h3>
                             {renderGrid(recommended, true)}
-                            <p className="mt-4 border-t border-line pt-3 text-center text-xs leading-relaxed text-ink-muted">
+                            <p className="mt-4 border-t border-line pt-3 text-center text-sm leading-relaxed text-ink-muted">
                               {t.landing.search.hint}
                             </p>
                           </div>
@@ -414,7 +410,7 @@ export function LandingSearch({
                               variant="frame"
                               className="h-20 w-20"
                             />
-                            <p className="mt-3 max-w-md break-words text-xs leading-relaxed text-ink-secondary">
+                            <p className="mt-3 max-w-md break-words text-sm leading-relaxed text-ink-secondary">
                               {current
                                 ? `${t.library.search.noResultsPrefix} “${trimmed}”${t.library.search.noResultsSuffix}`
                                 : t.landing.search.hint}

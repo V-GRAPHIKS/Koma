@@ -29,6 +29,7 @@ import {
   SlidingTabPill,
 } from '@/components/shared/motion-primitives';
 import { LocaleControls } from '@/components/shared/locale-controls';
+import { SiteFooterLinks } from '@/components/shared/site-footer-links';
 import { LandingSearch } from '@/components/home/landing-search';
 import type { UnifiedMediaItem } from '@/types/media';
 import type {
@@ -67,7 +68,7 @@ export function LandingHeaderNav({ user }: LandingHeaderNavProps) {
       <nav className="flex shrink-0 items-center gap-1.5 text-xs font-semibold sm:gap-2">
         <Link
           href="/library"
-          className="hidden h-9 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-3.5 leading-none whitespace-nowrap text-accent-ink shadow-xs transition hover:bg-accent-hover hover:shadow-[0_8px_22px_-6px_rgba(145,47,64,0.65)] active:scale-[0.985] sm:inline-flex"
+          className="hidden h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-3.5 leading-none whitespace-nowrap text-accent-ink shadow-xs transition hover:bg-accent-hover active:scale-[0.985] sm:inline-flex"
         >
           {t.landing.navOpenLibrary}
         </Link>
@@ -80,13 +81,13 @@ export function LandingHeaderNav({ user }: LandingHeaderNavProps) {
     <nav className="flex shrink-0 items-center gap-1 text-xs font-semibold sm:gap-2">
       <Link
         href="/login"
-        className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface px-2 text-xs font-semibold leading-none whitespace-nowrap text-ink shadow-xs transition hover:border-accent-bright/70 hover:bg-elevated sm:px-3"
+        className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface px-2 text-xs font-semibold leading-none whitespace-nowrap text-ink shadow-xs transition hover:border-accent-bright/70 hover:bg-elevated sm:px-3"
       >
         {t.landing.navSignIn}
       </Link>
       <Link
         href="/register"
-        className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-2 leading-none whitespace-nowrap text-accent-ink shadow-xs transition hover:bg-accent-hover hover:shadow-[0_8px_22px_-6px_rgba(145,47,64,0.65)] active:scale-[0.985] sm:px-3.5"
+        className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-2 leading-none whitespace-nowrap text-accent-ink shadow-xs transition hover:bg-accent-hover active:scale-[0.985] sm:px-3.5"
       >
         {t.landing.navRegister}
       </Link>
@@ -102,7 +103,7 @@ export function LandingHeroActions({ username }: SessionUsernameProps) {
       <div className="flex min-w-0 flex-wrap items-center gap-3">
         <Link
           href="/library"
-          className="group inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-semibold leading-none whitespace-nowrap text-accent-ink shadow-[0_12px_30px_-8px_rgba(145,47,64,0.55)] transition duration-200 hover:bg-accent-hover hover:shadow-[0_14px_34px_-6px_rgba(190,46,73,0.5)] active:scale-[0.985] sm:px-6 dark:bg-[#912F40] dark:text-[#FFFFFA] dark:shadow-[0_12px_30px_-8px_rgba(145,47,64,0.75)] dark:hover:bg-[#A9394C]"
+          className="group inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-semibold leading-none whitespace-nowrap text-accent-ink transition duration-200 hover:bg-accent-hover active:scale-[0.985] sm:px-6 dark:bg-[#912F40] dark:text-[#FFFFFA] dark:hover:bg-[#A9394C]"
         >
           <span>{t.landing.ctaPrimaryAuth}</span>
           <span
@@ -128,7 +129,7 @@ export function LandingHeroActions({ username }: SessionUsernameProps) {
     <div className="flex flex-wrap items-center gap-3">
       <Link
         href="/register"
-        className="group inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-6 text-sm font-semibold leading-none whitespace-nowrap text-accent-ink shadow-[0_12px_30px_-8px_rgba(145,47,64,0.55)] transition duration-200 hover:bg-accent-hover hover:shadow-[0_14px_34px_-6px_rgba(190,46,73,0.5)] active:scale-[0.985] dark:bg-[#912F40] dark:text-[#FFFFFA] dark:shadow-[0_12px_30px_-8px_rgba(145,47,64,0.75)] dark:hover:bg-[#A9394C]"
+        className="group inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-6 text-sm font-semibold leading-none whitespace-nowrap text-accent-ink transition duration-200 hover:bg-accent-hover active:scale-[0.985] dark:bg-[#912F40] dark:text-[#FFFFFA] dark:hover:bg-[#A9394C]"
       >
         <span>{t.landing.ctaPrimaryGuest}</span>
         <span
@@ -156,7 +157,7 @@ export function LandingFinalActions({ username }: SessionUsernameProps) {
       <div className="flex flex-wrap items-center justify-center gap-3">
         <Link
           href="/library"
-          className="group inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-7 text-sm font-semibold leading-none whitespace-nowrap text-accent-ink shadow-[0_12px_28px_-8px_rgba(145,47,64,0.6)] transition duration-200 hover:bg-accent-hover hover:shadow-[0_14px_32px_-6px_rgba(223,91,114,0.52)] active:scale-[0.985]"
+          className="group inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-7 text-sm font-semibold leading-none whitespace-nowrap text-accent-ink transition duration-200 hover:bg-accent-hover active:scale-[0.985]"
         >
           <span>{t.landing.finalCta.primaryAuth}</span>
           <span
@@ -174,7 +175,7 @@ export function LandingFinalActions({ username }: SessionUsernameProps) {
     <div className="flex flex-wrap items-center justify-center gap-3">
       <Link
         href="/register"
-        className="group inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-7 text-sm font-semibold leading-none whitespace-nowrap text-accent-ink shadow-[0_12px_28px_-8px_rgba(145,47,64,0.6)] transition duration-200 hover:bg-accent-hover hover:shadow-[0_14px_32px_-6px_rgba(223,91,114,0.52)] active:scale-[0.985]"
+        className="group inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-7 text-sm font-semibold leading-none whitespace-nowrap text-accent-ink transition duration-200 hover:bg-accent-hover active:scale-[0.985]"
       >
         <span>{t.landing.finalCta.primaryGuest}</span>
         <span
@@ -198,39 +199,32 @@ const CATALOG_CARD_VISUALS: Record<
   string,
   {
     gradient: string;
-    progressPct: number;
     motif:
       'astral' | 'eclipse' | 'corridor' | 'threads' | 'horizon' | 'botanical';
   }
 > = {
   frieren: {
     gradient: 'from-[#180E25] via-[#3F1F5C] to-[#702632]',
-    progressPct: 100,
     motif: 'astral',
   },
   'dune-2': {
     gradient: 'from-[#1A0A0B] via-[#702632] to-[#B57C14]',
-    progressPct: 100,
     motif: 'eclipse',
   },
   severance: {
     gradient: 'from-[#0A131E] via-[#1B3A57] to-[#40434E]',
-    progressPct: 84,
     motif: 'corridor',
   },
   'past-lives': {
     gradient: 'from-[#141321] via-[#3A2742] to-[#912F40]',
-    progressPct: 100,
     motif: 'threads',
   },
   shogun: {
     gradient: 'from-[#150B0E] via-[#531E29] to-[#40434E]',
-    progressPct: 100,
     motif: 'horizon',
   },
   apothecary: {
     gradient: 'from-[#12161E] via-[#4C2446] to-[#912F40]',
-    progressPct: 75,
     motif: 'botanical',
   },
 };
@@ -607,10 +601,10 @@ function BentoPillarPreview({
         className="mb-4 flex min-h-36 flex-col justify-center rounded-xl border border-line bg-canvas/85 p-3"
       >
         <div className="flex items-center gap-2 rounded-lg border border-line bg-elevated/80 px-2.5 py-2">
-          <span className="shrink-0 font-mono text-xs font-bold text-accent-bright">
+          <span className="shrink-0 text-xs font-bold text-accent-bright">
             @
           </span>
-          <span className="truncate font-mono text-xs text-ink-muted">
+          <span className="truncate text-xs text-ink-muted">
             {profileHandle}
           </span>
         </div>
@@ -619,7 +613,7 @@ function BentoPillarPreview({
             {t.auth.register.title}
           </span>
           <span className="inline-flex h-7 items-center rounded-lg border border-line-strong bg-surface px-2.5 text-xs font-semibold text-ink">
-            {t.auth.google.continueButton}
+            {t.auth.social.continueWith.google}
           </span>
         </div>
       </div>
@@ -633,10 +627,10 @@ function BentoPillarPreview({
         className="mb-4 flex min-h-36 flex-col justify-center rounded-xl border border-line bg-canvas/85 p-3"
       >
         <div className="flex items-center gap-2 rounded-lg border border-line bg-elevated/80 px-2.5 py-2">
-          <span className="inline-flex h-5 shrink-0 items-center rounded border border-line-strong bg-surface px-1.5 font-mono text-xs font-semibold text-ink-secondary">
+          <span className="inline-flex h-5 shrink-0 items-center rounded border border-line-strong bg-surface px-1.5 text-xs font-semibold text-ink-secondary">
             Ctrl K
           </span>
-          <span className="truncate font-mono text-xs text-ink-muted">
+          <span className="truncate text-xs text-ink-muted">
             {searchQuery}
           </span>
         </div>
@@ -671,7 +665,7 @@ function BentoPillarPreview({
             <p className="truncate font-display text-xs font-bold text-ink">
               Severance
             </p>
-            <p className="flex items-center gap-1.5 font-mono text-xs tabular-nums text-ink-muted">
+            <p className="flex items-center gap-1.5 text-xs tabular-nums text-ink-muted">
               <span
                 className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATUS_DOT_CLASSES[statusKey]}`}
               />
@@ -684,7 +678,7 @@ function BentoPillarPreview({
             type="button"
             onClick={onIncrementEpisode}
             aria-label={`${t.library.card.incrementAriaPrefix} Severance`}
-            className="inline-flex h-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-accent-bright/65 bg-accent px-2.5 font-mono text-xs font-bold text-accent-ink shadow-[0_0_16px_-4px_rgba(223,91,114,0.75)] ring-1 ring-accent-bright/40 transition hover:border-accent-bright hover:bg-accent-hover active:scale-95"
+            className="inline-flex h-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-accent-bright/65 bg-accent px-2.5 text-xs font-bold text-accent-ink ring-1 ring-accent-bright/40 transition hover:border-accent-bright hover:bg-accent-hover active:scale-95"
           >
             +1
           </button>
@@ -700,7 +694,7 @@ function BentoPillarPreview({
         </div>
         <div
           aria-hidden="true"
-          className="mt-2.5 flex items-center justify-between gap-2 font-mono text-xs text-ink-muted"
+          className="mt-2.5 flex items-center justify-between gap-2 text-xs text-ink-muted"
         >
           <span className="truncate">
             {t.common.views.gallery} · {t.common.views.compact}
@@ -717,7 +711,7 @@ function BentoPillarPreview({
       className="mb-4 flex min-h-36 flex-col justify-center rounded-xl border border-line bg-canvas/85 p-3"
     >
       <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="truncate font-mono text-xs font-semibold text-ink-secondary">
+        <span className="truncate text-xs font-semibold text-ink-secondary">
           {profileHandle}
         </span>
         <span className="shrink-0 rounded-md border border-line-strong bg-surface px-1.5 py-0.5 text-xs font-semibold text-ink">
@@ -771,16 +765,11 @@ interface ResolvedHeroSlide {
   fallbackVisualKey: ShowcaseMediaId;
   title: string;
   formatKey: 'movie' | 'tv' | 'anime';
-  formatLabel: string;
   year: string;
   score: string;
-  progress: string;
-  statusLabel: string;
-  source: string;
   synopsis: string;
   posterUrl: string | null;
   backdropUrl: string | null;
-  progressPct: number;
 }
 
 const FORMAT_FALLBACK_VISUAL: Record<
@@ -999,16 +988,6 @@ export function LandingView({
 
       return batchItems.map((item) => {
         const fallback = FORMAT_FALLBACK_VISUAL[item.formatKey];
-        const formatLabel =
-          item.formatKey === 'movie'
-            ? t.common.formats.movie.toUpperCase()
-            : item.formatKey === 'tv'
-              ? t.common.formats.tv.toUpperCase()
-              : t.common.formats.anime.toUpperCase();
-        const numericScore = Number.parseFloat(item.score);
-        const progressPct = Number.isFinite(numericScore)
-          ? Math.min(100, Math.max(55, Math.round(numericScore * 10)))
-          : 85;
 
         return {
           id: item.id,
@@ -1016,25 +995,14 @@ export function LandingView({
           fallbackVisualKey: fallback.visualKey,
           title: item.title,
           formatKey: item.formatKey,
-          formatLabel,
           year: item.year,
           score: item.score,
-          // Movies ('1 / 1') and uncounted trends ('Top') carry no episode count.
-          progress:
-            item.formatKey === 'movie' ||
-            item.progress === '1 / 1' ||
-            item.progress === 'Top'
-              ? ''
-              : item.progress,
-          statusLabel: t.landing.heroShowcase.trendingLabel,
-          source: item.source.toUpperCase(),
           synopsis:
             locale === 'pt'
               ? (item.synopsisPt ?? item.synopsis)
               : item.synopsis,
           posterUrl: item.posterUrl,
           backdropUrl: item.backdropUrl,
-          progressPct,
         };
       });
     }
@@ -1042,8 +1010,6 @@ export function LandingView({
     return t.landing.heroShowcase.slides.map((slide) => {
       const mediaId = HERO_SLIDE_MEDIA_IDS[slide.id];
       const artwork = showcaseMedia?.[mediaId];
-      const visual =
-        CATALOG_CARD_VISUALS[mediaId] ?? CATALOG_CARD_VISUALS.frieren;
 
       return {
         id: slide.id,
@@ -1051,16 +1017,11 @@ export function LandingView({
         fallbackVisualKey: mediaId,
         title: slide.title,
         formatKey: slide.formatKey,
-        formatLabel: slide.formatLabel,
         year: slide.year,
         score: slide.score,
-        progress: slide.progress,
-        statusLabel: slide.statusLabel,
-        source: slide.source,
         synopsis: slide.synopsis,
         posterUrl: artwork?.posterUrl ?? null,
         backdropUrl: artwork?.backdropUrl ?? null,
-        progressPct: visual.progressPct,
       };
     });
   }, [
@@ -1069,11 +1030,7 @@ export function LandingView({
     heroPool,
     locale,
     showcaseMedia,
-    t.common.formats.anime,
-    t.common.formats.movie,
-    t.common.formats.tv,
     t.landing.heroShowcase.slides,
-    t.landing.heroShowcase.trendingLabel,
     totalHeroBatches,
   ]);
 
@@ -1288,12 +1245,12 @@ export function LandingView({
                 <CinemaStaggerItem y={18} className="space-y-4">
                   <h1 className="font-display text-4xl font-extrabold tracking-tight text-ink sm:text-5xl lg:text-6xl xl:text-[64px] xl:leading-[1.01] dark:text-[#FFFFFA]">
                     {t.landing.titleBefore}{' '}
-                    <span className="bg-gradient-to-r from-[#9E2B40] via-[#BE2E49] to-[#B46E09] bg-clip-text text-transparent dark:from-[#DF5B72] dark:via-[#F28598] dark:to-[#EAB34B]">
+                    <span className="text-accent-bright">
                       {t.landing.titleAccent}
                     </span>
                     {t.landing.titleAfter}
                   </h1>
-                  <p className="max-w-xl text-sm leading-relaxed text-ink-secondary sm:text-base dark:text-[#B4B6C2]">
+                  <p className="max-w-xl text-base leading-relaxed text-ink-secondary sm:text-lg dark:text-[#C9CBD6]">
                     {t.landing.subtitle}
                   </p>
                 </CinemaStaggerItem>
@@ -1330,11 +1287,11 @@ export function LandingView({
                   className="w-full min-w-0 max-w-md rounded-2xl border border-[#8F9BB3] bg-white/95 p-4 text-ink shadow-[0_24px_56px_-14px_rgba(15,17,23,0.32)] backdrop-blur-xl sm:p-5 dark:border-white/20 dark:bg-[#101014]/82 dark:text-[#FFFFFA] dark:shadow-[inset_0_1px_0_rgba(255,255,250,0.12),0_22px_48px_-20px_rgba(0,0,0,0.8)]"
                 >
                   <div className="mb-3 flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase tracking-[0.18em] text-ink-secondary dark:text-[#B4B6C2]">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-secondary dark:text-[#B4B6C2]">
                       <span className="h-1.5 w-1.5 rounded-full bg-accent-bright dark:bg-[#DF5B72]" />
                       {t.landing.heroShowcase.featuredLabel}
                     </span>
-                    <span className="font-mono text-xs tabular-nums text-ink-muted dark:text-[#7B7E8C]">
+                    <span className="text-xs tabular-nums text-ink-muted dark:text-[#7B7E8C]">
                       {String(safeSlideIndex + 1).padStart(2, '0')} /{' '}
                       {String(slideCount).padStart(2, '0')}
                     </span>
@@ -1373,36 +1330,24 @@ export function LandingView({
                               <span
                                 className={`h-2 w-2 shrink-0 rounded-full ${FORMAT_DOT_CLASSES[activeSlide.formatKey]}`}
                               />
-                              <span className="truncate font-mono text-xs font-semibold uppercase tracking-wider text-ink-secondary dark:text-[#B4B6C2]">
-                                {activeSlide.progress
-                                  ? `${activeSlide.statusLabel} · ${activeSlide.progress}`
-                                  : activeSlide.statusLabel}
+                              <span className="truncate text-xs font-semibold text-ink-secondary dark:text-[#B4B6C2]">
+                                {t.common.formats[activeSlide.formatKey]} ·{' '}
+                                {activeSlide.year}
                               </span>
                             </div>
-                            <h2 className="truncate font-display text-xl font-extrabold tracking-tight text-ink sm:text-2xl dark:text-[#FFFFFA]">
+                            <h2 className="line-clamp-2 font-display text-xl font-extrabold leading-tight tracking-tight text-ink sm:text-2xl dark:text-[#FFFFFA]">
                               {activeSlide.title}
                             </h2>
                           </div>
 
-                          <span className="inline-flex h-8 shrink-0 items-center rounded-lg border border-gold/40 bg-gold-soft px-2.5 font-mono text-xs font-bold tabular-nums text-gold dark:border-[#EAB34B]/45 dark:bg-[#EAB34B]/15 dark:text-[#EAB34B]">
+                          <span className="inline-flex h-8 shrink-0 items-center rounded-lg border border-gold/40 bg-gold-soft px-2.5 text-xs font-bold tabular-nums text-gold dark:border-[#EAB34B]/45 dark:bg-[#EAB34B]/15 dark:text-[#EAB34B]">
                             ★ {activeSlide.score}
                           </span>
                         </div>
 
-                        <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-ink-secondary sm:text-sm dark:text-[#B4B6C2]">
+                        <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-ink-secondary dark:text-[#B4B6C2]">
                           {activeSlide.synopsis}
                         </p>
-
-                        <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-subtle dark:bg-white/10">
-                          <div
-                            className={`h-full rounded-full ${
-                              activeSlide.progressPct >= 100
-                                ? 'bg-status-completed dark:bg-[#34D399]'
-                                : 'bg-accent-bright dark:bg-[#DF5B72]'
-                            }`}
-                            style={{ width: `${activeSlide.progressPct}%` }}
-                          />
-                        </div>
                       </div>
                     </motion.div>
                   </AnimatePresence>
@@ -1453,7 +1398,7 @@ export function LandingView({
                           onClick={advanceHeroBatch}
                           aria-label={t.landing.heroShowcase.refreshBatchAria}
                           title={t.landing.heroShowcase.refreshBatchAria}
-                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface text-ink shadow-xs transition hover:border-accent-bright hover:bg-elevated active:scale-95 sm:h-9 sm:w-9 dark:border-white/15 dark:bg-[#181920]/90 dark:text-[#FFFFFA] dark:hover:border-[#DF5B72]/70 dark:hover:bg-[#232530]"
+                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface text-ink shadow-xs transition hover:border-accent-bright hover:bg-elevated active:scale-95 sm:h-10 sm:w-10 dark:border-white/15 dark:bg-[#181920]/90 dark:text-[#FFFFFA] dark:hover:border-[#DF5B72]/70 dark:hover:bg-[#232530]"
                         >
                           <svg
                             aria-hidden="true"
@@ -1475,7 +1420,7 @@ export function LandingView({
                         type="button"
                         onClick={handlePrevSlide}
                         aria-label={t.landing.heroShowcase.previousSlideAria}
-                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface text-ink shadow-xs transition hover:border-accent-bright hover:bg-elevated active:scale-95 sm:h-9 sm:w-9 dark:border-white/15 dark:bg-[#181920]/90 dark:text-[#FFFFFA] dark:hover:border-[#DF5B72]/70 dark:hover:bg-[#232530]"
+                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface text-ink shadow-xs transition hover:border-accent-bright hover:bg-elevated active:scale-95 sm:h-10 sm:w-10 dark:border-white/15 dark:bg-[#181920]/90 dark:text-[#FFFFFA] dark:hover:border-[#DF5B72]/70 dark:hover:bg-[#232530]"
                       >
                         <svg
                           aria-hidden="true"
@@ -1496,7 +1441,7 @@ export function LandingView({
                         type="button"
                         onClick={handleNextSlide}
                         aria-label={t.landing.heroShowcase.nextSlideAria}
-                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface text-ink shadow-xs transition hover:border-accent-bright hover:bg-elevated active:scale-95 sm:h-9 sm:w-9 dark:border-white/15 dark:bg-[#181920]/90 dark:text-[#FFFFFA] dark:hover:border-[#DF5B72]/70 dark:hover:bg-[#232530]"
+                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface text-ink shadow-xs transition hover:border-accent-bright hover:bg-elevated active:scale-95 sm:h-10 sm:w-10 dark:border-white/15 dark:bg-[#181920]/90 dark:text-[#FFFFFA] dark:hover:border-[#DF5B72]/70 dark:hover:bg-[#232530]"
                       >
                         <svg
                           aria-hidden="true"
@@ -1525,14 +1470,13 @@ export function LandingView({
         <section className="mx-auto w-full max-w-[1920px] px-4 py-12 sm:px-6 sm:py-16 lg:px-10">
           <div className="min-w-0 space-y-6">
             <CinemaReveal className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex min-w-0 items-center gap-3">
-                <span
-                  aria-hidden="true"
-                  className="h-5 w-1 shrink-0 rounded-full bg-accent"
-                />
-                <h2 className="truncate font-display text-xl font-extrabold tracking-tight text-ink sm:text-2xl">
+              <div className="min-w-0 space-y-1.5">
+                <h2 className="font-display text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
                   {t.landing.catalogSection.title}
                 </h2>
+                <p className="max-w-prose text-base text-ink-secondary">
+                  {t.landing.catalogSection.subtitle}
+                </p>
               </div>
 
               <div
@@ -1549,7 +1493,7 @@ export function LandingView({
                       role="tab"
                       aria-selected={active}
                       onClick={() => selectCatalogFormat(tab.key)}
-                      className={`relative inline-flex h-8 shrink-0 items-center justify-center rounded-xl px-3.5 text-xs font-semibold leading-none whitespace-nowrap transition-colors ${
+                      className={`relative inline-flex h-9 shrink-0 items-center justify-center rounded-xl px-3.5 text-xs font-semibold leading-none whitespace-nowrap transition-colors ${
                         active
                           ? 'text-accent-ink'
                           : 'text-ink-secondary hover:text-ink'
@@ -1621,7 +1565,7 @@ export function LandingView({
                             className="group flex min-w-0 flex-col gap-2.5"
                           >
                             <div
-                              className={`@container relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-line bg-gradient-to-br shadow-[inset_0_1px_0_rgba(255,255,250,0.08)] transition duration-300 group-hover:-translate-y-1.5 group-hover:border-accent-bright/65 group-hover:shadow-[0_18px_36px_-14px_rgba(145,47,64,0.38)] ${visual.gradient}`}
+                              className={`@container relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-line bg-gradient-to-br shadow-[inset_0_1px_0_rgba(255,255,250,0.08)] transition duration-300 group-hover:-translate-y-1.5 group-hover:border-accent-bright/65 ${visual.gradient}`}
                             >
                               {showRealPoster && posterUrl ? (
                                 <Image
@@ -1637,7 +1581,7 @@ export function LandingView({
                               )}
 
                               <div className="absolute inset-x-2 top-2 z-10 flex items-center justify-between gap-1">
-                                <span className="inline-flex h-6 items-center gap-1 rounded-lg border border-[#EAB34B]/45 bg-black/75 px-2 font-mono text-xs font-bold tabular-nums text-[#EAB34B] backdrop-blur-md">
+                                <span className="inline-flex h-6 items-center gap-1 rounded-lg border border-[#EAB34B]/45 bg-black/75 px-2 text-xs font-bold tabular-nums text-[#EAB34B] backdrop-blur-md">
                                   ★ {card.score}
                                 </span>
                                 <span
@@ -1648,13 +1592,15 @@ export function LandingView({
                               </div>
 
                               <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/92 via-black/50 to-transparent px-2.5 pb-2.5 pt-9">
-                                <div className="flex min-w-0 items-center justify-between gap-1.5 font-mono text-xs font-medium tabular-nums text-[#FFFFFA]/90">
+                                <div className="flex min-w-0 items-center justify-between gap-1.5 text-xs font-medium tabular-nums text-[#FFFFFA]/90">
                                   <span className="hidden min-w-0 truncate @[8.5rem]:block">
                                     {card.statusLabel}
                                   </span>
-                                  <span className="ml-auto shrink-0">
-                                    {card.progress}
-                                  </span>
+                                  {card.formatKey === 'movie' ? null : (
+                                    <span className="ml-auto shrink-0">
+                                      {card.progress}
+                                    </span>
+                                  )}
                                 </div>
                               </div>
 
@@ -1687,7 +1633,7 @@ export function LandingView({
                                   {card.title}
                                 </h3>
                               </div>
-                              <p className="truncate font-mono text-xs tabular-nums text-ink-muted">
+                              <p className="truncate text-xs tabular-nums text-ink-muted">
                                 {card.formatLabel} · {card.year}
                               </p>
                             </div>
@@ -1732,13 +1678,6 @@ export function LandingView({
           <div className="mx-auto w-full max-w-[1920px] px-4 py-14 sm:px-6 sm:py-18 lg:px-10">
             <CinemaReveal className="space-y-2">
               <div className="flex items-center gap-2.5">
-                <span
-                  aria-hidden="true"
-                  className="h-5 w-1 shrink-0 rounded-full bg-accent"
-                />
-                <p className="font-mono text-xs font-semibold uppercase tracking-widest text-accent-bright">
-                  {t.landing.pillarsSection.eyebrow}
-                </p>
               </div>
               <h2 className="font-display text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
                 {t.landing.pillarsSection.title}
@@ -1750,16 +1689,7 @@ export function LandingView({
                 <CinemaStaggerItem key={pillar.number} className="flex min-w-0">
                   <article className="velvet-surface group flex w-full min-w-0 flex-col justify-between rounded-2xl p-5 transition duration-300 hover:-translate-y-1 hover:border-accent-bright/45">
                     <div>
-                      <div className="mb-3.5 flex items-center justify-between gap-2">
-                        <span className="font-mono text-xs font-extrabold text-accent-bright">
-                          {pillar.number}
-                        </span>
-                        <span className="rounded-lg border border-line bg-elevated px-2.5 py-0.5 text-xs font-medium text-ink-secondary">
-                          {pillar.tag}
-                        </span>
-                      </div>
-
-                      <BentoPillarPreview
+                                            <BentoPillarPreview
                         pillarNumber={pillar.number}
                         demoEpisode={demoEpisode}
                         onIncrementEpisode={() =>
@@ -1768,10 +1698,13 @@ export function LandingView({
                       />
 
                       <h3 className="font-display text-base font-bold leading-snug text-ink">
+                        <span className="mr-2 text-accent-bright">
+                          {Number(pillar.number)}.
+                        </span>
                         {pillar.title}
                       </h3>
 
-                      <p className="mt-2 text-xs leading-relaxed text-ink-secondary">
+                      <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
                         {pillar.description}
                       </p>
                     </div>
@@ -1799,9 +1732,6 @@ export function LandingView({
                 className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-gold/55 to-transparent"
               />
               <div className="relative mx-auto max-w-2xl space-y-4">
-                <span className="inline-flex h-7 items-center rounded-full border border-accent/40 bg-accent-soft px-3.5 font-mono text-xs font-semibold uppercase tracking-wider text-accent-bright">
-                  {t.landing.finalCta.eyebrow}
-                </span>
                 <h2 className="font-display text-2xl font-extrabold tracking-tight text-ink sm:text-4xl">
                   {t.landing.finalCta.title}
                 </h2>
@@ -1815,32 +1745,17 @@ export function LandingView({
         </section>
       </main>
 
-      <footer className="border-t border-line bg-surface/50 py-6">
-        <div className="mx-auto flex w-full max-w-[1920px] flex-col items-center justify-between gap-3 px-4 text-center text-xs text-ink-muted sm:flex-row sm:px-6 sm:text-left lg:px-10">
-          <KomaLogo variant="full" size="sm" />
-
-          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
-            <Link
-              href="/privacy"
-              className="font-medium text-ink-secondary transition hover:text-ink"
-            >
-              {t.landing.footer.privacyLink}
-            </Link>
-            <Link
-              href="/terms"
-              className="font-medium text-ink-secondary transition hover:text-ink"
-            >
-              {t.landing.footer.termsLink}
-            </Link>
-            <span
-              className="hidden text-line-strong sm:inline"
-              aria-hidden="true"
-            >
-              |
-            </span>
-            <span className="font-mono text-xs">
-              {t.landing.footer.copyright}
-            </span>
+      <footer className="border-t border-line bg-surface/50 py-8">
+        <div className="mx-auto w-full max-w-[1920px] space-y-4 px-4 text-sm text-ink-muted sm:px-6 lg:px-10">
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+            <KomaLogo variant="full" size="sm" />
+            <SiteFooterLinks />
+          </div>
+          <div className="flex flex-col gap-2 border-t border-line pt-4 lg:flex-row lg:justify-between lg:gap-8">
+            <p className="max-w-prose leading-relaxed">
+              {t.landing.footer.attribution}
+            </p>
+            <p className="shrink-0">{t.landing.footer.copyright}</p>
           </div>
         </div>
       </footer>

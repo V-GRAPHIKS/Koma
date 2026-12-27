@@ -8,6 +8,7 @@ import {
   integer,
   pgEnum,
   pgTable,
+  primaryKey,
   smallint,
   text,
   timestamp,
@@ -15,6 +16,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { PROFILE_IMAGE_KINDS } from '../lib/profile-images';
+import { REPORT_REASONS } from '../lib/report-reasons';
 
 const bytea = customType<{ data: Buffer }>({
   dataType: () => 'bytea',
@@ -26,6 +28,7 @@ export const profileImageKindEnum = pgEnum(
   'profile_image_kind',
   PROFILE_IMAGE_KINDS
 );
+export const reportReasonEnum = pgEnum('report_reason', REPORT_REASONS);
 export const entryStatusEnum = pgEnum('entry_status', [
   'watching',
   'completed',
@@ -293,6 +296,60 @@ export const messages = pgTable(
     ),
   ]
 );
+
+/** `blockerId` does not want any contact with `blockedId`. */
+export const blocks = pgTable(
+  'blocks',
+  {
+    blockerId: uuid('blocker_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    blockedId: uuid('blocked_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.blockerId, table.blockedId] }),
+    index('blocks_blocked_idx').on(table.blockedId),
+    check('blocks_not_self', sql`${table.blockerId} <> ${table.blockedId}`),
+  ]
+);
+
+/** Kept when the reporter leaves, removed with the reported account. */
+export const reports = pgTable(
+  'reports',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    reporterId: uuid('reporter_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    reportedId: uuid('reported_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    reason: reportReasonEnum('reason').notNull(),
+    details: text('details'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index('reports_reporter_idx').on(table.reporterId),
+    index('reports_reported_idx').on(table.reportedId),
+  ]
+);
+
+/** Messages from the support page, also from people without an account. */
+export const supportMessages = pgTable('support_messages', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  email: text('email').notNull(),
+  body: text('body').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
 
 export const usersRelations = relations(users, ({ many }) => ({
   entries: many(userEntries),

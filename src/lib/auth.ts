@@ -8,36 +8,21 @@ import { cache } from 'react';
 import { db } from '@/db';
 import { accounts, sessions, users, verifications } from '@/db/schema';
 import {
+  buildSocialProviders,
+  isPasswordAuthEnabled,
+} from '@/lib/auth/sign-in-methods';
+import {
   buildUsernameBase,
   resolveAvailableUsername,
   USERNAME_REGEX,
 } from '@/lib/auth/username';
-import { sendPasswordResetEmail } from '@/lib/email/resend';
+import {
+  isEmailConfigured,
+  sendExistingAccountEmail,
+  sendPasswordResetEmail,
+  sendVerificationEmail,
+} from '@/lib/email/email';
 import { randomAvatarPreset } from '@/lib/profile-images';
-
-export function isGoogleAuthConfigured(): boolean {
-  return Boolean(
-    process.env.GOOGLE_CLIENT_ID?.trim() &&
-      process.env.GOOGLE_CLIENT_SECRET?.trim(),
-  );
-}
-
-function buildSocialProviders() {
-  const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
-  const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
-
-  if (!googleClientId || !googleClientSecret) {
-    return undefined;
-  }
-
-  return {
-    google: {
-      clientId: googleClientId,
-      clientSecret: googleClientSecret,
-      prompt: 'select_account' as const,
-    },
-  };
-}
 
 async function isUsernameTaken(candidate: string): Promise<boolean> {
   const existing = await db
@@ -106,6 +91,9 @@ export interface AuthSession {
   };
 }
 
+/** The login page sends whoever is signed in to the library. */
+const EMAIL_CONFIRMED_PATH = '/login?confirmed=1';
+
 export const auth = betterAuth({
   trustedOrigins: resolveTrustedOrigins(),
   database: drizzleAdapter(db, {
@@ -118,21 +106,30 @@ export const auth = betterAuth({
     },
   }),
   emailAndPassword: {
-    enabled: true,
+    enabled: isPasswordAuthEnabled(),
     revokeSessionsOnPasswordReset: true,
+    requireEmailVerification: isEmailConfigured(),
     async sendResetPassword({ user, url }) {
-      try {
-        await sendPasswordResetEmail({
-          to: user.email,
-          name: user.name,
-          resetUrl: url,
-        });
-      } catch (error) {
-        console.error(
-          '[BetterAuth sendResetPassword] Unexpected error:',
-          error instanceof Error ? error.name : 'UnknownError',
-        );
-      }
+      await sendPasswordResetEmail({ to: user.email, name: user.name, url });
+    },
+    async onExistingUserSignUp({ user }) {
+      await sendExistingAccountEmail({ to: user.email, name: user.name });
+    },
+  },
+  emailVerification: {
+    sendOnSignUp: isEmailConfigured(),
+    // Accounts created before this existed confirm on their next sign-in.
+    sendOnSignIn: true,
+    autoSignInAfterVerification: true,
+    expiresIn: 24 * 60 * 60,
+    async sendVerificationEmail({ user, url }) {
+      const link = new URL(url);
+      link.searchParams.set('callbackURL', EMAIL_CONFIRMED_PATH);
+      await sendVerificationEmail({
+        to: user.email,
+        name: user.name,
+        url: link.toString(),
+      });
     },
   },
   socialProviders: buildSocialProviders(),
@@ -140,9 +137,9 @@ export const auth = betterAuth({
     accountLinking: {
       enabled: true,
       trustedProviders: ['google'],
-      // Manual email/password sign-up does not run an email-verification flow,
-      // so allow trusted Google sign-ins with the same verified email to link.
-      requireLocalEmailVerified: false,
+      // Otherwise someone could register another person's email and keep access
+      // after the owner signs in with Google or Discord.
+      requireLocalEmailVerified: true,
     },
   },
   user: {
@@ -175,7 +172,7 @@ export const auth = betterAuth({
     user: {
       create: {
         before: async (user) => {
-          // Google accounts bring their own photo; the others start with a preset.
+          // Accounts without a photo of their own start with a preset.
           const image = user.image || randomAvatarPreset();
           const rawUsername =
             typeof user.username === 'string' ? user.username.trim() : '';
@@ -203,10 +200,7 @@ export const auth = betterAuth({
             };
           }
 
-          const baseUsername = buildUsernameBase({
-            email: typeof user.email === 'string' ? user.email : null,
-            name: typeof user.name === 'string' ? user.name : null,
-          });
+          const baseUsername = buildUsernameBase(user.name);
           const generatedUsername = await resolveAvailableUsername(
             baseUsername,
             isUsernameTaken,

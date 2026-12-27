@@ -33,16 +33,19 @@ function resolveColumnsForWidth(
   viewMode: MediaGridViewMode,
 ): number {
   if (viewMode === 'gallery') {
-    if (width >= 1680) {
+    if (width >= 1480) {
+      return 7;
+    }
+    if (width >= 1240) {
       return 6;
     }
-    if (width >= 1360) {
+    if (width >= 960) {
       return 5;
     }
-    if (width >= 1040) {
+    if (width >= 720) {
       return 4;
     }
-    if (width >= 740) {
+    if (width >= 500) {
       return 3;
     }
     return 2;
@@ -231,7 +234,7 @@ export function VirtualizedMediaGrid<T>({
             <button
               type="button"
               onClick={onLoadMore}
-              className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl border border-line bg-surface px-5 text-xs font-semibold leading-none whitespace-nowrap text-ink transition hover:border-accent-bright/60 hover:text-accent-bright"
+              className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl border border-line bg-surface px-5 text-xs font-semibold leading-none whitespace-nowrap text-ink transition hover:border-accent-bright/60 hover:text-accent-bright"
             >
               {t.common.grid.loadMore}
             </button>

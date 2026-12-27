@@ -1,11 +1,21 @@
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { LoginForm } from '@/components/auth/login-form';
-import { getSessionFromHeaders, isGoogleAuthConfigured } from '@/lib/auth';
+import { getSessionFromHeaders } from '@/lib/auth';
+import {
+  getSignInMethods,
+  type SignInMethods,
+} from '@/lib/auth/sign-in-methods';
 import {
   getShowcaseMedia,
   type ShowcaseMediaMap,
 } from '@/lib/showcase/showcase-media';
+
+export const metadata: Metadata = {
+  title: 'Iniciar sessão — Koma',
+  description: 'Entra na tua conta Koma.',
+};
 
 function AuthSplitSkeleton() {
   return (
@@ -22,32 +32,27 @@ function AuthSplitSkeleton() {
 
 async function GuestOnlyLogin({
   showcaseMedia,
-  googleAuthEnabled,
+  methods,
 }: {
   showcaseMedia: ShowcaseMediaMap;
-  googleAuthEnabled: boolean;
+  methods: SignInMethods;
 }) {
   const session = await getSessionFromHeaders();
   if (session) {
     redirect('/library');
   }
-  return (
-    <LoginForm
-      showcaseMedia={showcaseMedia}
-      googleAuthEnabled={googleAuthEnabled}
-    />
-  );
+  return <LoginForm showcaseMedia={showcaseMedia} methods={methods} />;
 }
 
 export default async function LoginPage() {
   const showcaseMedia = await getShowcaseMedia();
-  const googleAuthEnabled = isGoogleAuthConfigured();
+  const methods = getSignInMethods();
 
   return (
     <Suspense fallback={<AuthSplitSkeleton />}>
       <GuestOnlyLogin
         showcaseMedia={showcaseMedia}
-        googleAuthEnabled={googleAuthEnabled}
+        methods={methods}
       />
     </Suspense>
   );

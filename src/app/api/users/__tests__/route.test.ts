@@ -5,6 +5,7 @@ import { RATE_LIMIT_PRESETS, resetRateLimitStore } from '@/lib/security/rate-lim
 const { selectMock } = vi.hoisted(() => ({ selectMock: vi.fn() }));
 
 vi.mock('@/db', () => ({ db: { select: selectMock } }));
+vi.mock('@/lib/auth', () => ({ getSessionFromHeaders: async () => null }));
 
 import { GET } from '../route';
 

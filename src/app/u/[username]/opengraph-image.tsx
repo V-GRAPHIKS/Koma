@@ -9,6 +9,7 @@ import type {
   PublicUserProfileDTO,
   UserProfileStatsDTO,
 } from '@/types/media';
+import { resolveSiteUrl } from '@/lib/site-url';
 
 export const alt = 'Perfil Público — Koma';
 export const size = {
@@ -530,7 +531,7 @@ export default async function OpenGraphImage({
             </div>
 
             <span style={{ color: '#FFFFFA', fontWeight: 700 }}>
-              koma-list.vercel.app/u/{profile.username}
+              {resolveSiteUrl().host}/u/{profile.username}
             </span>
           </div>
         </div>

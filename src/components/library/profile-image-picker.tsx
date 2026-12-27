@@ -69,7 +69,7 @@ export function ProfileImagePicker({
       <div className="flex items-center justify-between gap-3">
         <span
           aria-hidden="true"
-          className="text-xs font-semibold uppercase tracking-wider text-ink-secondary"
+          className="text-xs font-semibold text-ink-secondary"
         >
           {labels.label}
         </span>
@@ -96,7 +96,7 @@ export function ProfileImagePicker({
       <button
         type="button"
         onClick={() => inputRef.current?.click()}
-        className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface px-4 text-xs font-semibold leading-none text-ink transition hover:border-accent-bright/60 hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:opacity-60"
+        className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface px-4 text-xs font-semibold leading-none text-ink transition hover:border-accent-bright/60 hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:opacity-60"
       >
         <svg
           aria-hidden="true"
@@ -116,7 +116,7 @@ export function ProfileImagePicker({
       </button>
       <p
         role={hasFailed ? 'alert' : undefined}
-        className={`text-xs leading-relaxed ${
+        className={`text-sm leading-relaxed ${
           hasFailed ? 'text-accent-bright' : 'text-ink-muted'
         }`}
       >

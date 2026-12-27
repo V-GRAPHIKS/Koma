@@ -33,6 +33,7 @@ const searchSchema = z.object({
         title: optionalText,
         original_title: optionalText,
         overview: optionalText,
+        backdrop_path: optionalText,
         first_air_date: optionalText,
         release_date: optionalText,
         genre_ids: z.array(z.number().int()).nullable().optional(),
@@ -168,14 +169,19 @@ function pickAnimeMatch(
   return parent?.result ?? null;
 }
 
+export interface AnimeTmdbDetails {
+  synopsisPt: string | null;
+  backdropPath: string | null;
+}
+
 /**
- * AniList only publishes English synopses, so the Portuguese one comes from the
- * matching TMDB title. Resolves to `null` when there is no confident match.
+ * AniList only publishes English synopses and low wide banners, so both come
+ * from the matching TMDB title. `null` when there is no confident match.
  */
-export async function fetchAnimePortugueseSynopsis(
+export async function fetchAnimeTmdbDetails(
   anime: AnimeReference,
   signal?: AbortSignal,
-): Promise<string | null> {
+): Promise<AnimeTmdbDetails | null> {
   const titles = anime.titles.flatMap((title) =>
     title?.trim() ? [parseTitle(title)] : [],
   );
@@ -192,15 +198,24 @@ export async function fetchAnimePortugueseSynopsis(
       );
       const match = pickAnimeMatch(parsed.data?.results ?? [], titles, anime);
       if (match) {
-        return (
-          match.overview?.trim() ||
-          (await fetchPortugueseSynopsis(type, match.id, signal))
-        );
+        return {
+          synopsisPt:
+            match.overview?.trim() ||
+            (await fetchPortugueseSynopsis(type, match.id, signal)),
+          backdropPath: match.backdrop_path ?? null,
+        };
       }
     }
   } catch {
-    // The caller falls back to the English synopsis.
+    // The caller falls back to what AniList has.
   }
 
   return null;
+}
+
+export async function fetchAnimePortugueseSynopsis(
+  anime: AnimeReference,
+  signal?: AbortSignal,
+): Promise<string | null> {
+  return (await fetchAnimeTmdbDetails(anime, signal))?.synopsisPt ?? null;
 }

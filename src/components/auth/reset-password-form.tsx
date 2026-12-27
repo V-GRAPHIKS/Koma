@@ -7,6 +7,7 @@ import { useI18n } from '@/components/providers/preferences-provider';
 import { KomaLogo } from '@/components/shared/koma-logo';
 import { CinemaReveal } from '@/components/shared/motion-primitives';
 import { LocaleControls } from '@/components/shared/locale-controls';
+import { SiteFooterLinks } from '@/components/shared/site-footer-links';
 import { authClient } from '@/lib/auth-client';
 import type { ShowcaseMediaMap } from '@/lib/showcase/showcase-media';
 import { AuthVisualPanel } from './auth-visual-panel';
@@ -80,7 +81,7 @@ export function ResetPasswordForm({ showcaseMedia }: ResetPasswordFormProps) {
         <div className="flex h-14 min-w-0 items-center justify-between gap-2 sm:gap-3">
           <Link
             href="/login"
-            className="inline-flex h-9 min-w-0 items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-surface px-3 text-xs font-semibold leading-none text-ink shadow-xs transition hover:border-accent-bright/60 hover:bg-elevated sm:gap-2 sm:px-3.5"
+            className="inline-flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-surface px-3 text-xs font-semibold leading-none text-ink shadow-xs transition hover:border-accent-bright/60 hover:bg-elevated sm:gap-2 sm:px-3.5"
           >
             <span aria-hidden="true" className="shrink-0">
               ←
@@ -97,40 +98,34 @@ export function ResetPasswordForm({ showcaseMedia }: ResetPasswordFormProps) {
         >
           {isInvalidTokenState ? (
             <div className="velvet-surface space-y-5 rounded-3xl border-status-dropped/35 p-6 sm:p-7">
-              <span className="inline-flex rounded-full border border-status-dropped/35 bg-status-dropped-soft px-3 py-1 font-mono text-xs font-semibold uppercase tracking-wider text-status-dropped">
-                {t.auth.resetPassword.invalidLinkBadge}
-              </span>
               <div className="space-y-2">
                 <h1 className="font-display text-2xl font-extrabold tracking-tight text-ink">
                   {t.auth.resetPassword.invalidLinkTitle}
                 </h1>
-                <p className="text-xs leading-relaxed text-ink-secondary sm:text-sm">
+                <p className="text-sm leading-relaxed text-ink-secondary">
                   {t.auth.resetPassword.invalidLinkDescription}
                 </p>
               </div>
               <Link
                 href="/forgot-password"
-                className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-accent px-4 text-sm font-semibold text-accent-ink transition duration-200 hover:bg-accent-hover hover:shadow-[0_10px_24px_-8px_rgba(145,47,64,0.6)] active:scale-[0.985]"
+                className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-accent px-4 text-sm font-semibold text-accent-ink transition duration-200 hover:bg-accent-hover active:scale-[0.985]"
               >
                 {t.auth.resetPassword.requestNewLink}
               </Link>
             </div>
           ) : isSuccess ? (
             <div className="velvet-surface space-y-5 rounded-3xl border-status-completed/35 p-6 sm:p-7">
-              <span className="inline-flex rounded-full border border-status-completed/35 bg-status-completed-soft px-3 py-1 font-mono text-xs font-semibold uppercase tracking-wider text-status-completed">
-                {t.auth.resetPassword.successBadge}
-              </span>
               <div className="space-y-2">
                 <h1 className="font-display text-2xl font-extrabold tracking-tight text-ink">
                   {t.auth.resetPassword.successTitle}
                 </h1>
-                <p className="text-xs leading-relaxed text-ink-secondary sm:text-sm">
+                <p className="text-sm leading-relaxed text-ink-secondary">
                   {t.auth.resetPassword.successDescription}
                 </p>
               </div>
               <Link
                 href="/login"
-                className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-accent px-4 text-sm font-semibold text-accent-ink transition duration-200 hover:bg-accent-hover hover:shadow-[0_10px_24px_-8px_rgba(145,47,64,0.6)] active:scale-[0.985]"
+                className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-accent px-4 text-sm font-semibold text-accent-ink transition duration-200 hover:bg-accent-hover active:scale-[0.985]"
               >
                 {t.auth.resetPassword.goToLogin}
               </Link>
@@ -145,9 +140,6 @@ export function ResetPasswordForm({ showcaseMedia }: ResetPasswordFormProps) {
                 >
                   <KomaLogo variant="full" size="sm" />
                 </Link>
-                <p className="font-mono text-xs font-semibold uppercase tracking-widest text-accent-bright">
-                  {t.auth.resetPassword.eyebrow}
-                </p>
                 <h1 className="font-display text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
                   {t.auth.resetPassword.title}
                 </h1>
@@ -160,7 +152,7 @@ export function ResetPasswordForm({ showcaseMedia }: ResetPasswordFormProps) {
                 <div className="space-y-1.5">
                   <label
                     htmlFor="reset-new-password"
-                    className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary"
+                    className="block text-xs font-semibold text-ink-secondary"
                   >
                     {t.auth.resetPassword.newPasswordLabel}
                   </label>
@@ -180,7 +172,7 @@ export function ResetPasswordForm({ showcaseMedia }: ResetPasswordFormProps) {
                 <div className="space-y-1.5">
                   <label
                     htmlFor="reset-confirm-password"
-                    className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary"
+                    className="block text-xs font-semibold text-ink-secondary"
                   >
                     {t.auth.resetPassword.confirmPasswordLabel}
                   </label>
@@ -208,7 +200,7 @@ export function ResetPasswordForm({ showcaseMedia }: ResetPasswordFormProps) {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-accent px-4 text-sm font-semibold leading-none whitespace-nowrap text-accent-ink shadow-xs transition duration-200 hover:bg-accent-hover hover:shadow-[0_10px_24px_-8px_rgba(145,47,64,0.6)] active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-accent px-4 text-sm font-semibold leading-none whitespace-nowrap text-accent-ink shadow-xs transition duration-200 hover:bg-accent-hover active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {isSubmitting
                     ? t.auth.resetPassword.submitting
@@ -219,17 +211,7 @@ export function ResetPasswordForm({ showcaseMedia }: ResetPasswordFormProps) {
           )}
         </CinemaReveal>
 
-        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-xs text-ink-muted">
-          <span className="font-mono">koma-list.vercel.app</span>
-          <span aria-hidden="true">·</span>
-          <Link href="/privacy" className="transition hover:text-ink">
-            {t.landing.footer.privacyLink}
-          </Link>
-          <span aria-hidden="true">·</span>
-          <Link href="/terms" className="transition hover:text-ink">
-            {t.landing.footer.termsLink}
-          </Link>
-        </div>
+        <SiteFooterLinks className="justify-center" />
       </div>
     </div>
   );

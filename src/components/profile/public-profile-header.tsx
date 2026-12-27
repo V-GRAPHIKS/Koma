@@ -76,9 +76,6 @@ export function PublicProfileHeader({
     viewerUser !== null &&
     viewerUser.username.toLowerCase() === profile.username.toLowerCase();
 
-  const badge = profile.isPrivate
-    ? t.publicProfile.privateBadge
-    : t.publicProfile.badge;
   const initials = computeUserInitials(profile.name, profile.username);
 
   return (
@@ -114,9 +111,6 @@ export function PublicProfileHeader({
                 </>
               )}
             </Link>
-            <span className="hidden h-6 items-center rounded-full border border-line bg-surface px-2.5 font-mono text-xs font-semibold uppercase tracking-widest text-ink-secondary md:inline-flex">
-              {badge}
-            </span>
           </div>
 
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
@@ -128,7 +122,7 @@ export function PublicProfileHeader({
                   {isOwnProfile ? null : (
                     <Link
                       href="/library"
-                      className="hidden h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-accent px-4 leading-none whitespace-nowrap text-accent-ink shadow-xs transition hover:bg-accent-hover sm:inline-flex"
+                      className="hidden h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-accent px-4 leading-none whitespace-nowrap text-accent-ink shadow-xs transition hover:bg-accent-hover sm:inline-flex"
                     >
                       {t.publicProfile.myLibrary}
                     </Link>
@@ -139,13 +133,13 @@ export function PublicProfileHeader({
                 <>
                   <Link
                     href="/login"
-                    className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface px-2 text-xs font-semibold leading-none whitespace-nowrap text-ink shadow-xs transition hover:border-accent-bright/70 hover:bg-elevated sm:px-3"
+                    className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface px-2 text-xs font-semibold leading-none whitespace-nowrap text-ink shadow-xs transition hover:border-accent-bright/70 hover:bg-elevated sm:px-3"
                   >
                     {t.publicProfile.signIn}
                   </Link>
                   <Link
                     href="/register"
-                    className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl bg-accent px-2 leading-none whitespace-nowrap text-accent-ink shadow-xs transition hover:bg-accent-hover sm:px-4"
+                    className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-accent px-2 leading-none whitespace-nowrap text-accent-ink shadow-xs transition hover:bg-accent-hover sm:px-4"
                   >
                     {t.publicProfile.register}
                   </Link>
@@ -226,14 +220,17 @@ export function PublicProfileHeader({
                 </div>
 
                 <div className="min-w-0 flex-1 space-y-2">
+                  {profile.isPrivate || isOwnProfile ? (
                   <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-2.5">
-                    <span
-                      className={`inline-flex h-5 shrink-0 items-center rounded-full border border-accent/35 px-2.5 font-mono text-xs font-semibold uppercase tracking-widest text-accent-bright ${
-                        profile.coverUrl ? 'bg-canvas/85' : 'bg-accent-soft'
-                      }`}
-                    >
-                      {badge}
-                    </span>
+                    {profile.isPrivate ? (
+                      <span
+                        className={`inline-flex h-5 shrink-0 items-center rounded-full border border-accent/35 px-2.5 text-xs font-semibold text-accent-bright ${
+                          profile.coverUrl ? 'bg-canvas/85' : 'bg-accent-soft'
+                        }`}
+                      >
+                        {t.publicProfile.privateBadge}
+                      </span>
+                    ) : null}
                     {isOwnProfile ? (
                       <span
                         className={`inline-flex h-5 shrink-0 items-center rounded-full border border-status-completed/40 px-2.5 text-xs font-semibold leading-none whitespace-nowrap text-status-completed ${
@@ -246,16 +243,20 @@ export function PublicProfileHeader({
                       </span>
                     ) : null}
                   </div>
+                  ) : null}
 
                   <h1 className="min-w-0 break-words font-display text-3xl font-extrabold leading-tight tracking-tight text-ink sm:text-4xl">
                     {profile.name}
                   </h1>
 
                   <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-ink-secondary sm:text-sm">
-                    <span className="break-all font-mono font-semibold text-ink">
+                    <span className="break-all font-semibold text-ink">
                       @{profile.username}
                     </span>
-                    <span className="text-ink-muted" aria-hidden="true">
+                    <span
+                      className="hidden text-ink-muted sm:inline"
+                      aria-hidden="true"
+                    >
                       ·
                     </span>
                     <span>
@@ -264,7 +265,7 @@ export function PublicProfileHeader({
                   </div>
 
                   {profile.bio && profile.bio.trim().length > 0 ? (
-                    <p className="max-w-2xl whitespace-pre-line break-words pt-1 text-sm leading-relaxed text-ink-secondary sm:text-[15px]">
+                    <p className="max-w-2xl whitespace-pre-line break-words pt-1 text-sm leading-relaxed text-ink-secondary sm:text-base">
                       {profile.bio}
                     </p>
                   ) : null}
@@ -288,7 +289,7 @@ export function PublicProfileHeader({
                 <button
                   type="button"
                   onClick={() => void handleCopyProfileLink()}
-                  className={`inline-flex h-10 min-w-0 shrink-0 items-center justify-center gap-2 rounded-xl border px-4 text-xs font-semibold leading-none whitespace-nowrap backdrop-blur-md transition ${
+                  className={`inline-flex h-11 min-w-0 shrink-0 items-center justify-center gap-2 rounded-xl border px-4 text-xs font-semibold leading-none whitespace-nowrap backdrop-blur-md transition ${
                     copied
                       ? 'border-status-completed/55 bg-status-completed-soft text-status-completed'
                       : 'border-line-strong bg-surface text-ink shadow-xs hover:border-accent-bright/70 hover:bg-elevated hover:text-accent-bright dark:bg-surface/90'
@@ -341,7 +342,7 @@ export function PublicProfileHeader({
                   <button
                     type="button"
                     onClick={() => setIsEditing(true)}
-                    className="inline-flex h-10 min-w-0 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface px-4 text-xs font-semibold leading-none whitespace-nowrap text-ink shadow-xs transition hover:border-accent-bright/70 hover:bg-elevated"
+                    className="inline-flex h-11 min-w-0 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface px-4 text-xs font-semibold leading-none whitespace-nowrap text-ink shadow-xs transition hover:border-accent-bright/70 hover:bg-elevated"
                   >
                     {t.profileModal.title}
                   </button>
@@ -350,7 +351,7 @@ export function PublicProfileHeader({
                 {isOwnProfile ? (
                   <Link
                     href="/library?friends=1"
-                    className="inline-flex h-10 min-w-0 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface px-4 text-xs font-semibold leading-none whitespace-nowrap text-ink shadow-xs transition hover:border-accent-bright/70 hover:bg-elevated"
+                    className="inline-flex h-11 min-w-0 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface px-4 text-xs font-semibold leading-none whitespace-nowrap text-ink shadow-xs transition hover:border-accent-bright/70 hover:bg-elevated"
                   >
                     {t.friends.title}
                   </Link>
@@ -359,7 +360,7 @@ export function PublicProfileHeader({
                 {isOwnProfile ? (
                   <Link
                     href="/library"
-                    className="inline-flex h-10 min-w-0 shrink-0 items-center justify-center rounded-xl bg-accent px-4 text-xs font-semibold leading-none whitespace-nowrap text-accent-ink shadow-xs transition hover:bg-accent-hover"
+                    className="inline-flex h-11 min-w-0 shrink-0 items-center justify-center rounded-xl bg-accent px-4 text-xs font-semibold leading-none whitespace-nowrap text-accent-ink shadow-xs transition hover:bg-accent-hover"
                   >
                     <span className="truncate">
                       {t.publicProfile.editOwnLibrary}

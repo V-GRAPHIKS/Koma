@@ -6,6 +6,7 @@ import {
   serializeUserEntry,
   type EntryWithMediaRow,
 } from '@/lib/entries/entries.service';
+import { hasBlocked, noBlockBetween } from '@/lib/users/blocks.service';
 import type { ListEntriesQueryInput } from '@/lib/validation/entries';
 import type {
   EntryStatus,
@@ -159,10 +160,12 @@ const PLAIN_CHARS = 'aaaaaaeeeeiiiiooooouuuucn';
 
 /**
  * Finds people by any part of the username or by the start of any word of the
- * name, ignoring case and accents. Exact usernames come first.
+ * name, ignoring case and accents. Exact usernames come first. Leaves out
+ * people who blocked the viewer or were blocked by them.
  */
 export async function searchPublicUsers(
   query: string,
+  viewerId: string | null,
 ): Promise<UserSearchResultDTO[]> {
   const term = query
     .trim()
@@ -185,7 +188,12 @@ export async function searchPublicUsers(
     })
     .from(users)
     .where(
-      sql`${usernamePosition} > 0 or strpos(' ' || ${plainName}, ${` ${term}`}) > 0`,
+      and(
+        sql`(${usernamePosition} > 0 or strpos(' ' || ${plainName}, ${` ${term}`}) > 0)`,
+        viewerId === null
+          ? undefined
+          : noBlockBetween(users.id, sql`${viewerId}::uuid`),
+      ),
     )
     .orderBy(
       sql`case when lower(${users.username}) = ${term} then 0 when ${usernamePosition} = 1 then 1 else 2 end`,
@@ -359,6 +367,10 @@ export async function getPublicUserProfile(
 ): Promise<PublicProfileResponse> {
   const profile = await findPublicUserByUsername(username);
   if (!profile) {
+    throw new UserNotFoundError();
+  }
+
+  if (viewerId !== null && (await hasBlocked(profile.id, viewerId))) {
     throw new UserNotFoundError();
   }
 
