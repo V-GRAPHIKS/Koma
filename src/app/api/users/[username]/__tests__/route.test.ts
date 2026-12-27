@@ -1,12 +1,18 @@
 import { NextRequest } from 'next/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EntryValidationError } from '@/lib/entries/entries.service';
-import { UserNotFoundError } from '@/lib/users/profile.service';
+import type { AuthSession } from '@/lib/auth';
+import {
+  PrivateProfileError,
+  UserNotFoundError,
+} from '@/lib/users/profile.service';
 import type { PublicProfileResponse } from '@/types/media';
 
 vi.mock('@/db', () => ({
   db: {},
 }));
+
+vi.mock('@/lib/auth', () => ({ getSessionFromHeaders: vi.fn() }));
 
 vi.mock('@/lib/users/profile.service', async (importOriginal) => {
   const actual =
@@ -17,6 +23,7 @@ vi.mock('@/lib/users/profile.service', async (importOriginal) => {
   };
 });
 
+import { getSessionFromHeaders } from '@/lib/auth';
 import { getPublicUserProfile } from '@/lib/users/profile.service';
 import { GET } from '../route';
 
@@ -30,6 +37,7 @@ const samplePublicProfile: PublicProfileResponse = {
     avatarUrl: null,
     coverUrl: null,
     coverPosition: 50,
+    isPrivate: false,
     bio: 'Curador de filmes, séries e anime.',
     createdAt: '2026-01-15T10:00:00.000Z',
   },
@@ -175,8 +183,11 @@ describe('GET /api/users/[username]', () => {
     expect(body.error.code).toBe('NOT_FOUND');
   });
 
-  it('returns 200 OK with public Cache-Control header, profile, stats, entries and never leaks email', async () => {
+  it('returns 200 OK with Cache-Control: no-store, profile, stats, entries and never leaks email', async () => {
     getPublicUserProfileMock.mockResolvedValueOnce(samplePublicProfile);
+    vi.mocked(getSessionFromHeaders).mockResolvedValueOnce({
+      user: { id: 'viewer-1' },
+    } as AuthSession);
 
     const request = new NextRequest(
       'http://localhost:3000/api/users/koma_curator?status=completed&sort=score&order=desc&limit=12',
@@ -188,21 +199,36 @@ describe('GET /api/users/[username]', () => {
     const body = JSON.parse(rawText) as PublicProfileResponse;
 
     expect(response.status).toBe(200);
-    expect(response.headers.get('Cache-Control')).toBe(
-      'public, s-maxage=30, stale-while-revalidate=60',
-    );
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
     expect(body).toEqual(samplePublicProfile);
     expect(body.profile).not.toHaveProperty('email');
     expect(body.profile).not.toHaveProperty('emailVerified');
     expect(rawText).not.toContain('"email"');
 
-    expect(getPublicUserProfileMock).toHaveBeenCalledWith('koma_curator', {
-      status: 'completed',
-      type: undefined,
-      sort: 'score',
-      order: 'desc',
-      limit: 12,
-      cursor: undefined,
-    });
+    expect(getPublicUserProfileMock).toHaveBeenCalledWith(
+      'koma_curator',
+      {
+        status: 'completed',
+        type: undefined,
+        sort: 'score',
+        order: 'desc',
+        limit: 12,
+        cursor: undefined,
+      },
+      'viewer-1',
+    );
+  });
+
+  it('answers 403 without any profile data when the library is private', async () => {
+    getPublicUserProfileMock.mockRejectedValueOnce(
+      new PrivateProfileError(samplePublicProfile.profile),
+    );
+    const response = await GET(
+      new NextRequest('http://localhost:3000/api/users/koma_curator'),
+      { params: Promise.resolve({ username: 'koma_curator' }) },
+    );
+
+    expect(response.status).toBe(403);
+    expect(Object.keys(await response.json())).toEqual(['error']);
   });
 });

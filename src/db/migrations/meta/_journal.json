@@ -43,6 +43,13 @@
       "when": 1798341826825,
       "tag": "0005_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798342489853,
+      "tag": "0006_username_and_privacy",
+      "breakpoints": true
     }
   ]
 }

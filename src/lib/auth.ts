@@ -221,6 +221,16 @@ export const auth = betterAuth({
           };
         },
       },
+      update: {
+        before: async (user) => {
+          // Only PATCH /api/profile changes it, with its checks and time limit.
+          if ('username' in user && user.username !== undefined) {
+            throw new APIError('BAD_REQUEST', {
+              message: 'O username só pode ser alterado nas definições.',
+            });
+          }
+        },
+      },
     },
   },
   plugins: [nextCookies()],

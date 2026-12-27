@@ -7,7 +7,11 @@ import {
   RATE_LIMIT_PRESETS,
   rateLimitExceededResponse,
 } from '@/lib/security/rate-limit';
-import { updateUserProfile } from '@/lib/users/profile-images.service';
+import {
+  updateUserProfile,
+  UsernameChangeTooSoonError,
+  UsernameTakenError,
+} from '@/lib/users/profile-images.service';
 import { updateProfileSchema } from '@/lib/validation/profile';
 
 const NO_STORE_HEADERS = {
@@ -54,6 +58,15 @@ export async function PATCH(request: NextRequest) {
 
     return jsonOk(updated, { status: 200, headers: NO_STORE_HEADERS });
   } catch (error) {
+    if (error instanceof UsernameTakenError) {
+      return jsonError(409, 'CONFLICT', error.message);
+    }
+    if (error instanceof UsernameChangeTooSoonError) {
+      return jsonError(403, 'FORBIDDEN', error.message, {
+        availableAt: [error.availableAt.toISOString()],
+      });
+    }
+
     console.error(
       '[PATCH /api/profile] Unexpected error:',
       error instanceof Error ? error.message : 'Unknown error',

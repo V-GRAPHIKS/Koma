@@ -172,7 +172,7 @@ async function resolveOgProfileData(
     }
 
     const profile = await findPublicUserByUsername(parsed.data);
-    if (!profile) {
+    if (!profile || profile.isPrivate) {
       return null;
     }
 

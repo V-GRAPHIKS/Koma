@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import {
   computeUserInitials,
@@ -34,6 +35,7 @@ export function PublicProfileHeader({
   featuredPosterUrl = null,
   hasPassword,
 }: PublicProfileHeaderProps) {
+  const router = useRouter();
   const { t, intlLocale } = useI18n();
   const [copied, setCopied] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -74,6 +76,9 @@ export function PublicProfileHeader({
     viewerUser !== null &&
     viewerUser.username.toLowerCase() === profile.username.toLowerCase();
 
+  const badge = profile.isPrivate
+    ? t.publicProfile.privateBadge
+    : t.publicProfile.badge;
   const initials = computeUserInitials(profile.name, profile.username);
 
   return (
@@ -110,7 +115,7 @@ export function PublicProfileHeader({
               )}
             </Link>
             <span className="hidden h-6 items-center rounded-full border border-line bg-surface px-2.5 font-mono text-xs font-semibold uppercase tracking-widest text-ink-secondary md:inline-flex">
-              {t.publicProfile.badge}
+              {badge}
             </span>
           </div>
 
@@ -227,7 +232,7 @@ export function PublicProfileHeader({
                         profile.coverUrl ? 'bg-canvas/85' : 'bg-accent-soft'
                       }`}
                     >
-                      {t.publicProfile.badge}
+                      {badge}
                     </span>
                     {isOwnProfile ? (
                       <span
@@ -373,8 +378,13 @@ export function PublicProfileHeader({
           user={profile}
           hasPassword={hasPassword}
           onClose={() => setIsEditing(false)}
-          // The modal refreshes the page, which brings the new profile.
-          onUpdated={() => {}}
+          // The modal refreshes the page, which brings the new profile. A new
+          // username also moves the page to another address.
+          onUpdated={(updated) => {
+            if (updated.username !== profile.username) {
+              router.replace(`/u/${updated.username}`);
+            }
+          }}
         />
       ) : null}
     </div>

@@ -29,6 +29,7 @@ export interface EditableUserProfile {
   coverUrl: string | null;
   coverPosition: number;
   bio: string | null;
+  isPrivate: boolean;
 }
 
 interface ProfileSettingsModalProps {
@@ -42,6 +43,8 @@ interface ProfileSettingsModalProps {
 interface UpdatedProfilePayload extends EditableUserProfile {
   id: string;
 }
+
+const USERNAME_PATTERN = /^[a-zA-Z0-9_-]{3,30}$/;
 
 type SettingsTab = 'profile' | 'security' | 'data';
 
@@ -164,7 +167,7 @@ function ProfileSettingsModalContent({
   onUpdated,
 }: ProfileSettingsModalContentProps) {
   const router = useRouter();
-  const { t } = useI18n();
+  const { t, intlLocale } = useI18n();
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
 
   const [activeTab, setActiveTab] = useState<SettingsTab>('profile');
@@ -181,6 +184,8 @@ function ProfileSettingsModalContent({
   });
   const [coverPosition, setCoverPosition] = useState(user.coverPosition);
   const [bio, setBio] = useState(user.bio ?? '');
+  const [username, setUsername] = useState(user.username);
+  const [isPrivate, setIsPrivate] = useState(user.isPrivate);
   const [failedPreviewUrl, setFailedPreviewUrl] = useState<string | null>(null);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
@@ -231,6 +236,8 @@ function ProfileSettingsModalContent({
 
   const trimmedName = name.trim();
   const trimmedBio = bio.trim();
+  const trimmedUsername = username.trim().replace(/^@/, '');
+  const isUsernameChanged = trimmedUsername !== user.username;
 
   const initials = computeUserInitials(trimmedName || user.name, user.username);
 
@@ -265,6 +272,27 @@ function ProfileSettingsModalContent({
       : choice.url;
   }
 
+  /** The two username refusals have their own translated text. */
+  async function readProfileError(response: Response): Promise<string> {
+    if (response.status === 409) {
+      return t.profileModal.username.takenError;
+    }
+    if (response.status === 403) {
+      const body = (await response.json().catch(() => null)) as
+        | Partial<ApiErrorResponse>
+        | null;
+      const availableAt = body?.error?.details?.availableAt?.[0];
+      if (availableAt) {
+        const date = new Intl.DateTimeFormat(intlLocale, {
+          dateStyle: 'long',
+        }).format(new Date(availableAt));
+        return `${t.profileModal.username.tooSoonError} ${date}.`;
+      }
+      return t.profileModal.saveFailed;
+    }
+    return readApiError(response, t.profileModal.saveFailed);
+  }
+
   async function handleProfileSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setProfileError(null);
@@ -276,6 +304,11 @@ function ProfileSettingsModalContent({
 
     if (trimmedName.length > 80) {
       setProfileError(t.profileModal.nameTooLongError);
+      return;
+    }
+
+    if (isUsernameChanged && !USERNAME_PATTERN.test(trimmedUsername)) {
+      setProfileError(t.profileModal.username.invalidError);
       return;
     }
 
@@ -302,14 +335,14 @@ function ProfileSettingsModalContent({
           avatarUrl: changedPreset(avatar, user.avatarUrl),
           coverUrl: changedPreset(cover, user.coverUrl),
           coverPosition,
+          username: isUsernameChanged ? trimmedUsername : undefined,
+          isPrivate: isPrivate === user.isPrivate ? undefined : isPrivate,
           bio: trimmedBio.length === 0 ? null : trimmedBio,
         }),
       });
 
       if (!response.ok) {
-        setProfileError(
-          await readApiError(response, t.profileModal.saveFailed),
-        );
+        setProfileError(await readProfileError(response));
         return;
       }
 
@@ -321,6 +354,7 @@ function ProfileSettingsModalContent({
         coverUrl: updated.coverUrl,
         coverPosition: updated.coverPosition,
         bio: updated.bio,
+        isPrivate: updated.isPrivate,
       });
       router.refresh();
       onClose();
@@ -808,6 +842,46 @@ function ProfileSettingsModalContent({
                   </div>
 
                   <div className="space-y-1.5">
+                    <label
+                      htmlFor="profile-username-input"
+                      className="block text-xs font-semibold uppercase tracking-wider text-ink-secondary"
+                    >
+                      {t.profileModal.username.label}
+                    </label>
+                    <div className="flex h-10 items-center rounded-xl border border-line-strong bg-canvas px-3.5 font-mono text-sm transition focus-within:border-accent-bright">
+                      <span aria-hidden="true" className="text-ink-muted">
+                        @
+                      </span>
+                      <input
+                        id="profile-username-input"
+                        type="text"
+                        maxLength={31}
+                        autoComplete="off"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        value={username}
+                        onChange={(event) => {
+                          setUsername(event.target.value);
+                          setProfileError(null);
+                        }}
+                        aria-describedby="profile-username-hint"
+                        className="h-full min-w-0 flex-1 bg-transparent text-ink focus:outline-none"
+                      />
+                    </div>
+                    <p
+                      id="profile-username-hint"
+                      role={isUsernameChanged ? 'status' : undefined}
+                      className={`text-xs leading-relaxed ${
+                        isUsernameChanged ? 'text-gold' : 'text-ink-muted'
+                      }`}
+                    >
+                      {isUsernameChanged
+                        ? t.profileModal.username.changeWarning
+                        : t.profileModal.username.hint}
+                    </p>
+                  </div>
+
+                  <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
                       <label
                         htmlFor="profile-bio-textarea"
@@ -835,6 +909,38 @@ function ProfileSettingsModalContent({
                       {t.profileModal.bio.hint}
                     </p>
                   </div>
+
+                  <label className="flex cursor-pointer items-start justify-between gap-4 rounded-xl border border-line bg-elevated/45 px-3.5 py-3">
+                    <span className="min-w-0 space-y-1">
+                      <span className="block text-sm font-semibold text-ink">
+                        {t.profileModal.privacy.label}
+                      </span>
+                      <span
+                        id="profile-private-hint"
+                        className="block text-xs leading-relaxed text-ink-secondary"
+                      >
+                        {isPrivate
+                          ? t.profileModal.privacy.privateHint
+                          : t.profileModal.privacy.publicHint}
+                      </span>
+                    </span>
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      checked={isPrivate}
+                      onChange={(event) => {
+                        setIsPrivate(event.target.checked);
+                        setProfileError(null);
+                      }}
+                      aria-label={t.profileModal.privacy.label}
+                      aria-describedby="profile-private-hint"
+                      className="peer sr-only"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="mt-0.5 flex h-6 w-11 shrink-0 items-center rounded-full border border-line-strong bg-canvas p-0.5 transition after:h-4.5 after:w-4.5 after:rounded-full after:bg-ink-secondary after:transition-transform peer-checked:border-accent peer-checked:bg-accent peer-checked:after:translate-x-5 peer-checked:after:bg-white peer-focus-visible:ring-2 peer-focus-visible:ring-accent-bright"
+                    />
+                  </label>
 
                   <div className="break-words rounded-xl border border-line bg-elevated/45 px-3.5 py-2.5 text-xs leading-relaxed text-ink-secondary">
                     {t.profileModal.publicUrlNotePrefix}{' '}

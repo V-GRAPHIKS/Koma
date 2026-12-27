@@ -84,6 +84,7 @@ async function AuthenticatedLibrary() {
         avatarUrl: session.user.avatarUrl,
         coverUrl: profile?.coverUrl ?? null,
         coverPosition: profile?.coverPosition ?? 50,
+        isPrivate: profile?.isPrivate ?? false,
         bio: session.user.bio,
       }}
       hasPassword={hasPassword}

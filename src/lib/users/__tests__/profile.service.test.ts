@@ -27,6 +27,7 @@ import {
   getUserProfileHighlights,
   getUserProfileStats,
   normalizeAverageScore,
+  PrivateProfileError,
   UserNotFoundError,
 } from '../profile.service';
 
@@ -68,6 +69,7 @@ describe('profile.service', () => {
                     coverUrl: '/covers/2.svg',
                     coverPosition: 50,
                     bio: 'Cinema de autor e anime.',
+                    isPrivate: false,
                     createdAt,
                   },
                 ],
@@ -88,6 +90,7 @@ describe('profile.service', () => {
         'coverUrl',
         'coverPosition',
         'bio',
+        'isPrivate',
         'createdAt',
       ]);
       expect(capturedProjection).not.toHaveProperty('email');
@@ -101,6 +104,7 @@ describe('profile.service', () => {
         coverUrl: '/covers/2.svg',
         coverPosition: 50,
         bio: 'Cinema de autor e anime.',
+        isPrivate: false,
         createdAt: '2026-01-10T15:00:00.000Z',
       });
       expect(JSON.stringify(result)).not.toContain('email');
@@ -311,11 +315,11 @@ describe('profile.service', () => {
       }));
 
       await expect(
-        getPublicUserProfile('unknown_user', {
-          sort: 'updated_at',
-          order: 'desc',
-          limit: 24,
-        }),
+        getPublicUserProfile(
+          'unknown_user',
+          { sort: 'updated_at', order: 'desc', limit: 24 },
+          null,
+        ),
       ).rejects.toBeInstanceOf(UserNotFoundError);
 
       expect(listUserEntriesMock).not.toHaveBeenCalled();
@@ -341,6 +345,7 @@ describe('profile.service', () => {
                     coverUrl: '/covers/2.svg',
                     coverPosition: 50,
                     bio: 'Sci-fi e animação japonesa.',
+                    isPrivate: false,
                     createdAt,
                   },
                 ],
@@ -433,11 +438,11 @@ describe('profile.service', () => {
         nextCursor: null,
       });
 
-      const response = await getPublicUserProfile('anasilva', {
-        sort: 'updated_at',
-        order: 'desc',
-        limit: 24,
-      });
+      const response = await getPublicUserProfile(
+        'anasilva',
+        { sort: 'updated_at', order: 'desc', limit: 24 },
+        null,
+      );
 
       expect(response.profile.username).toBe('anasilva');
       expect(response.profile.bio).toBe('Sci-fi e animação japonesa.');
@@ -451,6 +456,45 @@ describe('profile.service', () => {
         order: 'desc',
         limit: 24,
       });
+    });
+
+    it('keeps a private library from strangers and signed-out visitors', async () => {
+      const read = async (viewerId: string | null) => {
+        listUserEntriesMock.mockClear();
+        selectMock.mockReset();
+        selectMock.mockImplementationOnce(() => ({
+          from: () => ({
+            where: () => ({
+              limit: async () => [
+                {
+                  id: 'owner',
+                  name: 'Ana Silva',
+                  username: 'anasilva',
+                  isPrivate: true,
+                  createdAt: new Date(),
+                },
+              ],
+            }),
+          }),
+        }));
+        // No accepted friendship.
+        selectMock.mockImplementation(() => ({
+          from: () => ({ where: () => ({ limit: async () => [] }) }),
+        }));
+        return getPublicUserProfile(
+          'anasilva',
+          { sort: 'updated_at', order: 'desc', limit: 24 },
+          viewerId,
+        );
+      };
+
+      await expect(read(null)).rejects.toBeInstanceOf(PrivateProfileError);
+      expect(selectMock).toHaveBeenCalledTimes(1);
+      await expect(read('stranger')).rejects.toBeInstanceOf(
+        PrivateProfileError,
+      );
+      expect(selectMock).toHaveBeenCalledTimes(2);
+      expect(listUserEntriesMock).not.toHaveBeenCalled();
     });
   });
 });

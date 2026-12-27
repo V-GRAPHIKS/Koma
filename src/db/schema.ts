@@ -39,6 +39,8 @@ export const users = pgTable(
     id: uuid('id').defaultRandom().primaryKey(),
     name: text('name').notNull(),
     username: text('username').notNull(),
+    /** Null until the first change after signing up. */
+    usernameChangedAt: timestamp('username_changed_at', { withTimezone: true }),
     email: text('email').notNull(),
     emailVerified: boolean('email_verified').notNull().default(false),
     avatarUrl: text('avatar_url'),
@@ -46,6 +48,8 @@ export const users = pgTable(
     /** Vertical focus of the cover photo: 0 is the top, 100 the bottom. */
     coverPosition: smallint('cover_position').notNull().default(50),
     bio: text('bio'),
+    /** Only friends see the library of a private profile. */
+    isPrivate: boolean('is_private').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true })
       .defaultNow()
       .notNull(),

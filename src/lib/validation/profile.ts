@@ -3,6 +3,7 @@ import {
   PROFILE_IMAGE_PRESETS,
   type ProfileImageKind,
 } from '@/lib/profile-images';
+import { usernameParamSchema } from '@/lib/validation/users';
 
 const profileNameSchema = z
   .string({
@@ -30,6 +31,8 @@ const bioStringSchema = z
 export const updateProfileSchema = z
   .object({
     name: profileNameSchema.optional(),
+    username: usernameParamSchema.optional(),
+    isPrivate: z.boolean().optional(),
     avatarUrl: presetImageSchema('avatar').optional(),
     coverUrl: presetImageSchema('cover').optional(),
     coverPosition: z.int().min(0).max(100).optional(),

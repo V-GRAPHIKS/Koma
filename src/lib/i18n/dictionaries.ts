@@ -579,7 +579,20 @@ export const dictionaries: Record<Locale, Dictionary> = {
           presetAria: 'Padrão de capa',
         },
       },
-      publicUrlNotePrefix: 'O teu endereço público permanente é',
+      username: {
+        label: 'Username',
+        hint: 'O teu @ no Koma. Podes mudá-lo uma vez a cada 30 dias.',
+        changeWarning: 'Ao guardar, os links antigos do teu perfil deixam de funcionar e só podes voltar a mudar daqui a 30 dias.',
+        invalidError: 'O username deve ter entre 3 e 30 caracteres e só pode conter letras, números, "_" ou "-".',
+        takenError: 'Este username já está em uso.',
+        tooSoonError: 'Só podes voltar a mudar o username a partir de',
+      },
+      privacy: {
+        label: 'Perfil privado',
+        publicHint: 'Desligado: qualquer pessoa pode ver a tua biblioteca, notas, críticas e estatísticas.',
+        privateHint: 'Ligado: só os teus amigos veem a tua biblioteca, notas, críticas e estatísticas. O nome, a foto, a capa e a biografia continuam visíveis para todos.',
+      },
+      publicUrlNotePrefix: 'O teu endereço no Koma é',
       publicUrlNoteSuffix:
         'O teu email permanece estritamente privado e nunca é exposto.',
       nameEmptyError: 'O nome não pode estar vazio.',
@@ -714,6 +727,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
     },
     publicProfile: {
       badge: 'Perfil Público',
+      privateBadge: 'Perfil Privado',
+      privateTitle: 'Este perfil é privado',
+      privateHint: 'Só os amigos podem ver a biblioteca, as notas e as estatísticas desta pessoa.',
       librarySectionTitle: 'Biblioteca Pública',
       editOwnLibrary: 'Editar biblioteca',
       myLibrary: 'A minha biblioteca',
@@ -821,7 +837,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
           },
           {
             title: '3. Perfil Público Voluntário',
-            body: 'Os dados associados à tua identidade pública — nome de exibição, @username, foto de perfil e foto de capa opcionais, biografia curta e entradas da biblioteca (estados, progresso, notas e críticas) — são visíveis no teu endereço /u/[username] para permitir partilha editorial. O teu perfil também pode ser encontrado na pesquisa do Koma pelo nome ou @username. Os pedidos de amizade só são visíveis para as duas pessoas envolvidas e a tua lista de amigos só é visível para ti. As mensagens que trocas com amigos ficam guardadas na base de dados do Koma, não são encriptadas ponto a ponto, só aparecem aos dois participantes e são apagadas quando um deles elimina a conta.',
+            body: 'Os dados associados à tua identidade pública — nome de exibição, @username, foto de perfil e foto de capa opcionais, biografia curta e entradas da biblioteca (estados, progresso, notas e críticas) — são visíveis no teu endereço /u/[username] para permitir partilha editorial. Se ligares «Perfil privado» nas definições, só os teus amigos veem a biblioteca, as notas, as críticas e as estatísticas. O teu perfil também pode ser encontrado na pesquisa do Koma pelo nome ou @username. Os pedidos de amizade só são visíveis para as duas pessoas envolvidas e a tua lista de amigos só é visível para ti. As mensagens que trocas com amigos ficam guardadas na base de dados do Koma, não são encriptadas ponto a ponto, só aparecem aos dois participantes e são apagadas quando um deles elimina a conta.',
           },
           {
             title: '4. Catálogos Externos & Infraestrutura',
@@ -1434,7 +1450,20 @@ export const dictionaries: Record<Locale, Dictionary> = {
           presetAria: 'Cover pattern',
         },
       },
-      publicUrlNotePrefix: 'Your permanent public address is',
+      username: {
+        label: 'Username',
+        hint: 'Your @ on Koma. You can change it once every 30 days.',
+        changeWarning: 'Once saved, old links to your profile stop working and you can only change it again in 30 days.',
+        invalidError: 'Usernames must have 3 to 30 characters and only letters, numbers, "_" or "-".',
+        takenError: 'This username is already taken.',
+        tooSoonError: 'You can change your username again from',
+      },
+      privacy: {
+        label: 'Private profile',
+        publicHint: 'Off: anyone can see your library, scores, reviews and stats.',
+        privateHint: 'On: only your friends see your library, scores, reviews and stats. Your name, photo, cover and bio stay visible to everyone.',
+      },
+      publicUrlNotePrefix: 'Your address on Koma is',
       publicUrlNoteSuffix:
         'Your email remains strictly private and is never exposed.',
       nameEmptyError: 'Display name cannot be empty.',
@@ -1568,6 +1597,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
     },
     publicProfile: {
       badge: 'Public Profile',
+      privateBadge: 'Private Profile',
+      privateTitle: 'This profile is private',
+      privateHint: 'Only friends can see this person’s library, scores and stats.',
       librarySectionTitle: 'Public Library',
       editOwnLibrary: 'Edit library',
       myLibrary: 'My library',
@@ -1673,7 +1705,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
           },
           {
             title: '3. Voluntary Public Profile Data',
-            body: 'Information attached to your public handle — display name, @username, optional profile and cover photos, short bio, and library entries (statuses, progress, scores, and reviews) — is publicly visible at /u/[username] so you can share your archive. Your profile can also be found in Koma search by name or @username. Friend requests are visible only to the two people involved, and your friends list is visible only to you. Messages exchanged with friends are stored in the Koma database, are not end-to-end encrypted, are shown only to the two participants, and are deleted when either one deletes their account.',
+            body: 'Information attached to your public handle — display name, @username, optional profile and cover photos, short bio, and library entries (statuses, progress, scores, and reviews) — is publicly visible at /u/[username] so you can share your archive. If you turn on “Private profile” in the settings, only your friends see your library, scores, reviews and stats. Your profile can also be found in Koma search by name or @username. Friend requests are visible only to the two people involved, and your friends list is visible only to you. Messages exchanged with friends are stored in the Koma database, are not end-to-end encrypted, are shown only to the two participants, and are deleted when either one deletes their account.',
           },
           {
             title: '4. External Catalogs & Infrastructure',

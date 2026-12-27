@@ -488,6 +488,19 @@ export interface Dictionary {
         presetAria: string;
       }
     >;
+    username: {
+      label: string;
+      hint: string;
+      changeWarning: string;
+      invalidError: string;
+      takenError: string;
+      tooSoonError: string;
+    };
+    privacy: {
+      label: string;
+      publicHint: string;
+      privateHint: string;
+    };
     publicUrlNotePrefix: string;
     publicUrlNoteSuffix: string;
     nameEmptyError: string;
@@ -604,6 +617,9 @@ export interface Dictionary {
   };
   publicProfile: {
     badge: string;
+    privateBadge: string;
+    privateTitle: string;
+    privateHint: string;
     librarySectionTitle: string;
     editOwnLibrary: string;
     myLibrary: string;

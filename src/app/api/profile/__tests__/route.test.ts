@@ -8,12 +8,16 @@ const whereMock = vi.fn();
 const setMock = vi.fn();
 const updateMock = vi.fn();
 const deleteWhereMock = vi.fn();
+const currentUserMock = vi.fn();
 
 vi.mock('@/db', () => ({
   db: {
     transaction: (run: (tx: unknown) => unknown) =>
       run({
         update: (...args: unknown[]) => updateMock(...args),
+        select: () => ({
+          from: () => ({ where: () => ({ for: currentUserMock }) }),
+        }),
         delete: () => ({ where: deleteWhereMock }),
       }),
   },
@@ -203,5 +207,50 @@ describe('PATCH /api/profile', () => {
       }),
     );
     expect(deleteWhereMock).toHaveBeenCalledTimes(1);
+  });
+
+  function patchUsername(username: string) {
+    getSessionMock.mockResolvedValueOnce(mockSession);
+    return PATCH(
+      new NextRequest('http://localhost:3000/api/profile', {
+        method: 'PATCH',
+        body: JSON.stringify({ username }),
+      }),
+    );
+  }
+
+  it('changes the username and starts the 30 days', async () => {
+    currentUserMock.mockResolvedValueOnce([
+      { username: 'koma_user', changedAt: null },
+    ]);
+    returningMock.mockResolvedValueOnce([{ username: 'novo_nome' }]);
+
+    expect((await patchUsername('novo_nome')).status).toBe(200);
+    expect(setMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        username: 'novo_nome',
+        usernameChangedAt: expect.any(Date),
+      }),
+    );
+  });
+
+  it('refuses a second change within 30 days, a taken and an invalid username', async () => {
+    currentUserMock.mockResolvedValueOnce([
+      { username: 'koma_user', changedAt: new Date() },
+    ]);
+    const tooSoon = await patchUsername('novo_nome');
+    expect(tooSoon.status).toBe(403);
+    expect((await tooSoon.json()).error.details.availableAt).toHaveLength(1);
+    expect(updateMock).not.toHaveBeenCalled();
+
+    currentUserMock.mockResolvedValueOnce([
+      { username: 'koma_user', changedAt: new Date('2020-01-01') },
+    ]);
+    returningMock.mockRejectedValueOnce(
+      new Error('Failed query', { cause: { code: '23505' } }),
+    );
+    expect((await patchUsername('ocupado')).status).toBe(409);
+
+    expect((await patchUsername('a b')).status).toBe(400);
   });
 });

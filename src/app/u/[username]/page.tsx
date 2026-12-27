@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
+import { PrivateProfileNotice } from '@/components/profile/private-profile-notice';
 import { ProfileHighlightsStrip } from '@/components/profile/profile-highlights-strip';
 import { ProfileStatsPanel } from '@/components/profile/profile-stats-panel';
 import { PublicLibrarySection } from '@/components/profile/public-library-section';
@@ -11,10 +12,15 @@ import {
   findPublicUserByUsername,
   getPublicUserProfile,
   getUserProfileStats,
+  PrivateProfileError,
   UserNotFoundError,
 } from '@/lib/users/profile.service';
 import { usernameParamSchema } from '@/lib/validation/users';
-import type { FriendshipStatus } from '@/types/media';
+import type {
+  FriendshipStatus,
+  PublicProfileResponse,
+  PublicUserProfileDTO,
+} from '@/types/media';
 
 interface PublicProfilePageProps {
   params: Promise<{ username: string }>;
@@ -61,8 +67,16 @@ export async function generateMetadata({
       };
     }
 
-    const stats = await getUserProfileStats(profile.id);
     const title = `${profile.name} (@${profile.username}) — Koma`;
+    if (profile.isPrivate) {
+      return {
+        title,
+        description: 'Este perfil do Koma é privado.',
+        robots: { index: false },
+      };
+    }
+
+    const stats = await getUserProfileStats(profile.id);
     const description = formatProfileMetaDescription(stats);
 
     return {
@@ -157,35 +171,42 @@ async function PublicProfileContent({
     notFound();
   }
 
-  let data;
-  let session;
+  const session = await getSessionFromHeaders();
+  const viewerId = session?.user.id ?? null;
+  let profile: PublicUserProfileDTO;
+  /** Null when the profile is private and the viewer is not a friend. */
+  let library: PublicProfileResponse | null = null;
 
   try {
-    [data, session] = await Promise.all([
-      getPublicUserProfile(parsedUsername.data, {
+    library = await getPublicUserProfile(
+      parsedUsername.data,
+      {
         sort: 'updated_at',
         order: 'desc',
         limit: 48,
-      }),
-      getSessionFromHeaders(),
-    ]);
+      },
+      viewerId,
+    );
+    profile = library.profile;
   } catch (error) {
     if (error instanceof UserNotFoundError) {
       notFound();
     }
-    throw error;
+    if (!(error instanceof PrivateProfileError)) {
+      throw error;
+    }
+    profile = error.profile;
   }
 
-  const viewerId = session?.user.id ?? null;
   const [friendshipStatus, hasPassword] = await Promise.all([
-    loadFriendshipStatus(viewerId, data.profile.id),
-    viewerId === data.profile.id ? userHasCredentialPassword(viewerId) : false,
+    loadFriendshipStatus(viewerId, profile.id),
+    viewerId === profile.id ? userHasCredentialPassword(viewerId) : false,
   ]);
 
   return (
     <div className="flex min-h-screen w-full min-w-0 flex-1 flex-col overflow-x-clip bg-canvas pb-16 text-ink">
       <PublicProfileHeader
-        profile={data.profile}
+        profile={profile}
         viewerUser={
           session
             ? {
@@ -196,19 +217,25 @@ async function PublicProfileContent({
             : null
         }
         friendshipStatus={friendshipStatus}
-        featuredPosterUrl={data.highlights[0]?.media.posterUrl ?? null}
+        featuredPosterUrl={library?.highlights[0]?.media.posterUrl ?? null}
         hasPassword={hasPassword}
       />
 
       <main className="mx-auto mt-6 flex w-full min-w-0 max-w-[1920px] flex-1 flex-col gap-6 px-4 sm:px-6 lg:px-10">
-        <ProfileStatsPanel stats={data.stats} />
-        <ProfileHighlightsStrip highlights={data.highlights} />
-        <PublicLibrarySection
-          username={data.profile.username}
-          stats={data.stats}
-          initialEntries={data.entries.items}
-          initialNextCursor={data.entries.nextCursor}
-        />
+        {library ? (
+          <>
+            <ProfileStatsPanel stats={library.stats} />
+            <ProfileHighlightsStrip highlights={library.highlights} />
+            <PublicLibrarySection
+              username={profile.username}
+              stats={library.stats}
+              initialEntries={library.entries.items}
+              initialNextCursor={library.entries.nextCursor}
+            />
+          </>
+        ) : (
+          <PrivateProfileNotice />
+        )}
       </main>
     </div>
   );

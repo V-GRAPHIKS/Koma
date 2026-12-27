@@ -1,6 +1,6 @@
-import { and, asc, desc, eq, gte, isNotNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNotNull, or, sql } from 'drizzle-orm';
 import { db } from '@/db';
-import { mediaItems, userEntries, users } from '@/db/schema';
+import { friendships, mediaItems, userEntries, users } from '@/db/schema';
 import {
   listUserEntries,
   serializeUserEntry,
@@ -22,6 +22,14 @@ export class UserNotFoundError extends Error {
   constructor(message = 'Perfil de utilizador não encontrado.') {
     super(message);
     this.name = 'UserNotFoundError';
+  }
+}
+
+/** The viewer may see who this is, but not the library. */
+export class PrivateProfileError extends Error {
+  constructor(readonly profile: PublicUserProfileDTO) {
+    super('Este perfil é privado.');
+    this.name = 'PrivateProfileError';
   }
 }
 
@@ -203,6 +211,7 @@ export async function findPublicUserByUsername(
       coverUrl: users.coverUrl,
       coverPosition: users.coverPosition,
       bio: users.bio,
+      isPrivate: users.isPrivate,
       createdAt: users.createdAt,
     })
     .from(users)
@@ -221,6 +230,7 @@ export async function findPublicUserByUsername(
     coverUrl: record.coverUrl,
     coverPosition: record.coverPosition,
     bio: record.bio,
+    isPrivate: record.isPrivate,
     createdAt: record.createdAt.toISOString(),
   };
 }
@@ -318,13 +328,46 @@ export async function getUserProfileHighlights(
   return rows.map(serializeUserEntry);
 }
 
+async function areFriends(userId: string, otherId: string): Promise<boolean> {
+  const rows = await db
+    .select({ id: friendships.id })
+    .from(friendships)
+    .where(
+      and(
+        isNotNull(friendships.acceptedAt),
+        or(
+          and(
+            eq(friendships.requesterId, userId),
+            eq(friendships.addresseeId, otherId),
+          ),
+          and(
+            eq(friendships.requesterId, otherId),
+            eq(friendships.addresseeId, userId),
+          ),
+        ),
+      ),
+    )
+    .limit(1);
+  return rows.length > 0;
+}
+
+/** Throws `PrivateProfileError` when `viewerId` may not see the library. */
 export async function getPublicUserProfile(
   username: string,
   query: ListEntriesQueryInput,
+  viewerId: string | null,
 ): Promise<PublicProfileResponse> {
   const profile = await findPublicUserByUsername(username);
   if (!profile) {
     throw new UserNotFoundError();
+  }
+
+  if (
+    profile.isPrivate &&
+    viewerId !== profile.id &&
+    (viewerId === null || !(await areFriends(viewerId, profile.id)))
+  ) {
+    throw new PrivateProfileError(profile);
   }
 
   const [stats, highlights, entries] = await Promise.all([

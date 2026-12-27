@@ -97,6 +97,8 @@ export interface PublicUserProfileDTO {
   /** Vertical focus of the cover photo: 0 is the top, 100 the bottom. */
   coverPosition: number;
   bio: string | null;
+  /** Only friends see the library, scores and stats. */
+  isPrivate: boolean;
   /** ISO-8601 timestamp string */
   createdAt: string;
 }

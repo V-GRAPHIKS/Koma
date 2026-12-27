@@ -1,8 +1,10 @@
 import type { NextRequest } from 'next/server';
 import { formatZodError, jsonError, jsonOk } from '@/lib/api-response';
+import { getSessionFromHeaders } from '@/lib/auth';
 import { EntryValidationError } from '@/lib/entries/entries.service';
 import {
   getPublicUserProfile,
+  PrivateProfileError,
   UserNotFoundError,
 } from '@/lib/users/profile.service';
 import {
@@ -10,8 +12,9 @@ import {
   usernameParamSchema,
 } from '@/lib/validation/users';
 
-const PUBLIC_PROFILE_CACHE_HEADERS = {
-  'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60',
+// The answer depends on who asks, and a profile can turn private any time.
+const NO_STORE_HEADERS = {
+  'Cache-Control': 'no-store',
 };
 
 interface RouteContext {
@@ -51,18 +54,24 @@ export async function GET(request: NextRequest, context: RouteContext) {
   }
 
   try {
+    const session = await getSessionFromHeaders(request.headers);
     const payload = await getPublicUserProfile(
       parsedUsername.data,
       parsedQuery.data,
+      session?.user.id ?? null,
     );
 
     return jsonOk(payload, {
       status: 200,
-      headers: PUBLIC_PROFILE_CACHE_HEADERS,
+      headers: NO_STORE_HEADERS,
     });
   } catch (error) {
     if (error instanceof UserNotFoundError) {
       return jsonError(404, 'NOT_FOUND', error.message);
+    }
+
+    if (error instanceof PrivateProfileError) {
+      return jsonError(403, 'FORBIDDEN', error.message);
     }
 
     if (error instanceof EntryValidationError) {

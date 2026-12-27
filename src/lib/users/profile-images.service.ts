@@ -47,15 +47,66 @@ export async function saveProfileImage(
   });
 }
 
+const USERNAME_CHANGE_INTERVAL_MS = 30 * 24 * 60 * 60 * 1000;
+
+export class UsernameTakenError extends Error {
+  constructor() {
+    super('Este username já está em uso.');
+    this.name = 'UsernameTakenError';
+  }
+}
+
+export class UsernameChangeTooSoonError extends Error {
+  constructor(readonly availableAt: Date) {
+    super('O username só pode ser alterado uma vez a cada 30 dias.');
+    this.name = 'UsernameChangeTooSoonError';
+  }
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  const cause = error instanceof Error ? error.cause : undefined;
+  return [error, cause].some(
+    (item) =>
+      typeof item === 'object' &&
+      item !== null &&
+      'code' in item &&
+      item.code === '23505',
+  );
+}
+
 /** Choosing a preset, or no image, also deletes the uploaded photo. */
 export async function updateUserProfile(
   userId: string,
   input: UpdateProfileInput,
 ) {
   return db.transaction(async (tx) => {
+    const now = new Date();
+    let usernameChangedAt: Date | undefined;
+
+    if (input.username !== undefined) {
+      // Locked, so two requests at once cannot both pass the time limit.
+      const [current] = await tx
+        .select({
+          username: users.username,
+          changedAt: users.usernameChangedAt,
+        })
+        .from(users)
+        .where(eq(users.id, userId))
+        .for('update');
+
+      if (current && current.username !== input.username) {
+        const availableAt =
+          (current.changedAt?.getTime() ?? 0) + USERNAME_CHANGE_INTERVAL_MS;
+        if (current.changedAt && availableAt > now.getTime()) {
+          throw new UsernameChangeTooSoonError(new Date(availableAt));
+        }
+        usernameChangedAt = now;
+      }
+    }
+
     const [updated] = await tx
       .update(users)
-      .set({ ...input, updatedAt: new Date() })
+      .set({ ...input, usernameChangedAt, updatedAt: now })
       .where(eq(users.id, userId))
       .returning({
         id: users.id,
@@ -65,6 +116,11 @@ export async function updateUserProfile(
         coverUrl: users.coverUrl,
         coverPosition: users.coverPosition,
         bio: users.bio,
+        isPrivate: users.isPrivate,
+      })
+      .catch((error: unknown) => {
+        // The username is the only unique column that can change here.
+        throw isUniqueViolation(error) ? new UsernameTakenError() : error;
       });
 
     if (!updated) {
