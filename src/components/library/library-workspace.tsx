@@ -11,6 +11,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+import { useReloadRotationIndex } from '@/components/home/use-reload-rotation';
 import { useI18n } from '@/components/providers/preferences-provider';
 import { AccountMenu } from '@/components/shared/account-menu';
 import { KomaLogo } from '@/components/shared/koma-logo';
@@ -35,7 +36,7 @@ import type {
 } from '@/types/media';
 import { EntryCard, type EntryOptimisticPatch } from './entry-card';
 import { EntryDetailModal } from './entry-detail-modal';
-import { LibrarySuggestions } from './library-suggestions';
+import { countSuggestionSets, LibrarySuggestions } from './library-suggestions';
 import {
   buildMediaKey,
   MediaSearchBar,
@@ -326,6 +327,11 @@ export function LibraryWorkspace({
   const [isMobileFilterSheetOpen, setIsMobileFilterSheetOpen] = useState(false);
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   const [addingKeys, setAddingKeys] = useState<Set<string>>(() => new Set());
+  // Read here, not in the empty state, which unmounts when a filter changes.
+  const suggestionsSetIndex = useReloadRotationIndex(
+    'koma:library-suggestions-set',
+    countSuggestionSets(recommendations.length),
+  );
   const [toastError, setToastError] = useState<string | null>(null);
   const [toastSuccess, setToastSuccess] = useState<string | null>(null);
   const [copiedProfileLink, setCopiedProfileLink] = useState(false);
@@ -2140,7 +2146,8 @@ export function LibraryWorkspace({
 
                     {hasAnyEntries ? null : (
                       <LibrarySuggestions
-                        items={recommendations}
+                        pool={recommendations}
+                        setIndex={suggestionsSetIndex}
                         addingKeys={addingKeys}
                         onAdd={(item) => void handleAddMedia(item)}
                       />
