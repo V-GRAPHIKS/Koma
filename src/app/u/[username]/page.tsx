@@ -5,7 +5,7 @@ import { ProfileHighlightsStrip } from '@/components/profile/profile-highlights-
 import { ProfileStatsPanel } from '@/components/profile/profile-stats-panel';
 import { PublicLibrarySection } from '@/components/profile/public-library-section';
 import { PublicProfileHeader } from '@/components/profile/public-profile-header';
-import { getSessionFromHeaders } from '@/lib/auth';
+import { getSessionFromHeaders, userHasCredentialPassword } from '@/lib/auth';
 import { getFriendshipStatus } from '@/lib/users/friends.service';
 import {
   findPublicUserByUsername,
@@ -176,10 +176,11 @@ async function PublicProfileContent({
     throw error;
   }
 
-  const friendshipStatus = await loadFriendshipStatus(
-    session?.user.id ?? null,
-    data.profile.id,
-  );
+  const viewerId = session?.user.id ?? null;
+  const [friendshipStatus, hasPassword] = await Promise.all([
+    loadFriendshipStatus(viewerId, data.profile.id),
+    viewerId === data.profile.id ? userHasCredentialPassword(viewerId) : false,
+  ]);
 
   return (
     <div className="flex min-h-screen w-full min-w-0 flex-1 flex-col overflow-x-clip bg-canvas pb-16 text-ink">
@@ -196,6 +197,7 @@ async function PublicProfileContent({
         }
         friendshipStatus={friendshipStatus}
         featuredPosterUrl={data.highlights[0]?.media.posterUrl ?? null}
+        hasPassword={hasPassword}
       />
 
       <main className="mx-auto mt-6 flex w-full min-w-0 max-w-[1920px] flex-1 flex-col gap-6 px-4 sm:px-6 lg:px-10">

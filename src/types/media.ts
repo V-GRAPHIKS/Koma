@@ -93,6 +93,9 @@ export interface PublicUserProfileDTO {
   name: string;
   username: string;
   avatarUrl: string | null;
+  coverUrl: string | null;
+  /** Vertical focus of the cover photo: 0 is the top, 100 the bottom. */
+  coverPosition: number;
   bio: string | null;
   /** ISO-8601 timestamp string */
   createdAt: string;

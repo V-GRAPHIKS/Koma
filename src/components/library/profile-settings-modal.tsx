@@ -5,6 +5,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { PasswordInput } from '@/components/auth/password-input';
+import {
+  ProfileImagePicker,
+  type ProfileImageChoice,
+} from '@/components/library/profile-image-picker';
 import { useI18n } from '@/components/providers/preferences-provider';
 import {
   SPRING_MODAL,
@@ -12,12 +16,18 @@ import {
 } from '@/components/shared/motion-primitives';
 import { useDialogScroll } from '@/components/shared/use-dialog-scroll';
 import { authClient } from '@/lib/auth-client';
+import {
+  isUploadedImageUrl,
+  type ProfileImageKind,
+} from '@/lib/profile-images';
 import type { ApiErrorResponse } from '@/types/media';
 
 export interface EditableUserProfile {
   name: string;
   username: string;
   avatarUrl: string | null;
+  coverUrl: string | null;
+  coverPosition: number;
   bio: string | null;
 }
 
@@ -29,12 +39,8 @@ interface ProfileSettingsModalProps {
   onUpdated: (updated: EditableUserProfile) => void;
 }
 
-interface UpdatedProfilePayload {
+interface UpdatedProfilePayload extends EditableUserProfile {
   id: string;
-  name: string;
-  username: string;
-  avatarUrl: string | null;
-  bio: string | null;
 }
 
 type SettingsTab = 'profile' | 'security' | 'data';
@@ -56,12 +62,18 @@ export function computeUserInitials(name: string, username: string): string {
   return username.slice(0, 2).toUpperCase();
 }
 
-function isValidHttpUrl(value: string): boolean {
+async function readApiError(
+  response: Response,
+  fallback: string,
+): Promise<string> {
   try {
-    const parsed = new URL(value);
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+    const body = (await response.json()) as Partial<ApiErrorResponse>;
+    const firstFieldError = body.error?.details
+      ? Object.values(body.error.details)[0]?.[0]
+      : undefined;
+    return firstFieldError || body.error?.message || fallback;
   } catch {
-    return false;
+    return fallback;
   }
 }
 
@@ -159,7 +171,15 @@ function ProfileSettingsModalContent({
 
   // Tab 1 — Profile state
   const [name, setName] = useState(user.name);
-  const [avatarUrl, setAvatarUrl] = useState(user.avatarUrl ?? '');
+  const [avatar, setAvatar] = useState<ProfileImageChoice>({
+    url: user.avatarUrl,
+    file: null,
+  });
+  const [cover, setCover] = useState<ProfileImageChoice>({
+    url: user.coverUrl,
+    file: null,
+  });
+  const [coverPosition, setCoverPosition] = useState(user.coverPosition);
   const [bio, setBio] = useState(user.bio ?? '');
   const [failedPreviewUrl, setFailedPreviewUrl] = useState<string | null>(null);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
@@ -210,16 +230,40 @@ function ProfileSettingsModalContent({
   }, [isBusy, onClose]);
 
   const trimmedName = name.trim();
-  const trimmedAvatarUrl = avatarUrl.trim();
   const trimmedBio = bio.trim();
 
-  const canRenderPreviewImage =
-    trimmedAvatarUrl.length > 0 &&
-    trimmedAvatarUrl.length <= 500 &&
-    isValidHttpUrl(trimmedAvatarUrl) &&
-    failedPreviewUrl !== trimmedAvatarUrl;
-
   const initials = computeUserInitials(trimmedName || user.name, user.username);
+
+  /** Sends a new photo, if there is one. Returns an error message or null. */
+  async function uploadPhoto(
+    kind: ProfileImageKind,
+    choice: ProfileImageChoice,
+    onUploaded: (choice: ProfileImageChoice) => void,
+  ): Promise<string | null> {
+    if (!choice.file) {
+      return null;
+    }
+    const response = await fetch(`/api/profile/images/${kind}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'image/jpeg' },
+      body: choice.file,
+    });
+    if (!response.ok) {
+      return readApiError(response, t.profileModal.saveFailed);
+    }
+    const { url } = (await response.json()) as { url: string };
+    onUploaded({ url, file: null });
+    return null;
+  }
+
+  /** Presets and "no image" go with the form; photos were already uploaded. */
+  function changedPreset(choice: ProfileImageChoice, current: string | null) {
+    return choice.file ||
+      choice.url === current ||
+      isUploadedImageUrl(choice.url)
+      ? undefined
+      : choice.url;
+  }
 
   async function handleProfileSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -235,16 +279,6 @@ function ProfileSettingsModalContent({
       return;
     }
 
-    if (trimmedAvatarUrl.length > 500) {
-      setProfileError(t.profileModal.avatarTooLongError);
-      return;
-    }
-
-    if (trimmedAvatarUrl.length > 0 && !isValidHttpUrl(trimmedAvatarUrl)) {
-      setProfileError(t.profileModal.avatarProtocolError);
-      return;
-    }
-
     if (trimmedBio.length > 160) {
       setProfileError(t.profileModal.bio.tooLongError);
       return;
@@ -252,32 +286,30 @@ function ProfileSettingsModalContent({
 
     setIsSavingProfile(true);
     try {
+      const uploadError =
+        (await uploadPhoto('avatar', avatar, setAvatar)) ??
+        (await uploadPhoto('cover', cover, setCover));
+      if (uploadError) {
+        setProfileError(uploadError);
+        return;
+      }
+
       const response = await fetch('/api/profile', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: trimmedName,
-          avatarUrl: trimmedAvatarUrl.length === 0 ? null : trimmedAvatarUrl,
+          avatarUrl: changedPreset(avatar, user.avatarUrl),
+          coverUrl: changedPreset(cover, user.coverUrl),
+          coverPosition,
           bio: trimmedBio.length === 0 ? null : trimmedBio,
         }),
       });
 
       if (!response.ok) {
-        let fallback = t.profileModal.saveFailed;
-        try {
-          const body = (await response.json()) as Partial<ApiErrorResponse>;
-          const firstFieldError = body.error?.details
-            ? Object.values(body.error.details)[0]?.[0]
-            : undefined;
-          if (firstFieldError) {
-            fallback = firstFieldError;
-          } else if (body.error?.message) {
-            fallback = body.error.message;
-          }
-        } catch {
-          // Ignore non-JSON error body
-        }
-        setProfileError(fallback);
+        setProfileError(
+          await readApiError(response, t.profileModal.saveFailed),
+        );
         return;
       }
 
@@ -286,6 +318,8 @@ function ProfileSettingsModalContent({
         name: updated.name,
         username: updated.username,
         avatarUrl: updated.avatarUrl,
+        coverUrl: updated.coverUrl,
+        coverPosition: updated.coverPosition,
         bio: updated.bio,
       });
       router.refresh();
@@ -653,48 +687,99 @@ function ProfileSettingsModalContent({
                   data-dialog-scroll
                   className="min-w-0 flex-1 space-y-5 overflow-y-auto p-4 sm:p-6"
                 >
-                  <div className="flex min-w-0 items-start gap-3.5 rounded-2xl border border-line bg-elevated/55 p-3.5 sm:gap-4 sm:p-4">
-                    {canRenderPreviewImage ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={trimmedAvatarUrl}
-                        alt={trimmedName || user.name}
-                        referrerPolicy="no-referrer"
-                        onError={() => setFailedPreviewUrl(trimmedAvatarUrl)}
-                        className="h-14 w-14 shrink-0 rounded-2xl border border-line-strong object-cover sm:h-16 sm:w-16"
-                      />
-                    ) : (
-                      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-accent/35 bg-accent-soft font-display text-lg font-bold tracking-tight text-accent-bright sm:h-16 sm:w-16">
-                        {initials}
-                      </div>
-                    )}
+                  <div className="relative min-w-0 overflow-hidden rounded-2xl border border-line bg-elevated/55">
+                    {cover.url ? (
+                      <>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={cover.url}
+                          alt=""
+                          style={{ objectPosition: `50% ${coverPosition}%` }}
+                          className="absolute inset-0 h-full w-full object-cover"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-r from-canvas/85 via-canvas/60 to-canvas/25" />
+                      </>
+                    ) : null}
+                    <div className="relative flex min-w-0 items-start gap-3.5 p-3.5 sm:gap-4 sm:p-4">
+                      {avatar.url && failedPreviewUrl !== avatar.url ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={avatar.url}
+                          alt={trimmedName || user.name}
+                          referrerPolicy="no-referrer"
+                          onError={() => setFailedPreviewUrl(avatar.url)}
+                          className="h-14 w-14 shrink-0 rounded-2xl border border-line-strong object-cover sm:h-16 sm:w-16"
+                        />
+                      ) : (
+                        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-accent/35 bg-accent-soft font-display text-lg font-bold tracking-tight text-accent-bright sm:h-16 sm:w-16">
+                          {initials}
+                        </div>
+                      )}
 
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <p className="truncate font-display text-base font-bold text-ink">
-                        {trimmedName || user.name}
-                      </p>
-                      <p className="truncate font-mono text-xs text-ink-secondary">
-                        @{user.username}
-                      </p>
-                      <p
-                        className={`line-clamp-2 whitespace-pre-line break-words text-xs leading-relaxed ${
-                          trimmedBio.length > 0
-                            ? 'text-ink-secondary'
-                            : 'italic text-ink-muted'
-                        }`}
-                      >
-                        {trimmedBio.length > 0
-                          ? trimmedBio
-                          : t.profileModal.bio.previewEmpty}
-                      </p>
-                      <p className="break-all pt-0.5 text-xs text-ink-muted">
-                        {t.profileModal.visibleAt}{' '}
-                        <span className="font-mono font-medium text-ink">
-                          /u/{user.username}
-                        </span>
-                      </p>
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <p className="truncate font-display text-base font-bold text-ink">
+                          {trimmedName || user.name}
+                        </p>
+                        <p className="truncate font-mono text-xs text-ink-secondary">
+                          @{user.username}
+                        </p>
+                        <p
+                          className={`line-clamp-2 whitespace-pre-line break-words text-xs leading-relaxed ${
+                            trimmedBio.length > 0
+                              ? 'text-ink-secondary'
+                              : 'italic text-ink-muted'
+                          }`}
+                        >
+                          {trimmedBio.length > 0
+                            ? trimmedBio
+                            : t.profileModal.bio.previewEmpty}
+                        </p>
+                        <p className="break-all pt-0.5 text-xs text-ink-muted">
+                          {t.profileModal.visibleAt}{' '}
+                          <span className="font-mono font-medium text-ink">
+                            /u/{user.username}
+                          </span>
+                        </p>
+                      </div>
                     </div>
                   </div>
+
+                  <ProfileImagePicker
+                    kind="avatar"
+                    value={avatar}
+                    disabled={isSavingProfile}
+                    onChange={(choice) => {
+                      setAvatar(choice);
+                      setProfileError(null);
+                    }}
+                  />
+
+                  <ProfileImagePicker
+                    kind="cover"
+                    value={cover}
+                    disabled={isSavingProfile}
+                    onChange={(choice) => {
+                      setCover(choice);
+                      setCoverPosition(50);
+                      setProfileError(null);
+                    }}
+                  >
+                    {cover.file || isUploadedImageUrl(cover.url) ? (
+                      <label className="block space-y-1.5 text-xs font-medium text-ink-secondary">
+                        <span>{t.profileModal.images.position}</span>
+                        <input
+                          type="range"
+                          min={0}
+                          max={100}
+                          value={coverPosition}
+                          onChange={(event) =>
+                            setCoverPosition(Number(event.target.value))
+                          }
+                          className="block w-full accent-accent-bright"
+                        />
+                      </label>
+                    ) : null}
+                  </ProfileImagePicker>
 
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
@@ -749,53 +834,6 @@ function ProfileSettingsModalContent({
                     <p className="text-xs leading-relaxed text-ink-muted">
                       {t.profileModal.bio.hint}
                     </p>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
-                      <label
-                        htmlFor="profile-avatar-input"
-                        className="text-xs font-semibold uppercase tracking-wider text-ink-secondary"
-                      >
-                        {t.profileModal.avatarLabel}
-                      </label>
-                      {avatarUrl.length > 0 ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setAvatarUrl('');
-                            setFailedPreviewUrl(null);
-                            setProfileError(null);
-                          }}
-                          className="text-xs font-semibold text-accent-bright transition hover:underline"
-                        >
-                          {t.profileModal.clearAvatar}
-                        </button>
-                      ) : null}
-                    </div>
-                    <input
-                      id="profile-avatar-input"
-                      type="url"
-                      maxLength={500}
-                      value={avatarUrl}
-                      onChange={(event) => {
-                        setAvatarUrl(event.target.value);
-                        setFailedPreviewUrl(null);
-                        setProfileError(null);
-                      }}
-                      placeholder={t.profileModal.avatarPlaceholder}
-                      className="h-10 w-full rounded-xl border border-line-strong bg-canvas px-3.5 font-mono text-xs text-ink placeholder:text-ink-muted transition focus:border-accent-bright focus:outline-none"
-                    />
-                    {failedPreviewUrl === trimmedAvatarUrl &&
-                    trimmedAvatarUrl.length > 0 ? (
-                      <p className="text-xs text-accent-bright">
-                        {t.profileModal.avatarPreviewError}
-                      </p>
-                    ) : (
-                      <p className="text-xs leading-relaxed text-ink-muted">
-                        {t.profileModal.avatarHint}
-                      </p>
-                    )}
                   </div>
 
                   <div className="break-words rounded-xl border border-line bg-elevated/45 px-3.5 py-2.5 text-xs leading-relaxed text-ink-secondary">

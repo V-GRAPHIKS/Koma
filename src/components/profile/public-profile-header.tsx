@@ -3,7 +3,10 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { computeUserInitials } from '@/components/library/profile-settings-modal';
+import {
+  computeUserInitials,
+  ProfileSettingsModal,
+} from '@/components/library/profile-settings-modal';
 import { FriendActions } from '@/components/profile/friend-actions';
 import { useI18n } from '@/components/providers/preferences-provider';
 import {
@@ -21,6 +24,7 @@ interface PublicProfileHeaderProps {
   /** Null hides the friendship buttons: own profile, or it failed to load. */
   friendshipStatus: FriendshipStatus | null;
   featuredPosterUrl?: string | null;
+  hasPassword: boolean;
 }
 
 export function PublicProfileHeader({
@@ -28,9 +32,11 @@ export function PublicProfileHeader({
   viewerUser,
   friendshipStatus,
   featuredPosterUrl = null,
+  hasPassword,
 }: PublicProfileHeaderProps) {
   const { t, intlLocale } = useI18n();
   const [copied, setCopied] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -147,9 +153,27 @@ export function PublicProfileHeader({
 
       <section className="mx-auto w-full max-w-[1920px] px-4 sm:px-6 lg:px-10">
         <CinemaReveal immediate y={12} duration={0.45}>
-          <div className="velvet-surface relative overflow-hidden rounded-3xl border-line-strong p-5 sm:p-8 lg:p-10 dark:border-line-strong">
-            {/* Dynamic Cinematographic Backdrop from Highlight #1 */}
-            {featuredPosterUrl ? (
+          <div
+            className={`velvet-surface relative overflow-hidden rounded-3xl border-line-strong p-5 sm:p-8 lg:p-10 dark:border-line-strong${
+              profile.coverUrl ? ' flex min-h-72 flex-col justify-end' : ''
+            }`}
+          >
+            {/* The user's cover, or a backdrop from Highlight #1 */}
+            {profile.coverUrl ? (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={profile.coverUrl}
+                  alt=""
+                  style={{ objectPosition: `50% ${profile.coverPosition}%` }}
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-canvas/95 via-canvas/70 to-canvas/30 sm:via-canvas/55 sm:to-canvas/5" />
+              </div>
+            ) : featuredPosterUrl ? (
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 overflow-hidden"
@@ -172,7 +196,9 @@ export function PublicProfileHeader({
               />
             )}
 
-            <div className="bg-koma-grid pointer-events-none absolute inset-0 opacity-40" />
+            {profile.coverUrl ? null : (
+              <div className="bg-koma-grid pointer-events-none absolute inset-0 opacity-40" />
+            )}
 
             <div className="relative flex min-w-0 flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
               <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
@@ -196,11 +222,21 @@ export function PublicProfileHeader({
 
                 <div className="min-w-0 flex-1 space-y-2">
                   <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-2.5">
-                    <span className="inline-flex h-5 shrink-0 items-center rounded-full border border-accent/35 bg-accent-soft px-2.5 font-mono text-xs font-semibold uppercase tracking-widest text-accent-bright">
+                    <span
+                      className={`inline-flex h-5 shrink-0 items-center rounded-full border border-accent/35 px-2.5 font-mono text-xs font-semibold uppercase tracking-widest text-accent-bright ${
+                        profile.coverUrl ? 'bg-canvas/85' : 'bg-accent-soft'
+                      }`}
+                    >
                       {t.publicProfile.badge}
                     </span>
                     {isOwnProfile ? (
-                      <span className="inline-flex h-5 shrink-0 items-center rounded-full border border-status-completed/40 bg-status-completed-soft px-2.5 text-xs font-semibold leading-none whitespace-nowrap text-status-completed">
+                      <span
+                        className={`inline-flex h-5 shrink-0 items-center rounded-full border border-status-completed/40 px-2.5 text-xs font-semibold leading-none whitespace-nowrap text-status-completed ${
+                          profile.coverUrl
+                            ? 'bg-canvas/85'
+                            : 'bg-status-completed-soft'
+                        }`}
+                      >
                         {t.publicProfile.yourProfileBadge}
                       </span>
                     ) : null}
@@ -297,9 +333,19 @@ export function PublicProfileHeader({
                 </button>
 
                 {isOwnProfile ? (
+                  <button
+                    type="button"
+                    onClick={() => setIsEditing(true)}
+                    className="inline-flex h-10 min-w-0 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface px-4 text-xs font-semibold leading-none whitespace-nowrap text-ink shadow-xs transition hover:border-accent-bright/70 hover:bg-elevated"
+                  >
+                    {t.profileModal.title}
+                  </button>
+                ) : null}
+
+                {isOwnProfile ? (
                   <Link
                     href="/library?friends=1"
-                    className="order-last col-span-2 inline-flex h-10 min-w-0 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface px-4 text-xs font-semibold leading-none whitespace-nowrap text-ink shadow-xs transition hover:border-accent-bright/70 hover:bg-elevated sm:order-none"
+                    className="inline-flex h-10 min-w-0 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface px-4 text-xs font-semibold leading-none whitespace-nowrap text-ink shadow-xs transition hover:border-accent-bright/70 hover:bg-elevated"
                   >
                     {t.friends.title}
                   </Link>
@@ -320,6 +366,17 @@ export function PublicProfileHeader({
           </div>
         </CinemaReveal>
       </section>
+
+      {isOwnProfile ? (
+        <ProfileSettingsModal
+          isOpen={isEditing}
+          user={profile}
+          hasPassword={hasPassword}
+          onClose={() => setIsEditing(false)}
+          // The modal refreshes the page, which brings the new profile.
+          onUpdated={() => {}}
+        />
+      ) : null}
     </div>
   );
 }

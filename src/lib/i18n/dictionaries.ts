@@ -247,7 +247,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
             tag: 'Partilhar',
             title: 'Faz o perfil à tua medida',
             description:
-              'Em «Definições da conta», muda o nome, o avatar e a biografia. Depois carrega em «Copiar link» para partilhar a tua página pública.',
+              'Em «Definições da conta», muda o nome, a foto de perfil, a capa e a biografia. Depois carrega em «Copiar link» para partilhar a tua página pública.',
           },
         ],
       },
@@ -550,7 +550,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     profileModal: {
       title: 'Editar perfil',
       subtitle:
-        'Personaliza o teu nome de exibição e o avatar apresentados no estúdio e no perfil público.',
+        'Personaliza o teu nome, a foto de perfil e a capa que os outros veem.',
       securityTitle: 'Segurança da conta',
       securitySubtitle: 'Gere o acesso à tua conta e a sua eliminação.',
       dataTitle: 'Dados & Exportação',
@@ -559,21 +559,31 @@ export const dictionaries: Record<Locale, Dictionary> = {
       visibleAt: 'Visível em',
       nameLabel: 'Nome de exibição',
       namePlaceholder: 'O teu nome',
-      avatarLabel: 'URL do avatar (opcional)',
-      clearAvatar: 'Limpar URL',
-      avatarPlaceholder: 'https://exemplo.com/avatar.jpg',
-      avatarPreviewError:
-        'Não foi possível carregar a pré-visualização deste URL; serão exibidas as tuas iniciais.',
-      avatarHint:
-        'Aceita URLs http:// ou https:// até 500 caracteres. Deixa em branco para usar o monograma com iniciais.',
+      images: {
+        preparing: 'A preparar…',
+        invalidFile:
+          'Não foi possível abrir esta imagem. Escolhe um ficheiro JPG ou PNG.',
+        position: 'Ajustar a posição da foto (cima ou baixo)',
+        avatar: {
+          label: 'Foto de perfil',
+          upload: 'Escolher foto do dispositivo',
+          remove: 'Remover foto',
+          hint: 'JPG ou PNG. Também podes usar uma destas 8 imagens.',
+          presetAria: 'Imagem de perfil',
+        },
+        cover: {
+          label: 'Foto de capa',
+          upload: 'Escolher capa do dispositivo',
+          remove: 'Remover capa',
+          hint: 'JPG ou PNG, de preferência na horizontal. Também podes usar um destes 8 padrões.',
+          presetAria: 'Padrão de capa',
+        },
+      },
       publicUrlNotePrefix: 'O teu endereço público permanente é',
       publicUrlNoteSuffix:
         'O teu email permanece estritamente privado e nunca é exposto.',
       nameEmptyError: 'O nome não pode estar vazio.',
       nameTooLongError: 'O nome não pode exceder 80 caracteres.',
-      avatarTooLongError: 'O URL do avatar não pode exceder 500 caracteres.',
-      avatarProtocolError:
-        'O URL do avatar deve começar por http:// ou https://.',
       saveFailed: 'Não foi possível guardar as alterações do perfil.',
       networkError: 'Erro de ligação ao atualizar o perfil.',
       cancel: 'Cancelar',
@@ -788,7 +798,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
           },
           {
             title: '3. Perfil Público Voluntário',
-            body: 'Os dados associados à tua identidade pública — nome de exibição, @username, URL de avatar opcional, biografia curta e entradas da biblioteca (estados, progresso, notas e críticas) — são visíveis no teu endereço /u/[username] para permitir partilha editorial. O teu perfil também pode ser encontrado na pesquisa do Koma pelo nome ou @username. Os pedidos de amizade só são visíveis para as duas pessoas envolvidas e a tua lista de amigos só é visível para ti.',
+            body: 'Os dados associados à tua identidade pública — nome de exibição, @username, foto de perfil e foto de capa opcionais, biografia curta e entradas da biblioteca (estados, progresso, notas e críticas) — são visíveis no teu endereço /u/[username] para permitir partilha editorial. O teu perfil também pode ser encontrado na pesquisa do Koma pelo nome ou @username. Os pedidos de amizade só são visíveis para as duas pessoas envolvidas e a tua lista de amigos só é visível para ti.',
           },
           {
             title: '4. Catálogos Externos & Infraestrutura',
@@ -1071,7 +1081,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
             tag: 'Share',
             title: 'Make the profile yours',
             description:
-              'In “Account settings”, change your name, avatar and bio. Then click “Copy link” to share your public page.',
+              'In “Account settings”, change your name, profile photo, cover and bio. Then click “Copy link” to share your public page.',
           },
         ],
       },
@@ -1372,7 +1382,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     profileModal: {
       title: 'Edit profile',
       subtitle:
-        'Customize the display name and avatar shown in your studio and on your public profile.',
+        'Customize your name, profile photo and the cover other people see.',
       securityTitle: 'Account security',
       securitySubtitle: 'Manage how you access your account and how to delete it.',
       dataTitle: 'Data & Export',
@@ -1381,20 +1391,31 @@ export const dictionaries: Record<Locale, Dictionary> = {
       visibleAt: 'Public at',
       nameLabel: 'Display name',
       namePlaceholder: 'Your name',
-      avatarLabel: 'Avatar URL (optional)',
-      clearAvatar: 'Clear URL',
-      avatarPlaceholder: 'https://example.com/avatar.jpg',
-      avatarPreviewError:
-        'Could not preview image from this URL; your initials will be displayed instead.',
-      avatarHint:
-        'Accepts http:// or https:// URLs up to 500 characters. Leave blank to use your initials monogram.',
+      images: {
+        preparing: 'Preparing…',
+        invalidFile:
+          'Could not open this image. Choose a JPG or PNG file.',
+        position: 'Adjust the photo position (up or down)',
+        avatar: {
+          label: 'Profile photo',
+          upload: 'Choose a photo from your device',
+          remove: 'Remove photo',
+          hint: 'JPG or PNG. You can also use one of these 8 images.',
+          presetAria: 'Profile image',
+        },
+        cover: {
+          label: 'Cover photo',
+          upload: 'Choose a cover from your device',
+          remove: 'Remove cover',
+          hint: 'JPG or PNG, ideally landscape. You can also use one of these 8 patterns.',
+          presetAria: 'Cover pattern',
+        },
+      },
       publicUrlNotePrefix: 'Your permanent public address is',
       publicUrlNoteSuffix:
         'Your email remains strictly private and is never exposed.',
       nameEmptyError: 'Display name cannot be empty.',
       nameTooLongError: 'Display name cannot exceed 80 characters.',
-      avatarTooLongError: 'Avatar URL cannot exceed 500 characters.',
-      avatarProtocolError: 'Avatar URL must start with http:// or https://.',
       saveFailed: 'Could not save profile changes.',
       networkError: 'Connection error while updating profile.',
       cancel: 'Cancel',
@@ -1606,7 +1627,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
           },
           {
             title: '3. Voluntary Public Profile Data',
-            body: 'Information attached to your public handle — display name, @username, optional avatar URL, short bio, and library entries (statuses, progress, scores, and reviews) — is publicly visible at /u/[username] so you can share your archive. Your profile can also be found in Koma search by name or @username. Friend requests are visible only to the two people involved, and your friends list is visible only to you.',
+            body: 'Information attached to your public handle — display name, @username, optional profile and cover photos, short bio, and library entries (statuses, progress, scores, and reviews) — is publicly visible at /u/[username] so you can share your archive. Your profile can also be found in Koma search by name or @username. Friend requests are visible only to the two people involved, and your friends list is visible only to you.',
           },
           {
             title: '4. External Catalogs & Infrastructure',

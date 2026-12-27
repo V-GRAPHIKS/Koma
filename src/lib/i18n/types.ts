@@ -474,17 +474,24 @@ export interface Dictionary {
     visibleAt: string;
     nameLabel: string;
     namePlaceholder: string;
-    avatarLabel: string;
-    clearAvatar: string;
-    avatarPlaceholder: string;
-    avatarPreviewError: string;
-    avatarHint: string;
+    images: {
+      preparing: string;
+      invalidFile: string;
+      position: string;
+    } & Record<
+      'avatar' | 'cover',
+      {
+        label: string;
+        upload: string;
+        remove: string;
+        hint: string;
+        presetAria: string;
+      }
+    >;
     publicUrlNotePrefix: string;
     publicUrlNoteSuffix: string;
     nameEmptyError: string;
     nameTooLongError: string;
-    avatarTooLongError: string;
-    avatarProtocolError: string;
     saveFailed: string;
     networkError: string;
     cancel: string;

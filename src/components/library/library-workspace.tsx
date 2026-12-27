@@ -83,12 +83,7 @@ function isEditableKeyboardTarget(target: EventTarget | null): boolean {
 }
 
 interface LibraryWorkspaceProps {
-  user: {
-    name: string;
-    username: string;
-    avatarUrl: string | null;
-    bio: string | null;
-  };
+  user: EditableUserProfile;
   hasPassword?: boolean;
   initialEntries: UserEntryDTO[];
   initialNextCursor: string | null;

@@ -28,6 +28,8 @@ const samplePublicProfile: PublicProfileResponse = {
     name: 'Koma Curator',
     username: 'koma_curator',
     avatarUrl: null,
+    coverUrl: null,
+    coverPosition: 50,
     bio: 'Curador de filmes, séries e anime.',
     createdAt: '2026-01-15T10:00:00.000Z',
   },

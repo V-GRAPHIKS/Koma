@@ -13,6 +13,7 @@ import {
   USERNAME_REGEX,
 } from '@/lib/auth/username';
 import { sendPasswordResetEmail } from '@/lib/email/resend';
+import { randomAvatarPreset } from '@/lib/profile-images';
 
 export function isGoogleAuthConfigured(): boolean {
   return Boolean(
@@ -174,6 +175,8 @@ export const auth = betterAuth({
     user: {
       create: {
         before: async (user) => {
+          // Google accounts bring their own photo; the others start with a preset.
+          const image = user.image || randomAvatarPreset();
           const rawUsername =
             typeof user.username === 'string' ? user.username.trim() : '';
 
@@ -194,6 +197,7 @@ export const auth = betterAuth({
             return {
               data: {
                 ...user,
+                image,
                 username: rawUsername,
               },
             };
@@ -211,6 +215,7 @@ export const auth = betterAuth({
           return {
             data: {
               ...user,
+              image,
               username: generatedUsername,
             },
           };

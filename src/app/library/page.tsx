@@ -4,7 +4,10 @@ import { LibraryWorkspace } from '@/components/library/library-workspace';
 import { getSessionFromHeaders, userHasCredentialPassword } from '@/lib/auth';
 import { listUserEntries } from '@/lib/entries/entries.service';
 import { getSpotlightRecommendations } from '@/lib/showcase/showcase-media';
-import { getUserProfileStats } from '@/lib/users/profile.service';
+import {
+  findPublicUserByUsername,
+  getUserProfileStats,
+} from '@/lib/users/profile.service';
 import type { EntryStatus, MediaType } from '@/types/media';
 
 function LibraryLoadingFallback() {
@@ -46,16 +49,18 @@ async function AuthenticatedLibrary() {
     redirect('/login');
   }
 
-  const [initialData, stats, hasPassword, recommendations] = await Promise.all([
-    listUserEntries(session.user.id, {
-      sort: 'updated_at',
-      order: 'desc',
-      limit: 60,
-    }),
-    getUserProfileStats(session.user.id),
-    userHasCredentialPassword(session.user.id),
-    getSpotlightRecommendations(),
-  ]);
+  const [initialData, stats, hasPassword, recommendations, profile] =
+    await Promise.all([
+      listUserEntries(session.user.id, {
+        sort: 'updated_at',
+        order: 'desc',
+        limit: 60,
+      }),
+      getUserProfileStats(session.user.id),
+      userHasCredentialPassword(session.user.id),
+      getSpotlightRecommendations(),
+      findPublicUserByUsername(session.user.username),
+    ]);
 
   const initialStatusCounts: Record<'all' | EntryStatus, number> = {
     all: stats.totalEntries,
@@ -77,6 +82,8 @@ async function AuthenticatedLibrary() {
         name: session.user.name,
         username: session.user.username,
         avatarUrl: session.user.avatarUrl,
+        coverUrl: profile?.coverUrl ?? null,
+        coverPosition: profile?.coverPosition ?? 50,
         bio: session.user.bio,
       }}
       hasPassword={hasPassword}

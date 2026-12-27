@@ -2,6 +2,7 @@ import { relations, sql } from 'drizzle-orm';
 import {
   boolean,
   check,
+  customType,
   index,
   integer,
   pgEnum,
@@ -12,9 +13,18 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
+import { PROFILE_IMAGE_KINDS } from '../lib/profile-images';
+
+const bytea = customType<{ data: Buffer }>({
+  dataType: () => 'bytea',
+});
 
 export const mediaSourceEnum = pgEnum('media_source', ['tmdb', 'anilist']);
 export const mediaTypeEnum = pgEnum('media_type', ['movie', 'tv', 'anime']);
+export const profileImageKindEnum = pgEnum(
+  'profile_image_kind',
+  PROFILE_IMAGE_KINDS
+);
 export const entryStatusEnum = pgEnum('entry_status', [
   'watching',
   'completed',
@@ -31,6 +41,9 @@ export const users = pgTable(
     email: text('email').notNull(),
     emailVerified: boolean('email_verified').notNull().default(false),
     avatarUrl: text('avatar_url'),
+    coverUrl: text('cover_url'),
+    /** Vertical focus of the cover photo: 0 is the top, 100 the bottom. */
+    coverPosition: smallint('cover_position').notNull().default(50),
     bio: text('bio'),
     createdAt: timestamp('created_at', { withTimezone: true })
       .defaultNow()
@@ -45,6 +58,25 @@ export const users = pgTable(
     uniqueIndex('users_email_unique_idx').on(table.email),
     uniqueIndex('users_username_lower_unique_idx').on(
       sql`lower(${table.username})`
+    ),
+  ]
+);
+
+/** Photos uploaded by users, as JPEG: at most one avatar and one cover each. */
+export const profileImages = pgTable(
+  'profile_images',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    kind: profileImageKindEnum('kind').notNull(),
+    data: bytea('data').notNull(),
+  },
+  (table) => [
+    uniqueIndex('profile_images_user_kind_unique_idx').on(
+      table.userId,
+      table.kind
     ),
   ]
 );

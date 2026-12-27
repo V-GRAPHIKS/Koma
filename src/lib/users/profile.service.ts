@@ -200,6 +200,8 @@ export async function findPublicUserByUsername(
       name: users.name,
       username: users.username,
       avatarUrl: users.avatarUrl,
+      coverUrl: users.coverUrl,
+      coverPosition: users.coverPosition,
       bio: users.bio,
       createdAt: users.createdAt,
     })
@@ -216,6 +218,8 @@ export async function findPublicUserByUsername(
     name: record.name,
     username: record.username,
     avatarUrl: record.avatarUrl,
+    coverUrl: record.coverUrl,
+    coverPosition: record.coverPosition,
     bio: record.bio,
     createdAt: record.createdAt.toISOString(),
   };
