@@ -16,6 +16,8 @@ interface LandingMediaDetailsProps {
   /** Omitted when there is no list to go back to. */
   onBack?: () => void;
   onClose: () => void;
+  /** Replaces the save button where the page keeps its own library state. */
+  libraryAction?: ReactNode;
 }
 
 interface DetailsOutcome {
@@ -237,6 +239,7 @@ export function LandingMediaDetails({
   item,
   onBack,
   onClose,
+  libraryAction,
 }: LandingMediaDetailsProps) {
   const { t, locale } = useI18n();
   const [outcome, setOutcome] = useState<DetailsOutcome | null>(null);
@@ -406,13 +409,14 @@ export function LandingMediaDetails({
                   {details.credits.join(', ')}
                 </p>
               ) : null}
-              {details ? (
-                <LandingLibraryButton
-                  key={`${item.source}:${item.type}:${item.externalId}`}
-                  item={item}
-                  details={details}
-                />
-              ) : null}
+              {libraryAction ??
+                (details ? (
+                  <LandingLibraryButton
+                    key={`${item.source}:${item.type}:${item.externalId}`}
+                    item={item}
+                    details={details}
+                  />
+                ) : null)}
             </div>
           </div>
 
