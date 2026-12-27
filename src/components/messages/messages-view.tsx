@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { MessageThread } from '@/components/messages/message-thread';
+import { usePolling } from '@/components/messages/use-polling';
 import { useI18n } from '@/components/providers/preferences-provider';
 import {
   AccountMenu,
@@ -40,21 +41,11 @@ export function MessagesView({ user }: { user: AccountMenuUser }) {
 
   const refresh = useCallback(() => void load(), [load]);
 
+  const markActive = usePolling(refresh, POLL_MS);
+  const newestId = conversations?.[0]?.lastMessage?.id;
   useEffect(() => {
-    const tick = () => {
-      if (document.visibilityState === 'visible') {
-        refresh();
-      }
-    };
-    const firstId = setTimeout(tick, 0);
-    const intervalId = setInterval(tick, POLL_MS);
-    document.addEventListener('visibilitychange', tick);
-    return () => {
-      clearTimeout(firstId);
-      clearInterval(intervalId);
-      document.removeEventListener('visibilitychange', tick);
-    };
-  }, [refresh]);
+    markActive();
+  }, [newestId, markActive]);
 
   return (
     <div className="flex h-dvh min-w-0 flex-col bg-canvas text-ink">

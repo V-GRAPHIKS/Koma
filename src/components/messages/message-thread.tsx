@@ -11,6 +11,7 @@ import {
   type KeyboardEvent,
 } from 'react';
 import { mergeLatestPage } from '@/components/messages/merge-thread';
+import { usePolling } from '@/components/messages/use-polling';
 import { useI18n } from '@/components/providers/preferences-provider';
 import { UserAvatar } from '@/components/shared/user-search-results';
 import { refreshUnreadMessages } from '@/components/shared/use-unread-messages';
@@ -72,22 +73,12 @@ export function MessageThread({
     [url, onChanged],
   );
 
+  const markActive = usePolling(load, POLL_MS);
+  const newestId = thread?.messages.at(-1)?.id;
   useEffect(() => {
-    const controller = new AbortController();
-    const refresh = () => {
-      if (document.visibilityState === 'visible') {
-        void load(controller.signal);
-      }
-    };
-    refresh();
-    const intervalId = setInterval(refresh, POLL_MS);
-    document.addEventListener('visibilitychange', refresh);
-    return () => {
-      controller.abort();
-      clearInterval(intervalId);
-      document.removeEventListener('visibilitychange', refresh);
-    };
-  }, [load]);
+    // A message was sent or received: the conversation is alive.
+    markActive();
+  }, [newestId, markActive]);
 
   async function loadOlder() {
     const oldestId = thread?.messages[0]?.id;
@@ -343,7 +334,10 @@ export function MessageThread({
               rows={1}
               maxLength={MAX_MESSAGE_LENGTH}
               value={draft}
-              onChange={(event) => setDraft(event.target.value)}
+              onChange={(event) => {
+                setDraft(event.target.value);
+                markActive();
+              }}
               onKeyDown={handleKeyDown}
               aria-label={t.messages.placeholder}
               placeholder={t.messages.placeholder}
