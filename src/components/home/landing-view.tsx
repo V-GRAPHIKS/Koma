@@ -800,7 +800,7 @@ export function LandingView({
   heroCtaSlot,
   finalCtaSlot,
 }: LandingViewProps) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const prefersReducedMotion = Boolean(useReducedMotion());
   const [batchIndex, setBatchIndex] = useState(0);
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
@@ -952,7 +952,10 @@ export function LandingView({
               : item.progress,
           statusLabel: t.landing.heroShowcase.trendingLabel,
           source: item.source.toUpperCase(),
-          synopsis: item.synopsis,
+          synopsis:
+            locale === 'pt'
+              ? (item.synopsisPt ?? item.synopsis)
+              : item.synopsis,
           posterUrl: item.posterUrl,
           backdropUrl: item.backdropUrl,
           progressPct,
@@ -988,6 +991,7 @@ export function LandingView({
     batchIndex,
     hasDynamicHeroPool,
     heroPool,
+    locale,
     showcaseMedia,
     t.common.formats.anime,
     t.common.formats.movie,

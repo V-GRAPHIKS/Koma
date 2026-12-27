@@ -359,6 +359,16 @@ describe('fetchHeroShowcasePoolUncached', () => {
     fetchMock.mockImplementation(async (input, init) => {
       const url = String(input);
 
+      if (url.includes('/trending/') && url.includes('language=pt-PT')) {
+        const ids = url.includes('/movie/') ? [693134, 666277] : [95396, 126308];
+        return new Response(
+          JSON.stringify({
+            results: ids.map((id) => ({ id, overview: `Sinopse ${id}.` })),
+          }),
+          { status: 200 },
+        );
+      }
+
       if (url.startsWith('https://api.themoviedb.org/3/trending/movie/week')) {
         expect(url).toContain('language=en-US');
         expect(url).toContain('include_adult=false');
@@ -583,7 +593,6 @@ describe('fetchHeroShowcasePoolUncached', () => {
 
     const pool = await fetchHeroShowcasePoolUncached();
 
-    expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(pool.map((item) => item.id)).toEqual([
       'tmdb:movie:693134',
       'tmdb:tv:95396',
@@ -613,6 +622,7 @@ describe('fetchHeroShowcasePoolUncached', () => {
       score: '8.2',
       progress: '1 / 1',
       synopsis: 'Paul Atreides unites with the Fremen across Arrakis.',
+      synopsisPt: 'Sinopse 693134.',
       posterUrl: 'https://image.tmdb.org/t/p/w500/dune2-poster.jpg',
       backdropUrl: 'https://image.tmdb.org/t/p/w1280/dune2-backdrop.jpg',
     });
@@ -629,6 +639,7 @@ describe('fetchHeroShowcasePoolUncached', () => {
       score: '9.1',
       progress: '28 ep.',
       synopsis: 'An elven mage reflects on memory & time. A serene fantasy journey.',
+      synopsisPt: null,
       posterUrl: 'https://s4.anilist.co/frieren-xl.jpg',
       backdropUrl: 'https://s4.anilist.co/frieren-banner.jpg',
     });
@@ -716,7 +727,6 @@ describe('fetchHeroShowcasePoolUncached', () => {
     });
 
     const failingTmdbPool = await fetchHeroShowcasePoolUncached();
-    expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(failingTmdbPool).toHaveLength(1);
     expect(failingTmdbPool[0].id).toBe('anilist:anime:161645');
   });
@@ -804,6 +814,53 @@ describe('fetchHeroShowcasePoolUncached', () => {
   });
 });
 
+describe('hero pool Portuguese synopses', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it('looks up missing translations and drops titles without one', async () => {
+    vi.stubEnv('TMDB_READ_ACCESS_TOKEN', 'test-token');
+    const movie = (id: number, overview: string) => ({
+      id,
+      title: `Movie ${id}`,
+      poster_path: '/p.jpg',
+      backdrop_path: '/b.jpg',
+      overview,
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string) => {
+        const url = new URL(input);
+        const body = url.pathname.endsWith('/trending/movie/week')
+          ? url.searchParams.get('language') === 'pt-PT'
+            ? { results: [movie(1, 'Um.'), movie(2, ''), movie(3, '')] }
+            : { results: [movie(1, 'One.'), movie(2, 'Two.'), movie(3, 'Three.')] }
+          : url.pathname.endsWith('/movie/2/translations')
+            ? {
+                translations: [
+                  {
+                    iso_639_1: 'pt',
+                    iso_3166_1: 'BR',
+                    data: { overview: 'Dois.' },
+                  },
+                ],
+              }
+            : {};
+        return new Response(JSON.stringify(body), { status: 200 });
+      }),
+    );
+
+    const pool = await fetchHeroShowcasePoolUncached();
+
+    expect(pool.map((item) => [item.synopsis, item.synopsisPt])).toEqual([
+      ['One.', 'Um.'],
+      ['Two.', 'Dois.'],
+    ]);
+  });
+});
+
 describe('heroPoolToUnifiedMediaItems', () => {
   it('converts movie, tv, and anime HeroShowcaseItems to canonical UnifiedMediaItem contracts', () => {
     const samplePool: HeroShowcaseItem[] = [
@@ -819,6 +876,7 @@ describe('heroPoolToUnifiedMediaItems', () => {
         score: '8.2',
         progress: '1 / 1',
         synopsis: 'Paul Atreides unites with the Fremen.',
+        synopsisPt: null,
         posterUrl: 'https://image.tmdb.org/t/p/w500/dune2.jpg',
         backdropUrl: 'https://image.tmdb.org/t/p/w1280/dune2-bd.jpg',
       },
@@ -834,6 +892,7 @@ describe('heroPoolToUnifiedMediaItems', () => {
         score: '8.4',
         progress: 'Top',
         synopsis: 'Memories surgically divided between work and home.',
+        synopsisPt: null,
         posterUrl: 'https://image.tmdb.org/t/p/w500/severance.jpg',
         backdropUrl: 'https://image.tmdb.org/t/p/w1280/severance-bd.jpg',
       },
@@ -849,6 +908,7 @@ describe('heroPoolToUnifiedMediaItems', () => {
         score: '9.1',
         progress: '28 ep.',
         synopsis: '',
+        synopsisPt: null,
         posterUrl: 'https://s4.anilist.co/frieren.jpg',
         backdropUrl: 'https://s4.anilist.co/frieren-bd.jpg',
       },

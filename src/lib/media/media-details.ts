@@ -11,6 +11,7 @@ import {
   TMDB_API_BASE_URL,
 } from '@/lib/adapters/tmdb.adapter';
 import type { Locale } from '@/lib/i18n/types';
+import { fetchAnimePortugueseSynopsis } from '@/lib/media/portuguese-synopsis';
 import type { MediaDetailsDTO, MediaType } from '@/types/media';
 
 const TMDB_IMAGE_ROOT = 'https://image.tmdb.org/t/p';
@@ -122,6 +123,7 @@ const ANIME_DETAILS_QUERY = `
 query AnimeDetails($id: Int!) {
   Media(id: $id, type: ANIME) {
     isAdult
+    format
     title { english romaji native }
     description(asHtml: false)
     coverImage { extraLarge large }
@@ -155,6 +157,7 @@ const anilistPersonSchema = z.object({
 
 const anilistDetailsSchema = z.object({
   isAdult: z.boolean().nullable().optional(),
+  format: optionalText,
   title: z
     .object({
       english: optionalText,
@@ -396,6 +399,7 @@ async function fetchTmdbDetails(
 
 async function fetchAnimeDetails(
   externalId: string,
+  locale: Locale,
 ): Promise<MediaDetailsDTO | null> {
   const response = await fetch(ANILIST_GRAPHQL_URL, {
     method: 'POST',
@@ -431,7 +435,16 @@ async function fetchAnimeDetails(
     return null;
   }
 
-  const overview = sanitizeDescription(media.description);
+  const releaseYear = media.seasonYear ?? media.startDate?.year ?? null;
+  const overviewEn = sanitizeDescription(media.description);
+  const overviewPt =
+    locale === 'pt'
+      ? await fetchAnimePortugueseSynopsis({
+          titles: [nativeTitle, english, romaji],
+          year: releaseYear,
+          isMovie: media.format === 'MOVIE',
+        })
+      : null;
   const banner = cleanText(media.bannerImage);
   const thumbnails = (media.streamingEpisodes ?? []).flatMap(
     (episode) => cleanText(episode?.thumbnail) ?? [],
@@ -448,14 +461,14 @@ async function fetchAnimeDetails(
       [romaji, nativeTitle].find(
         (candidate) => candidate !== null && candidate !== title,
       ) ?? null,
-    releaseYear: media.seasonYear ?? media.startDate?.year ?? null,
+    releaseYear,
     runtimeMinutes: positive(media.duration),
     seasonCount: null,
     episodeCount: positive(media.episodes),
     score: media.averageScore ? media.averageScore / 10 : null,
     genres: (media.genres ?? []).flatMap((genre) => genre ?? []),
-    overview,
-    overviewLanguage: overview ? 'en' : null,
+    overview: overviewPt ?? overviewEn,
+    overviewLanguage: overviewPt ? 'pt' : overviewEn ? 'en' : null,
     posterUrl:
       cleanText(media.coverImage?.extraLarge) ??
       cleanText(media.coverImage?.large),
@@ -496,6 +509,6 @@ export async function fetchMediaDetails(
   locale: Locale,
 ): Promise<MediaDetailsDTO | null> {
   return type === 'anime'
-    ? fetchAnimeDetails(externalId)
+    ? fetchAnimeDetails(externalId, locale)
     : fetchTmdbDetails(type, externalId, locale);
 }

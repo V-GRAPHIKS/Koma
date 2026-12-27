@@ -130,6 +130,39 @@ describe('fetchMediaDetails', () => {
     });
   });
 
+  it('uses the TMDB synopsis for anime only in Portuguese', async () => {
+    fetchMock.mockImplementation(async (url: string) =>
+      url.includes('graphql.anilist.co')
+        ? jsonResponse({
+            data: {
+              Media: {
+                title: { english: 'Frieren' },
+                seasonYear: 2023,
+                description: 'An elf.',
+              },
+            },
+          })
+        : jsonResponse({
+            results: [
+              {
+                id: 1,
+                name: 'Frieren',
+                first_air_date: '2023-09-29',
+                genre_ids: [16],
+                overview: 'Uma elfa.',
+              },
+            ],
+          }),
+    );
+
+    await expect(
+      fetchMediaDetails('anime', '154587', 'pt'),
+    ).resolves.toMatchObject({ overview: 'Uma elfa.', overviewLanguage: 'pt' });
+    await expect(
+      fetchMediaDetails('anime', '154587', 'en'),
+    ).resolves.toMatchObject({ overview: 'An elf.', overviewLanguage: 'en' });
+  });
+
   it('returns null for unknown or adult titles', async () => {
     fetchMock.mockResolvedValueOnce(jsonResponse({}, 404));
     await expect(fetchMediaDetails('movie', '1', 'pt')).resolves.toBeNull();

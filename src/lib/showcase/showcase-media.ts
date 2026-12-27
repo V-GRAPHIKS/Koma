@@ -2,6 +2,10 @@ import { cacheLife } from 'next/cache';
 import { z } from 'zod';
 import { sanitizeDescription } from '@/lib/adapters/anilist.adapter';
 import {
+  fetchAnimePortugueseSynopsis,
+  fetchPortugueseSynopsis,
+} from '@/lib/media/portuguese-synopsis';
+import {
   ANILIST_ID_TO_SHOWCASE_ID,
   TMDB_SHOWCASE_TARGETS,
 } from '@/lib/showcase/showcase-sources';
@@ -59,14 +63,23 @@ export interface HeroShowcaseItem {
   totalEpisodes: number | null;
   score: string;
   progress: string;
+  /** English synopsis. */
   synopsis: string;
+  synopsisPt: string | null;
   posterUrl: string;
   backdropUrl: string;
+}
+
+interface HeroCandidate {
+  item: HeroShowcaseItem;
+  loadSynopsisPt: (signal: AbortSignal) => Promise<string | null>;
 }
 
 const HERO_POOL_MAX_PER_SOURCE = 10;
 const HERO_POOL_MAX_ITEMS = 25;
 const TRENDING_POOL_MAX_ITEMS = 30;
+const HERO_CANDIDATES_PER_SOURCE = 16;
+const HERO_TRANSLATION_TIMEOUT_MS = 8000;
 const HERO_SYNOPSIS_MAX_LENGTH = 180;
 
 const ANILIST_HERO_TRENDING_QUERY = `
@@ -74,6 +87,7 @@ query HeroTrendingAnime {
   Page(page: 1, perPage: 25) {
     media(type: ANIME, sort: [TRENDING_DESC, POPULARITY_DESC], isAdult: false) {
       id
+      format
       title {
         english
         romaji
@@ -186,6 +200,17 @@ const tmdbTrendingMoviesResponseSchema = z.object({
   results: z.array(tmdbTrendingMovieItemSchema).optional(),
 });
 
+const tmdbTrendingOverviewsSchema = z.object({
+  results: z
+    .array(
+      z.object({
+        id: z.number().int(),
+        overview: z.string().nullable().optional(),
+      }),
+    )
+    .optional(),
+});
+
 const tmdbTrendingTvItemSchema = z.object({
   id: z.number().int(),
   name: z.string().nullable().optional(),
@@ -205,6 +230,7 @@ const tmdbTrendingTvResponseSchema = z.object({
 
 const anilistTrendingAnimeItemSchema = z.object({
   id: z.number().int(),
+  format: z.string().nullable().optional(),
   title: z
     .object({
       english: z.string().nullable().optional(),
@@ -549,6 +575,68 @@ function formatAniListScore(averageScore: number | null | undefined): string {
   return '8.5';
 }
 
+/** Portuguese synopses of a trending list, keyed by TMDB id. */
+async function fetchTmdbTrendingOverviewsPt(
+  type: 'movie' | 'tv',
+): Promise<Map<number, string>> {
+  const overviews = new Map<number, string>();
+  const url = new URL(`${TMDB_API_BASE_URL}/trending/${type}/week`);
+  url.searchParams.set('language', 'pt-PT');
+  url.searchParams.set('include_adult', 'false');
+
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+  };
+
+  if (!applyTmdbAuth(url, headers)) {
+    return overviews;
+  }
+
+  try {
+    const response = await fetch(url.toString(), {
+      method: 'GET',
+      headers,
+      signal: AbortSignal.timeout(SHOWCASE_FETCH_TIMEOUT_MS),
+    });
+    if (!response.ok) {
+      return overviews;
+    }
+
+    const parsed = tmdbTrendingOverviewsSchema.safeParse(await response.json());
+    for (const { id, overview } of parsed.data?.results ?? []) {
+      if (overview?.trim()) {
+        overviews.set(id, overview);
+      }
+    }
+  } catch {
+    // Missing entries are looked up individually.
+  }
+
+  return overviews;
+}
+
+/**
+ * Fills in the Portuguese synopses and keeps only titles that have one, so the
+ * hero never mixes languages. Without any translation, all titles are kept.
+ */
+async function localizeHeroItems(
+  candidates: readonly HeroCandidate[],
+): Promise<HeroShowcaseItem[]> {
+  const signal = AbortSignal.timeout(HERO_TRANSLATION_TIMEOUT_MS);
+  const items = await Promise.all(
+    candidates.map(async ({ item, loadSynopsisPt }) => ({
+      ...item,
+      synopsisPt: truncateSynopsis(await loadSynopsisPt(signal)) || null,
+    })),
+  );
+  const translated = items.filter((item) => item.synopsisPt !== null);
+
+  return (translated.length > 0 ? translated : items).slice(
+    0,
+    HERO_POOL_MAX_PER_SOURCE,
+  );
+}
+
 async function fetchTmdbTrendingMovies(): Promise<HeroShowcaseItem[]> {
   const url = new URL(`${TMDB_API_BASE_URL}/trending/movie/week`);
   url.searchParams.set('language', 'en-US');
@@ -563,11 +651,14 @@ async function fetchTmdbTrendingMovies(): Promise<HeroShowcaseItem[]> {
   }
 
   try {
-    const response = await fetch(url.toString(), {
-      method: 'GET',
-      headers,
-      signal: AbortSignal.timeout(SHOWCASE_FETCH_TIMEOUT_MS),
-    });
+    const [response, overviewsPt] = await Promise.all([
+      fetch(url.toString(), {
+        method: 'GET',
+        headers,
+        signal: AbortSignal.timeout(SHOWCASE_FETCH_TIMEOUT_MS),
+      }),
+      fetchTmdbTrendingOverviewsPt('movie'),
+    ]);
 
     if (!response.ok) {
       return [];
@@ -579,9 +670,9 @@ async function fetchTmdbTrendingMovies(): Promise<HeroShowcaseItem[]> {
       return [];
     }
 
-    const items: HeroShowcaseItem[] = [];
+    const items: HeroCandidate[] = [];
     for (const movie of parsed.data.results ?? []) {
-      if (items.length >= HERO_POOL_MAX_PER_SOURCE) {
+      if (items.length >= HERO_CANDIDATES_PER_SOURCE) {
         break;
       }
 
@@ -608,23 +699,29 @@ async function fetchTmdbTrendingMovies(): Promise<HeroShowcaseItem[]> {
       const releaseYear = year ? Number.parseInt(year, 10) : null;
 
       items.push({
-        id: `tmdb:movie:${movie.id}`,
-        externalId: String(movie.id),
-        formatKey: 'movie',
-        source: 'TMDB',
-        title,
-        year,
-        releaseYear,
-        totalEpisodes: 1,
-        score: formatTmdbScore(movie.vote_average),
-        progress: '1 / 1',
-        synopsis,
-        posterUrl,
-        backdropUrl,
+        item: {
+          id: `tmdb:movie:${movie.id}`,
+          externalId: String(movie.id),
+          formatKey: 'movie',
+          source: 'TMDB',
+          title,
+          year,
+          releaseYear,
+          totalEpisodes: 1,
+          score: formatTmdbScore(movie.vote_average),
+          progress: '1 / 1',
+          synopsis,
+          synopsisPt: null,
+          posterUrl,
+          backdropUrl,
+        },
+        loadSynopsisPt: async (signal) =>
+          overviewsPt.get(movie.id) ??
+          fetchPortugueseSynopsis('movie', movie.id, signal),
       });
     }
 
-    return items;
+    return await localizeHeroItems(items);
   } catch {
     return [];
   }
@@ -644,11 +741,14 @@ async function fetchTmdbTrendingTv(): Promise<HeroShowcaseItem[]> {
   }
 
   try {
-    const response = await fetch(url.toString(), {
-      method: 'GET',
-      headers,
-      signal: AbortSignal.timeout(SHOWCASE_FETCH_TIMEOUT_MS),
-    });
+    const [response, overviewsPt] = await Promise.all([
+      fetch(url.toString(), {
+        method: 'GET',
+        headers,
+        signal: AbortSignal.timeout(SHOWCASE_FETCH_TIMEOUT_MS),
+      }),
+      fetchTmdbTrendingOverviewsPt('tv'),
+    ]);
 
     if (!response.ok) {
       return [];
@@ -660,9 +760,9 @@ async function fetchTmdbTrendingTv(): Promise<HeroShowcaseItem[]> {
       return [];
     }
 
-    const items: HeroShowcaseItem[] = [];
+    const items: HeroCandidate[] = [];
     for (const show of parsed.data.results ?? []) {
-      if (items.length >= HERO_POOL_MAX_PER_SOURCE) {
+      if (items.length >= HERO_CANDIDATES_PER_SOURCE) {
         break;
       }
 
@@ -694,23 +794,29 @@ async function fetchTmdbTrendingTv(): Promise<HeroShowcaseItem[]> {
       const releaseYear = year ? Number.parseInt(year, 10) : null;
 
       items.push({
-        id: `tmdb:tv:${show.id}`,
-        externalId: String(show.id),
-        formatKey: 'tv',
-        source: 'TMDB',
-        title,
-        year,
-        releaseYear,
-        totalEpisodes: null,
-        score: formatTmdbScore(show.vote_average),
-        progress: 'Top',
-        synopsis,
-        posterUrl,
-        backdropUrl,
+        item: {
+          id: `tmdb:tv:${show.id}`,
+          externalId: String(show.id),
+          formatKey: 'tv',
+          source: 'TMDB',
+          title,
+          year,
+          releaseYear,
+          totalEpisodes: null,
+          score: formatTmdbScore(show.vote_average),
+          progress: 'Top',
+          synopsis,
+          synopsisPt: null,
+          posterUrl,
+          backdropUrl,
+        },
+        loadSynopsisPt: async (signal) =>
+          overviewsPt.get(show.id) ??
+          fetchPortugueseSynopsis('tv', show.id, signal),
       });
     }
 
-    return items;
+    return await localizeHeroItems(items);
   } catch {
     return [];
   }
@@ -744,9 +850,9 @@ async function fetchAniListTrendingAnime(): Promise<HeroShowcaseItem[]> {
       return [];
     }
 
-    const items: HeroShowcaseItem[] = [];
+    const items: HeroCandidate[] = [];
     for (const media of parsed.data.data?.Page?.media ?? []) {
-      if (items.length >= HERO_POOL_MAX_PER_SOURCE) {
+      if (items.length >= HERO_CANDIDATES_PER_SOURCE) {
         break;
       }
 
@@ -781,23 +887,39 @@ async function fetchAniListTrendingAnime(): Promise<HeroShowcaseItem[]> {
       const releaseYear = year ? Number.parseInt(year, 10) : null;
 
       items.push({
-        id: `anilist:anime:${media.id}`,
-        externalId: String(media.id),
-        formatKey: 'anime',
-        source: 'AniList',
-        title,
-        year,
-        releaseYear,
-        totalEpisodes,
-        score: formatAniListScore(media.averageScore),
-        progress: episodes,
-        synopsis,
-        posterUrl,
-        backdropUrl,
+        item: {
+          id: `anilist:anime:${media.id}`,
+          externalId: String(media.id),
+          formatKey: 'anime',
+          source: 'AniList',
+          title,
+          year,
+          releaseYear,
+          totalEpisodes,
+          score: formatAniListScore(media.averageScore),
+          progress: episodes,
+          synopsis,
+          synopsisPt: null,
+          posterUrl,
+          backdropUrl,
+        },
+        loadSynopsisPt: (signal) =>
+          fetchAnimePortugueseSynopsis(
+            {
+              titles: [
+                media.title?.native,
+                media.title?.english,
+                media.title?.romaji,
+              ],
+              year: releaseYear,
+              isMovie: media.format === 'MOVIE',
+            },
+            signal,
+          ),
       });
     }
 
-    return items;
+    return await localizeHeroItems(items);
   } catch {
     return [];
   }

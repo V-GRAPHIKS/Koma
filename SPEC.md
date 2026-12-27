@@ -53,7 +53,7 @@
     │   ├── icon.tsx          # Dynamic 64x64 PNG Koma brand favicon (next/og)
     │   ├── apple-icon.tsx    # Dynamic 180x180 PNG Apple Touch Icon (next/og)
     │   ├── opengraph-image.tsx # Root landing page 1200x630 OpenGraph card (next/og)
-    │   ├── error.tsx & not-found.tsx # Global Dark/Light + PT/EN error & 404 boundaries
+    │   ├── error.tsx & not-found.tsx # Global dark-theme PT/EN error & 404 boundaries
     │   ├── robots.ts & sitemap.ts # Static SEO metadata for crawlers
     │   ├── forgot-password/ & reset-password/ # Split-screen password recovery flow
     │   ├── privacy/ & terms/ # Bilingual legal pages with TMDB/AniList attribution
@@ -66,7 +66,7 @@
     │   ├── legal/            # Bilingual LegalDocumentView for Privacy Policy and Terms of Use
     │   ├── library/          # MediaSearchBar (Spotlight ⌘K + rotating recommendations), EntryCard (gallery/compact), EntryDetailModal, ProfileSettingsModal & LibraryWorkspace; EntryDetailModal includes the season/episode breakdown for TMDB TV
     │   ├── profile/          # PublicProfileHeader, ProfileHighlightsStrip (Top 4), ProfileStatsPanel & PublicLibrarySection
-    │   ├── providers/        # PreferencesProvider (Velvet Cinema Dark / Gallery White Light & PT/EN locale hooks)
+    │   ├── providers/        # PreferencesProvider (PT/EN locale hooks)
     │   └── shared/           # AccountMenu, KomaLogo (SVG + wordmark), motion-primitives (framer-motion), VirtualizedMediaGrid (up to 6 cols) & LocaleControls
     ├── db/
     │   ├── index.ts          # Pooled postgres.js client (HMR-safe singleton) & Drizzle db
@@ -134,7 +134,7 @@
 - `GET /api/search` — Parallel TMDB + AniList unified search with deduplication and `search` sliding-window rate limiting (`45/min` per IP).
 - `GET|POST /api/auth/[...all]` — Better Auth handlers (sign-up, sign-in, optional Google OAuth `/sign-in/social` + `/callback/google` with automatic unique `username` generation and trusted account linking via `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, sign-out, session, `request-password-reset`, `reset-password`, `change-password`, `delete-user`) wrapped with `auth` rate limiting (`15/15m` per IP on sensitive actions including `/sign-in/social`) and optional Cloudflare Turnstile verification (`x-turnstile-token` on email/password actions only).
 - `GET /api/media/tv-seasons/[externalId]` — TMDB TV season breakdown (`TvSeasonsResponse`): Zod-validated numeric `externalId` (`400 VALIDATION_ERROR`), per-IP rate limit using the `search` preset, `Cache-Control: public, s-maxage=86400, stale-while-revalidate=604800`, and graceful degradation to `200` with `totalEpisodes: null`, `seasons: []` and `no-store` when TMDB data is unavailable.
-- `GET /api/media/details/[type]/[externalId]?lang=pt|en` — Public, read-only `MediaDetailsDTO` for `movie` / `tv` (TMDB) and `anime` (AniList), used by the landing page search and catalog covers: per-IP `search` rate limit, `400 VALIDATION_ERROR`, `404 NOT_FOUND` (unknown or adult-only title), `502 UPSTREAM_ERROR`, cached for a day. Missing `pt` synopses fall back to English.
+- `GET /api/media/details/[type]/[externalId]?lang=pt|en` — Public, read-only `MediaDetailsDTO` for `movie` / `tv` (TMDB) and `anime` (AniList), used by the landing page search and catalog covers: per-IP `search` rate limit, `400 VALIDATION_ERROR`, `404 NOT_FOUND` (unknown or adult-only title), `502 UPSTREAM_ERROR`, cached for a day. With `lang=pt`, anime synopses come from the matching TMDB title (AniList is English-only); missing `pt` synopses fall back to English.
 - `GET /api/entries` — Authenticated library listing with status/type filters, sorting, and deterministic cursor pagination.
 - `GET /api/entries/lookup?source&type&externalId` — Authenticated `{ entry: UserEntryDTO | null }` for one title, `no-store`; drives the add/remove button on the landing page.
 - `GET /api/entries/export` — Authenticated data portability export (`?format=json|csv`, `10/5m` rate limit) omitting PII (`email`, `userId`) and neutralizing CSV Formula Injection (`=`, `+`, `-`, `@`, `\t`, `\r`) with UTF-8 BOM.
