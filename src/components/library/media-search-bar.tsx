@@ -809,14 +809,9 @@ export function MediaSearchBar({
                   ) : visibleRecommendations.length > 0 ? (
                     <div className="min-w-0">
                       <div className="mb-3 flex min-w-0 flex-wrap items-center justify-between gap-2">
-                        <div className="flex min-w-0 items-center gap-2">
-                          <h3 className="truncate font-display text-sm font-bold text-ink">
-                            {t.library.search.recommendationsTitle}
-                          </h3>
-                          <span className="hidden shrink-0 rounded-md border border-line bg-elevated px-1.5 py-0.5 text-xs font-semibold text-ink-muted sm:inline-flex">
-                            {t.library.search.recommendationsSubtitle}
-                          </span>
-                        </div>
+                        <h3 className="truncate font-display text-sm font-bold text-ink">
+                          {t.library.search.recommendationsTitle}
+                        </h3>
 
                         {canRefreshRecommendations ? (
                           <button

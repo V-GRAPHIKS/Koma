@@ -330,7 +330,6 @@ export interface Dictionary {
       emptyHint: string;
       quickTipsLabel: string;
       recommendationsTitle: string;
-      recommendationsSubtitle: string;
       recommendationsRefresh: string;
       recommendationsRefreshAria: string;
       recommendationsSearchHint: string;
@@ -438,8 +437,8 @@ export interface Dictionary {
       episodeSelectLabel: string;
       expandList: string;
       collapseList: string;
-      completeSeasonAriaPrefix: string;
-      rewindSeasonAriaPrefix: string;
+      noEpisode: string;
+      markThrough: string;
       completedSeasonAriaPrefix: string;
       loadingLabel: string;
     };
