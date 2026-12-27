@@ -11,7 +11,11 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import type { LibraryChangeHandler } from '@/components/home/landing-library-button';
+import {
+  buildEntryLookupUrl,
+  hasPersonalData,
+  type LibraryChangeHandler,
+} from '@/components/home/landing-library-button';
 import { useReloadRotationIndex } from '@/components/home/use-reload-rotation';
 import { useI18n } from '@/components/providers/preferences-provider';
 import { AccountMenu } from '@/components/shared/account-menu';
@@ -48,6 +52,7 @@ import {
   ProfileSettingsModal,
   type EditableUserProfile,
 } from './profile-settings-modal';
+import type { RemoveMediaResult } from './remove-saved-button';
 import { FriendsPanel, useFriends } from './friends-panel';
 import { getLibraryVersion } from '@/lib/library-changes';
 
@@ -1254,6 +1259,57 @@ export function LibraryWorkspace({
       applyCreatedEntry(entry);
     },
     [applyCreatedEntry, applyEntryRemoval],
+  );
+
+  /** Looks the entry up first: the title may not be among the loaded ones. */
+  const handleRemoveMedia = useCallback(
+    async (
+      item: UnifiedMediaItem,
+      isConfirmed: boolean,
+    ): Promise<RemoveMediaResult> => {
+      try {
+        const lookup = await fetch(buildEntryLookupUrl(item));
+        if (!lookup.ok) {
+          showErrorToast(t.library.messages.deleteFailed);
+          return 'failed';
+        }
+
+        const { entry } = (await lookup.json()) as {
+          entry: UserEntryDTO | null;
+        };
+        if (!entry) {
+          // Already removed elsewhere: only the label is out of date.
+          setKnownMediaKeys((prev) => {
+            const next = new Set(prev);
+            next.delete(buildMediaKey(item.source, item.externalId, item.type));
+            return next;
+          });
+          return 'removed';
+        }
+        if (hasPersonalData(entry) && !isConfirmed) {
+          return 'needs-confirmation';
+        }
+
+        const response = await fetch(`/api/entries/${entry.id}`, {
+          method: 'DELETE',
+        });
+        if (!response.ok && response.status !== 404) {
+          showErrorToast(t.library.messages.deleteFailed);
+          return 'failed';
+        }
+        handleLibraryChange('removed', entry);
+        return 'removed';
+      } catch {
+        showErrorToast(t.library.messages.deleteRollbackNetworkError);
+        return 'failed';
+      }
+    },
+    [
+      handleLibraryChange,
+      showErrorToast,
+      t.library.messages.deleteFailed,
+      t.library.messages.deleteRollbackNetworkError,
+    ],
   );
 
   const handleDeleteEntry = useCallback(
@@ -2653,6 +2709,7 @@ export function LibraryWorkspace({
         existingMediaKeys={knownMediaKeys}
         addingKeys={addingKeys}
         onAddMedia={handleAddMedia}
+        onRemoveMedia={handleRemoveMedia}
         onLibraryChange={handleLibraryChange}
         recommendations={recommendations}
       />

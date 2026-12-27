@@ -6,6 +6,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { LibraryChangeHandler } from '@/components/home/landing-library-button';
 import { LandingMediaDetails } from '@/components/home/landing-media-details';
 import { MEDIA_TYPE_BADGE_STYLES } from '@/components/library/entry-card';
+import {
+  RemoveSavedButton,
+  type RemoveMediaResult,
+} from '@/components/library/remove-saved-button';
 import { useI18n } from '@/components/providers/preferences-provider';
 import {
   EmptyStateArt,
@@ -47,6 +51,10 @@ interface MediaSearchBarProps {
   existingMediaKeys: Set<string>;
   addingKeys: Set<string>;
   onAddMedia: (item: UnifiedMediaItem) => Promise<void>;
+  onRemoveMedia: (
+    item: UnifiedMediaItem,
+    isConfirmed: boolean,
+  ) => Promise<RemoveMediaResult>;
   /** A title added or removed from its details window. */
   onLibraryChange: LibraryChangeHandler;
   recommendations?: UnifiedMediaItem[];
@@ -125,6 +133,7 @@ export function MediaSearchBar({
   existingMediaKeys,
   addingKeys,
   onAddMedia,
+  onRemoveMedia,
   onLibraryChange,
   recommendations = [],
   isOpen,
@@ -157,9 +166,10 @@ export function MediaSearchBar({
   const [searchError, setSearchError] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
   const [openCycle, setOpenCycle] = useState(0);
-  const [sessionAddedKeys, setSessionAddedKeys] = useState<Set<string>>(
-    () => new Set(),
-  );
+  // Whether each title changed here was saved before, which decides its place.
+  const [initialSavedByKey, setInitialSavedByKey] = useState<
+    Map<string, boolean>
+  >(() => new Map());
 
   const [openedDetails, setOpenedDetails] = useState<OpenedDetails | null>(
     null,
@@ -208,19 +218,15 @@ export function MediaSearchBar({
 
   function handleRefreshRecommendations() {
     setOpenCycle((prev) => prev + 1);
-    setSessionAddedKeys(new Set());
+    setInitialSavedByKey(new Map());
   }
 
-  /** Saving a recommendation must not move it to the end of the list. */
+  /** Saving or removing a recommendation must not reorder the list. */
   function keepRecommendationInPlace(mediaKey: string) {
-    setSessionAddedKeys((prev) => {
-      if (prev.has(mediaKey)) {
-        return prev;
-      }
-      const next = new Set(prev);
-      next.add(mediaKey);
-      return next;
-    });
+    const wasSaved = existingMediaKeys.has(mediaKey);
+    setInitialSavedByKey((prev) =>
+      prev.has(mediaKey) ? prev : new Map(prev).set(mediaKey, wasSaved),
+    );
   }
 
   function handleAddFromCard(
@@ -261,7 +267,7 @@ export function MediaSearchBar({
       }
       pendingCycleAdvanceRef.current = false;
       setOpenCycle((prev) => prev + 1);
-      setSessionAddedKeys(new Set());
+      setInitialSavedByKey(new Map());
     });
 
     return () => {
@@ -287,10 +293,10 @@ export function MediaSearchBar({
 
     for (const item of filtered) {
       const key = buildMediaKey(item.source, item.externalId, item.type);
-      if (!existingMediaKeys.has(key) || sessionAddedKeys.has(key)) {
-        unsaved.push(item);
-      } else {
+      if (initialSavedByKey.get(key) ?? existingMediaKeys.has(key)) {
         saved.push(item);
+      } else {
+        unsaved.push(item);
       }
     }
 
@@ -326,7 +332,13 @@ export function MediaSearchBar({
       canRefreshRecommendations:
         prioritized.length > RECOMMENDATIONS_BATCH_SIZE,
     };
-  }, [existingMediaKeys, openCycle, recommendations, searchType, sessionAddedKeys]);
+  }, [
+    existingMediaKeys,
+    initialSavedByKey,
+    openCycle,
+    recommendations,
+    searchType,
+  ]);
 
   function renderAddAction(
     item: UnifiedMediaItem,
@@ -337,9 +349,15 @@ export function MediaSearchBar({
 
     if (existingMediaKeys.has(mediaKey)) {
       return (
-        <span className="inline-flex h-8 shrink-0 items-center justify-center rounded-xl border border-status-completed/35 bg-status-completed-soft px-2.5 text-xs font-semibold leading-none whitespace-nowrap text-status-completed">
-          {t.library.search.saved}
-        </span>
+        <RemoveSavedButton
+          title={item.title}
+          onRemove={(isConfirmed) => {
+            if (keepInRecommendationsBatch) {
+              keepRecommendationInPlace(mediaKey);
+            }
+            return onRemoveMedia(item, isConfirmed);
+          }}
+        />
       );
     }
 

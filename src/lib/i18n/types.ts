@@ -345,6 +345,9 @@ export interface Dictionary {
       noPoster: string;
       episodesShort: string;
       saved: string;
+      remove: string;
+      removing: string;
+      confirmRemove: string;
       saving: string;
       add: string;
       addActionShort: string;

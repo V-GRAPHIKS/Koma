@@ -25,13 +25,21 @@ export type LibraryChangeHandler = (
 ) => void;
 
 /** Removing an entry also deletes whatever the user wrote on it. */
-function hasPersonalData(entry: UserEntryDTO): boolean {
+export function hasPersonalData(entry: UserEntryDTO): boolean {
   return (
     entry.score !== null ||
     entry.review !== null ||
     entry.progress > 0 ||
     entry.status !== 'planned'
   );
+}
+
+export function buildEntryLookupUrl(item: UnifiedMediaItem): string {
+  return `/api/entries/lookup?${new URLSearchParams({
+    source: item.source,
+    type: item.type,
+    externalId: item.externalId,
+  }).toString()}`;
 }
 
 /** Adds the title to the signed-in user's library, or takes it out again. */
@@ -52,11 +60,7 @@ export function LandingLibraryButton({
   const [hasFailed, setHasFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
-  const lookupUrl = `/api/entries/lookup?${new URLSearchParams({
-    source: item.source,
-    type: item.type,
-    externalId: item.externalId,
-  }).toString()}`;
+  const lookupUrl = buildEntryLookupUrl(item);
 
   useEffect(() => {
     const controller = new AbortController();
