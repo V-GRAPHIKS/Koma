@@ -8,7 +8,7 @@ export function getIntlLocale(locale: Locale): string {
 export const dictionaries: Record<Locale, Dictionary> = {
   pt: {
     common: {
-      languageSwitchLabel: 'Selecionar idioma da interface',
+      languageSwitchLabel: 'PT / EN: mudar para inglês',
       closeNotification: 'Fechar notificação',
       escapeKey: 'Esc',
       formats: {
@@ -818,7 +818,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
   },
   en: {
     common: {
-      languageSwitchLabel: 'Select interface language',
+      languageSwitchLabel: 'PT / EN: switch to Portuguese',
       closeNotification: 'Dismiss notification',
       escapeKey: 'Esc',
       formats: {

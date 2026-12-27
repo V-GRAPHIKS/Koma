@@ -50,7 +50,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
     <html
       lang="pt"
       suppressHydrationWarning
-      className={`${bricolageDisplay.variable} ${geistSans.variable} ${geistMono.variable} dark h-full overflow-x-clip antialiased`}
+      className={`${bricolageDisplay.variable} ${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}
     >
       <head>
         <script

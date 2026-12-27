@@ -110,16 +110,15 @@
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
-html,
-body {
-  overflow-x: clip;
-}
-
 html {
   scroll-behavior: smooth;
+  /* Dialogs hide the page scrollbar: keep its space so nothing shifts. */
+  scrollbar-gutter: stable;
 }
 
+/* Not on html: that would stop `overflow: hidden` on body from locking the page. */
 body {
+  overflow-x: clip;
   background-color: var(--bg-canvas);
   color: var(--ink-primary);
   font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;

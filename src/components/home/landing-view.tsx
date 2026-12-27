@@ -35,7 +35,6 @@ import type {
   ShowcaseMediaId,
   ShowcaseMediaMap,
 } from '@/lib/showcase/showcase-media';
-import { getAmbientColor } from '@/lib/showcase/ambient-color';
 import { toShowcaseMediaItem } from '@/lib/showcase/showcase-sources';
 
 interface SessionUsernameProps {
@@ -809,7 +808,6 @@ export function LandingView({
   const isHeroPaused = isHeroPanelHovered || isHeroPanelFocused;
   const [catalogFormat, setCatalogFormat] = useState<FormatFilterKey>('all');
   const [demoEpisode, setDemoEpisode] = useState(16);
-  const [heroGlow, setHeroGlow] = useState<string | null>(null);
   const [openedItem, setOpenedItem] = useState<UnifiedMediaItem | null>(null);
   const catalogSetIndex = useReloadRotation(
     CATALOG_SET_STORAGE_KEY,
@@ -1022,23 +1020,6 @@ export function LandingView({
     slideCount,
   ]);
 
-  const updateHeroGlow = (image: HTMLImageElement) => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 24;
-    canvas.height = 24;
-    const context = canvas.getContext('2d', { willReadFrequently: true });
-    if (!context) {
-      return;
-    }
-    try {
-      context.drawImage(image, 0, 0, canvas.width, canvas.height);
-      const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
-      setHeroGlow(getAmbientColor(data));
-    } catch {
-      // A cross-origin image cannot be read; keep the previous colour.
-    }
-  };
-
   const markImageFailed = (imageKey: string) => {
     setFailedImages((prev) => {
       if (prev.has(imageKey)) {
@@ -1178,7 +1159,6 @@ export function LandingView({
                     priority
                     sizes="(min-width: 1024px) 70vw, 100vw"
                     className="animate-ken-burns object-cover object-center opacity-60 sm:opacity-70 lg:opacity-95 dark:opacity-65"
-                    onLoad={(event) => updateHeroGlow(event.currentTarget)}
                     onError={() => markImageFailed(heroStageImageErrorKey)}
                   />
                 ) : (
@@ -1192,15 +1172,6 @@ export function LandingView({
             <div className="absolute inset-0 bg-gradient-to-t from-canvas via-canvas/55 to-canvas/15 lg:from-canvas/85 lg:via-transparent lg:via-20% lg:to-transparent dark:from-[#080705] dark:via-transparent dark:to-[#080705]/55" />
           </div>
 
-          {/* Soft glow that takes its colour from the current cover */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 transition-[background-color,opacity] duration-1000 ease-out [mask-image:radial-gradient(840px_circle_at_16%_24%,black,transparent_62%)]"
-            style={{
-              backgroundColor: heroGlow ?? 'transparent',
-              opacity: heroGlow ? 0.22 : 0,
-            }}
-          />
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0"

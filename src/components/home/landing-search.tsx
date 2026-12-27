@@ -355,6 +355,7 @@ export function LandingSearch({
                       </div>
 
                       <div
+                        data-dialog-scroll
                         aria-live="polite"
                         className="min-h-0 flex-1 overflow-y-auto p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-5"
                       >

@@ -285,7 +285,10 @@ export function LandingMediaDetails({
         </button>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+      <div
+        data-dialog-scroll
+        className="min-h-0 flex-1 overflow-y-auto pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
+      >
         {details?.backdropUrl ? (
           <div className="relative h-36 w-full sm:h-56">
             <RemoteImage
