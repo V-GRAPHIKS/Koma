@@ -10,6 +10,7 @@ import {
   SPRING_MODAL,
   SlidingTabPill,
 } from '@/components/shared/motion-primitives';
+import { useDialogScroll } from '@/components/shared/use-dialog-scroll';
 import type { MediaType, UnifiedMediaItem } from '@/types/media';
 
 type SearchFilterType = 'all' | MediaType;
@@ -380,6 +381,8 @@ export function MediaSearchBar({
     );
   }
 
+  useDialogScroll(open);
+
   useEffect(() => {
     if (!open) {
       return;
@@ -396,13 +399,10 @@ export function MediaSearchBar({
       }
     };
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
       clearTimeout(focusTimer);
-      document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -653,7 +653,10 @@ export function MediaSearchBar({
               </div>
 
               {/* Scrollable Results & States */}
-              <div className="min-w-0 flex-1 overflow-y-auto p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-5">
+              <div
+                data-dialog-scroll
+                className="min-w-0 flex-1 overflow-y-auto p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-5"
+              >
                 {searchError ? (
                   <div
                     role="alert"

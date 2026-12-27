@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '@/components/providers/preferences-provider';
 import { KomaLogo } from '@/components/shared/koma-logo';
 import { SPRING_MODAL } from '@/components/shared/motion-primitives';
+import { useDialogScroll } from '@/components/shared/use-dialog-scroll';
 import {
   resolveSeasonPosition,
   toCumulativeProgress,
@@ -218,6 +219,8 @@ function EntryDetailModalContent({
     };
   }, [isTmdbTv, media.externalId]);
 
+  useDialogScroll(true);
+
   useEffect(() => {
     closeButtonRef.current?.focus();
 
@@ -227,12 +230,9 @@ function EntryDetailModalContent({
       }
     };
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [onClose]);
@@ -465,7 +465,10 @@ function EntryDetailModalContent({
         </div>
 
         {/* Scrollable Cinematic Split Body */}
-        <div className="relative z-10 min-w-0 flex-1 overflow-y-auto px-4 pb-5 pt-3 sm:px-6 sm:pb-6 sm:pt-4">
+        <div
+          data-dialog-scroll
+          className="relative z-10 min-w-0 flex-1 overflow-y-auto px-4 pb-5 pt-3 sm:px-6 sm:pb-6 sm:pt-4"
+        >
           <div className="grid min-w-0 gap-5 md:grid-cols-[220px_minmax(0,1fr)] md:gap-6">
             {/* Left Column: Crisp 2:3 Poster + Visual Status + Progress Controls */}
             <div className="flex min-w-0 flex-col gap-4">

@@ -19,6 +19,7 @@ import {
   SPRING_MODAL,
   SlidingTabPill,
 } from '@/components/shared/motion-primitives';
+import { useDialogScroll } from '@/components/shared/use-dialog-scroll';
 import { LocaleControls } from '@/components/shared/locale-controls';
 import {
   VirtualizedMediaGrid,
@@ -435,6 +436,8 @@ export function LibraryWorkspace({
     selectedEntryId,
   ]);
 
+  useDialogScroll(isMobileFilterSheetOpen);
+
   useEffect(() => {
     if (!isMobileFilterSheetOpen) {
       return;
@@ -444,11 +447,8 @@ export function LibraryWorkspace({
         setIsMobileFilterSheetOpen(false);
       }
     };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', handleKeyDown);
     return () => {
-      document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [isMobileFilterSheetOpen]);

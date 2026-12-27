@@ -10,6 +10,7 @@ import {
   SPRING_MODAL,
   SlidingTabPill,
 } from '@/components/shared/motion-primitives';
+import { useDialogScroll } from '@/components/shared/use-dialog-scroll';
 import { authClient } from '@/lib/auth-client';
 import type { ApiErrorResponse } from '@/types/media';
 
@@ -190,6 +191,8 @@ function ProfileSettingsModalContent({
     isDeletingAccount ||
     downloadingFormat !== null;
 
+  useDialogScroll(true);
+
   useEffect(() => {
     closeButtonRef.current?.focus();
 
@@ -199,12 +202,9 @@ function ProfileSettingsModalContent({
       }
     };
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [isBusy, onClose]);
@@ -649,7 +649,10 @@ function ProfileSettingsModalContent({
                 onSubmit={(event) => void handleProfileSubmit(event)}
                 className="flex min-h-0 flex-1 flex-col"
               >
-                <div className="min-w-0 flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
+                <div
+                  data-dialog-scroll
+                  className="min-w-0 flex-1 space-y-5 overflow-y-auto p-4 sm:p-6"
+                >
                   <div className="flex min-w-0 items-start gap-3.5 rounded-2xl border border-line bg-elevated/55 p-3.5 sm:gap-4 sm:p-4">
                     {canRenderPreviewImage ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -840,6 +843,7 @@ function ProfileSettingsModalContent({
                 id="settings-panel-security"
                 role="tabpanel"
                 aria-labelledby="settings-tab-security"
+                data-dialog-scroll
                 className="min-w-0 flex-1 space-y-5 overflow-y-auto p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6"
               >
                 {hasPassword ? (
@@ -1096,6 +1100,7 @@ function ProfileSettingsModalContent({
                 id="settings-panel-data"
                 role="tabpanel"
                 aria-labelledby="settings-tab-data"
+                data-dialog-scroll
                 className="min-w-0 flex-1 space-y-5 overflow-y-auto p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6"
               >
                 <div className="space-y-1.5">
