@@ -804,7 +804,9 @@ export function LandingView({
   const prefersReducedMotion = Boolean(useReducedMotion());
   const [batchIndex, setBatchIndex] = useState(0);
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
-  const [isHeroPaused, setIsHeroPaused] = useState(false);
+  const [isHeroPanelHovered, setIsHeroPanelHovered] = useState(false);
+  const [isHeroPanelFocused, setIsHeroPanelFocused] = useState(false);
+  const isHeroPaused = isHeroPanelHovered || isHeroPanelFocused;
   const [catalogFormat, setCatalogFormat] = useState<FormatFilterKey>('all');
   const [demoEpisode, setDemoEpisode] = useState(16);
   const [heroGlow, setHeroGlow] = useState<string | null>(null);
@@ -1149,17 +1151,7 @@ export function LandingView({
 
       <main className="relative flex min-w-0 flex-1 flex-col">
         {/* Full-Bleed Velvet Cinema Hero Stage */}
-        <section
-          onMouseEnter={() => setIsHeroPaused(true)}
-          onMouseLeave={() => setIsHeroPaused(false)}
-          onFocusCapture={() => setIsHeroPaused(true)}
-          onBlurCapture={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget as Node)) {
-              setIsHeroPaused(false);
-            }
-          }}
-          className="relative flex min-h-[76vh] w-full flex-col justify-end overflow-hidden border-b border-line bg-canvas text-ink lg:min-h-[84vh] dark:bg-[#080705] dark:text-[#FFFFFA]"
-        >
+        <section className="relative flex min-h-[76vh] w-full flex-col justify-end overflow-hidden border-b border-line bg-canvas text-ink lg:min-h-[84vh] dark:bg-[#080705] dark:text-[#FFFFFA]">
           {/* Crossfading Cinema Stage Backdrop with Ken Burns */}
           <div
             aria-hidden="true"
@@ -1246,7 +1238,24 @@ export function LandingView({
                 y={18}
                 className="flex min-w-0 flex-col items-stretch justify-end gap-4 lg:col-span-5 lg:items-end xl:col-span-6"
               >
-                <div className="w-full min-w-0 max-w-md rounded-2xl border border-[#8F9BB3] bg-white/95 p-4 text-ink shadow-[0_24px_56px_-14px_rgba(15,17,23,0.32)] backdrop-blur-xl sm:p-5 dark:border-white/20 dark:bg-[#101014]/82 dark:text-[#FFFFFA] dark:shadow-[inset_0_1px_0_rgba(255,255,250,0.12),0_22px_48px_-20px_rgba(0,0,0,0.8)]">
+                {/* Autoplay pauses only while this card is in use */}
+                <div
+                  onMouseEnter={() => setIsHeroPanelHovered(true)}
+                  onMouseLeave={() => setIsHeroPanelHovered(false)}
+                  onFocus={(event) => {
+                    // A mouse click also focuses; only keyboard focus pauses.
+                    if (event.target.matches(':focus-visible')) {
+                      setIsHeroPanelFocused(true);
+                    }
+                  }}
+                  onBlur={(event) => {
+                    if (
+                      !event.currentTarget.contains(event.relatedTarget as Node)
+                    ) {
+                      setIsHeroPanelFocused(false);
+                    }
+                  }}
+                  className="w-full min-w-0 max-w-md rounded-2xl border border-[#8F9BB3] bg-white/95 p-4 text-ink shadow-[0_24px_56px_-14px_rgba(15,17,23,0.32)] backdrop-blur-xl sm:p-5 dark:border-white/20 dark:bg-[#101014]/82 dark:text-[#FFFFFA] dark:shadow-[inset_0_1px_0_rgba(255,255,250,0.12),0_22px_48px_-20px_rgba(0,0,0,0.8)]">
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-ink-secondary dark:text-[#B4B6C2]">
                       <span className="h-1.5 w-1.5 rounded-full bg-accent-bright dark:bg-[#DF5B72]" />
