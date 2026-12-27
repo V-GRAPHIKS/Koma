@@ -439,6 +439,8 @@ export interface Dictionary {
       collapseList: string;
       noEpisode: string;
       markThrough: string;
+      watched: string;
+      unmarkFrom: string;
       completedSeasonAriaPrefix: string;
       loadingLabel: string;
     };

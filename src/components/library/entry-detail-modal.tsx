@@ -10,6 +10,7 @@ import { useDialogScroll } from '@/components/shared/use-dialog-scroll';
 import {
   resolveSeasonPosition,
   toCumulativeProgress,
+  type SeasonProgressItem,
 } from '@/lib/media/tv-seasons';
 import type {
   EntryStatus,
@@ -80,6 +81,12 @@ function EntryDetailModalContent({
   const [selectedSeasonOverride, setSelectedSeasonOverride] = useState<
     number | null
   >(null);
+  // Where the user was before marking a season, so a wrong tap can be undone.
+  const [beforeLastMark, setBeforeLastMark] = useState<{
+    seasonNumber: number;
+    progress: number;
+    status: EntryStatus;
+  } | null>(null);
   const [isSeasonsListExpanded, setIsSeasonsListExpanded] = useState(true);
 
   const typeLabels: Record<MediaType, string> = {
@@ -241,6 +248,7 @@ function EntryDetailModalContent({
     if (!options?.keepSeasonOverride) {
       setSelectedSeasonOverride(null);
     }
+    setBeforeLastMark(null);
     setProgress(clamped);
     if (
       maxEpisodes !== null &&
@@ -250,6 +258,23 @@ function EntryDetailModalContent({
       setStatus('completed');
     }
     setValidationError(null);
+  }
+
+  function handleMarkThrough(season: SeasonProgressItem) {
+    handleProgressValue(season.endCumulative);
+    setBeforeLastMark({ seasonNumber: season.seasonNumber, progress, status });
+  }
+
+  function handleUnmarkFrom(season: SeasonProgressItem) {
+    if (beforeLastMark?.seasonNumber !== season.seasonNumber) {
+      handleProgressValue(season.startCumulative - 1);
+      return;
+    }
+
+    handleProgressValue(beforeLastMark.progress);
+    if (status === 'completed') {
+      setStatus(beforeLastMark.status);
+    }
   }
 
   function handleEpisodeInSeasonSelect(nextEpisodeInSeason: number) {
@@ -919,9 +944,8 @@ function EntryDetailModalContent({
                             <SeasonProgressList
                               seasons={seasonPosition.seasonProgressList}
                               isWatching={effectiveStatus === 'watching'}
-                              onMarkThrough={(season) =>
-                                handleProgressValue(season.endCumulative)
-                              }
+                              onMarkThrough={handleMarkThrough}
+                              onUnmarkFrom={handleUnmarkFrom}
                             />
                           ) : null}
                         </>

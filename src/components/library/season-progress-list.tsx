@@ -19,11 +19,14 @@ export function SeasonProgressList({
   seasons,
   isWatching,
   onMarkThrough,
+  onUnmarkFrom,
 }: {
   seasons: SeasonProgressItem[];
   isWatching: boolean;
   /** Marks this season and every one before it; omitted when read-only. */
   onMarkThrough?: (season: SeasonProgressItem) => void;
+  /** Unmarks this season and every one after it; omitted when read-only. */
+  onUnmarkFrom?: (season: SeasonProgressItem) => void;
 }) {
   const { t } = useI18n();
   const listRef = useRef<HTMLUListElement | null>(null);
@@ -101,7 +104,18 @@ export function SeasonProgressList({
               <span className="text-xs font-semibold tabular-nums text-ink-secondary">
                 {season.watchedInSeason} / {season.episodeCount}
               </span>
-              {season.isCompleted ? (
+              {season.isCompleted && onUnmarkFrom ? (
+                <button
+                  type="button"
+                  onClick={() => onUnmarkFrom(season)}
+                  title={t.detailModal.seasons.unmarkFrom}
+                  aria-label={`${t.detailModal.seasons.watched}. ${t.detailModal.seasons.unmarkFrom}: ${shortName}`}
+                  className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-status-completed/35 bg-status-completed-soft px-2.5 text-xs font-semibold leading-none whitespace-nowrap text-status-completed transition hover:border-status-completed/80 active:scale-95"
+                >
+                  {t.detailModal.seasons.watched}
+                  <span aria-hidden="true">✕</span>
+                </button>
+              ) : season.isCompleted ? (
                 <span
                   role="img"
                   aria-label={`${t.detailModal.seasons.completedSeasonAriaPrefix} ${shortName}`}
