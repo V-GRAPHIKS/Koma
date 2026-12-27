@@ -75,7 +75,6 @@ function EntryDetailModalContent({
   const [progress, setProgress] = useState<number>(entry.progress);
   const [score, setScore] = useState<number | null>(entry.score);
   const [review, setReview] = useState<string>(entry.review ?? '');
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
 
   const { media } = entry;
@@ -360,7 +359,7 @@ function EntryDetailModalContent({
     onClose();
   }
 
-  function handleConfirmDelete() {
+  function handleDelete() {
     if (!onDelete) {
       return;
     }
@@ -1317,37 +1316,13 @@ function EntryDetailModalContent({
             </button>
           ) : (
             <>
-              {confirmingDelete ? (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-status-dropped/30 bg-status-dropped-soft/50 p-2.5 sm:justify-start sm:border-0 sm:bg-transparent sm:p-0">
-                  <span className="text-xs font-semibold text-status-dropped">
-                    {t.detailModal.confirmDeleteQuestion}
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handleConfirmDelete}
-                      className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-status-dropped px-3.5 text-xs font-semibold leading-none whitespace-nowrap text-white transition hover:opacity-90"
-                    >
-                      {t.detailModal.confirmDeleteYes}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmingDelete(false)}
-                      className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface px-3.5 text-xs font-semibold leading-none whitespace-nowrap text-ink transition hover:border-accent-bright/60 hover:bg-elevated"
-                    >
-                      {t.detailModal.cancel}
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setConfirmingDelete(true)}
-                  className="inline-flex h-10 w-full shrink-0 items-center justify-center rounded-xl border border-status-dropped/45 bg-status-dropped-soft/50 px-3.5 text-xs font-semibold leading-none whitespace-nowrap text-status-dropped transition hover:border-status-dropped hover:bg-status-dropped hover:text-white sm:w-auto"
-                >
-                  {t.detailModal.deleteButton}
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={handleDelete}
+                className="inline-flex h-10 w-full shrink-0 items-center justify-center rounded-xl border border-status-dropped/45 bg-status-dropped-soft/50 px-3.5 text-xs font-semibold leading-none whitespace-nowrap text-status-dropped transition hover:border-status-dropped hover:bg-status-dropped hover:text-white sm:w-auto"
+              >
+                {t.detailModal.deleteButton}
+              </button>
 
               <div className="grid grid-cols-2 gap-2 sm:ml-auto sm:flex sm:items-center">
                 <button

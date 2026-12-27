@@ -55,11 +55,13 @@ src/
 │   ├── api/
 │   │   ├── auth/[...all]/      # Better Auth handlers + rate limit & Turnstile guard
 │   │   ├── entries/            # GET/POST /api/entries, PATCH/DELETE /api/entries/[id], GET /api/entries/lookup & export
+│   │   ├── friends/            # GET /api/friends, POST/DELETE /api/friends/[username] (pedir/aceitar e remover)
 │   │   ├── health/             # GET /api/health (SELECT 1 + latência PostgreSQL)
 │   │   ├── media/tv-seasons/   # GET /api/media/tv-seasons/[externalId] (temporadas TMDB em cache)
 │   │   ├── media/details/      # GET /api/media/details/[type]/[externalId] (ficha completa TMDB/AniList em cache)
 │   │   ├── profile/            # PATCH /api/profile (nome, avatar e bio até 160 chars)
 │   │   ├── search/             # GET /api/search (TMDB + AniList com rate limit)
+│   │   ├── users/              # GET /api/users?q= (pesquisa de utilizadores por nome ou @username)
 │   │   └── users/[username]/   # GET /api/users/[username] (perfil, stats, top 4 highlights e entradas)
 │   ├── error.tsx & not-found.tsx # Páginas globais editoriais + PT/EN
 │   ├── forgot-password/        # Pedido seguro de recuperação de palavra-passe

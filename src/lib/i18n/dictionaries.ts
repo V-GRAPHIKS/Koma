@@ -70,7 +70,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       ctaPrimaryAuth: 'Abrir a minha biblioteca',
       ctaSecondaryAuthPrefix: 'Perfil público',
       search: {
-        triggerPlaceholder: 'Pesquisar filmes, séries ou anime…',
+        triggerPlaceholder: 'Pesquisar filmes, séries, anime ou utilizadores…',
         dialogAria: 'Pesquisa de filmes, séries e anime',
         hint: 'Escreve pelo menos 2 caracteres e escolhe um título para ver toda a informação.',
         back: 'Voltar aos resultados',
@@ -201,8 +201,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
         title: 'Biblioteca Unificada',
         tabsAria: 'Filtrar pré-visualização por formato',
         detailsAriaPrefix: 'Ver detalhes de',
-        prevAria: 'Ver capas anteriores',
-        nextAria: 'Ver mais capas',
+        prevAria: 'Ver capa anterior',
+        nextAria: 'Ver capa seguinte',
         items: buildCatalogCards('pt'),
       },
       ticker: [
@@ -424,8 +424,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
       filtersReset: 'Limpar filtros',
       search: {
         placeholder:
-          'Adicionar ao catálogo — pesquisar filmes, séries ou anime (TMDB + AniList)…',
-        triggerPlaceholder: 'Pesquisar filmes, séries ou anime…',
+          'Pesquisar filmes, séries, anime ou utilizadores…',
+        triggerPlaceholder: 'Pesquisar filmes, séries, anime ou utilizadores…',
         spotlightTitle: 'Pesquisa Spotlight',
         emptyTitle: 'Explora TMDB & AniList em paralelo',
         emptyHint:
@@ -453,6 +453,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         addActionShort: '+ Adicionar',
         searchFailed: 'Não foi possível concluir a pesquisa.',
         networkError: 'Erro de ligação ao pesquisar. Tenta novamente.',
+        peopleTitle: 'Utilizadores',
       },
       card: {
         noPoster: 'Sem capa',
@@ -524,8 +525,6 @@ export const dictionaries: Record<Locale, Dictionary> = {
       maxReviewErrorPrefix: 'A crítica não pode exceder',
       maxReviewErrorSuffix: 'caracteres.',
       deleteButton: 'Remover da biblioteca',
-      confirmDeleteQuestion: 'Confirmar remoção?',
-      confirmDeleteYes: 'Sim, remover',
       cancel: 'Cancelar',
       save: 'Guardar alterações',
       close: 'Fechar',
@@ -659,6 +658,27 @@ export const dictionaries: Record<Locale, Dictionary> = {
           'Consulta todos os detalhes sobre tratamento de dados e direitos de conta na Política de Privacidade e nos Termos de Utilização.',
       },
     },
+    friends: {
+      title: 'Amigos',
+      add: 'Adicionar amigo',
+      cancelRequest: 'Cancelar pedido',
+      accept: 'Aceitar pedido',
+      acceptShort: 'Aceitar',
+      decline: 'Recusar',
+      remove: 'Remover amigo',
+      isFriend: 'Amigos',
+      requestSent: 'Pedido enviado',
+      incomingTitle: 'Pedidos recebidos',
+      outgoingTitle: 'Pedidos enviados',
+      listTitle: 'Os teus amigos',
+      emptyTitle: 'Ainda não tens amigos aqui',
+      emptyHint: 'Pesquisa uma pessoa pelo nome ou @username, abre o perfil dela e carrega em “Adicionar amigo”.',
+      emptyCta: 'Pesquisar pessoas',
+      loadError: 'Não foi possível carregar os teus amigos.',
+      actionError: 'Não foi possível atualizar a amizade. Tenta novamente.',
+      retry: 'Tentar novamente',
+      pendingAria: 'pedidos por responder',
+    },
     publicProfile: {
       badge: 'Perfil Público',
       librarySectionTitle: 'Biblioteca Pública',
@@ -768,7 +788,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
           },
           {
             title: '3. Perfil Público Voluntário',
-            body: 'Os dados associados à tua identidade pública — nome de exibição, @username, URL de avatar opcional, biografia curta e entradas da biblioteca (estados, progresso, notas e críticas) — são visíveis no teu endereço /u/[username] para permitir partilha editorial.',
+            body: 'Os dados associados à tua identidade pública — nome de exibição, @username, URL de avatar opcional, biografia curta e entradas da biblioteca (estados, progresso, notas e críticas) — são visíveis no teu endereço /u/[username] para permitir partilha editorial. O teu perfil também pode ser encontrado na pesquisa do Koma pelo nome ou @username. Os pedidos de amizade só são visíveis para as duas pessoas envolvidas e a tua lista de amigos só é visível para ti.',
           },
           {
             title: '4. Catálogos Externos & Infraestrutura',
@@ -874,7 +894,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       ctaPrimaryAuth: 'Open my library',
       ctaSecondaryAuthPrefix: 'Public profile',
       search: {
-        triggerPlaceholder: 'Search movies, TV series or anime…',
+        triggerPlaceholder: 'Search movies, TV series, anime or users…',
         dialogAria: 'Movie, TV series and anime search',
         hint: 'Type at least 2 characters and pick a title to see all its details.',
         back: 'Back to results',
@@ -1005,8 +1025,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
         title: 'Unified Library',
         tabsAria: 'Filter catalog preview by format',
         detailsAriaPrefix: 'Show details for',
-        prevAria: 'Show previous covers',
-        nextAria: 'Show more covers',
+        prevAria: 'Show previous cover',
+        nextAria: 'Show next cover',
         items: buildCatalogCards('en'),
       },
       ticker: [
@@ -1226,8 +1246,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
       filtersReset: 'Reset filters',
       search: {
         placeholder:
-          'Add to catalog — search movies, TV series, or anime (TMDB + AniList)…',
-        triggerPlaceholder: 'Search movies, TV series, or anime…',
+          'Search movies, TV series, anime, or users…',
+        triggerPlaceholder: 'Search movies, TV series, anime, or users…',
         spotlightTitle: 'Spotlight Search',
         emptyTitle: 'Explore TMDB & AniList in parallel',
         emptyHint:
@@ -1255,6 +1275,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         addActionShort: '+ Add',
         searchFailed: 'Unable to complete search.',
         networkError: 'Connection error while searching. Please try again.',
+        peopleTitle: 'Users',
       },
       card: {
         noPoster: 'No cover',
@@ -1326,8 +1347,6 @@ export const dictionaries: Record<Locale, Dictionary> = {
       maxReviewErrorPrefix: 'Review cannot exceed',
       maxReviewErrorSuffix: 'characters.',
       deleteButton: 'Remove from library',
-      confirmDeleteQuestion: 'Confirm removal?',
-      confirmDeleteYes: 'Yes, remove',
       cancel: 'Cancel',
       save: 'Save changes',
       close: 'Close',
@@ -1459,6 +1478,27 @@ export const dictionaries: Record<Locale, Dictionary> = {
           'Read full details on data handling and account rights in our Privacy Policy and Terms of Use.',
       },
     },
+    friends: {
+      title: 'Friends',
+      add: 'Add friend',
+      cancelRequest: 'Cancel request',
+      accept: 'Accept request',
+      acceptShort: 'Accept',
+      decline: 'Decline',
+      remove: 'Remove friend',
+      isFriend: 'Friends',
+      requestSent: 'Request sent',
+      incomingTitle: 'Requests received',
+      outgoingTitle: 'Requests sent',
+      listTitle: 'Your friends',
+      emptyTitle: 'You have no friends here yet',
+      emptyHint: 'Search for someone by name or @username, open their profile and press “Add friend”.',
+      emptyCta: 'Search people',
+      loadError: 'Could not load your friends.',
+      actionError: 'Could not update the friendship. Please try again.',
+      retry: 'Try again',
+      pendingAria: 'requests to answer',
+    },
     publicProfile: {
       badge: 'Public Profile',
       librarySectionTitle: 'Public Library',
@@ -1566,7 +1606,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
           },
           {
             title: '3. Voluntary Public Profile Data',
-            body: 'Information attached to your public handle — display name, @username, optional avatar URL, short bio, and library entries (statuses, progress, scores, and reviews) — is publicly visible at /u/[username] so you can share your archive.',
+            body: 'Information attached to your public handle — display name, @username, optional avatar URL, short bio, and library entries (statuses, progress, scores, and reviews) — is publicly visible at /u/[username] so you can share your archive. Your profile can also be found in Koma search by name or @username. Friend requests are visible only to the two people involved, and your friends list is visible only to you.',
           },
           {
             title: '4. External Catalogs & Infrastructure',

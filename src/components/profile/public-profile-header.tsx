@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { computeUserInitials } from '@/components/library/profile-settings-modal';
+import { FriendActions } from '@/components/profile/friend-actions';
 import { useI18n } from '@/components/providers/preferences-provider';
 import {
   AccountMenu,
@@ -12,17 +13,20 @@ import {
 import { KomaLogo } from '@/components/shared/koma-logo';
 import { CinemaReveal } from '@/components/shared/motion-primitives';
 import { LocaleControls } from '@/components/shared/locale-controls';
-import type { PublicUserProfileDTO } from '@/types/media';
+import type { FriendshipStatus, PublicUserProfileDTO } from '@/types/media';
 
 interface PublicProfileHeaderProps {
   profile: PublicUserProfileDTO;
   viewerUser: AccountMenuUser | null;
+  /** Null hides the friendship buttons: own profile, or it failed to load. */
+  friendshipStatus: FriendshipStatus | null;
   featuredPosterUrl?: string | null;
 }
 
 export function PublicProfileHeader({
   profile,
   viewerUser,
+  friendshipStatus,
   featuredPosterUrl = null,
 }: PublicProfileHeaderProps) {
   const { t, intlLocale } = useI18n();
@@ -230,9 +234,16 @@ export function PublicProfileHeader({
                 className={`shrink-0 gap-2 sm:gap-2.5 ${
                   isOwnProfile
                     ? 'grid grid-cols-[repeat(2,minmax(0,1fr))] sm:flex sm:items-center'
-                    : 'flex items-center'
+                    : 'flex flex-col sm:flex-row sm:items-start'
                 }`}
               >
+                {!isOwnProfile && friendshipStatus !== null ? (
+                  <FriendActions
+                    username={profile.username}
+                    initialStatus={friendshipStatus}
+                    isSignedIn={viewerUser !== null}
+                  />
+                ) : null}
                 <button
                   type="button"
                   onClick={() => void handleCopyProfileLink()}
@@ -284,6 +295,15 @@ export function PublicProfileHeader({
                     {copied ? t.publicProfile.copied : t.publicProfile.copyLink}
                   </span>
                 </button>
+
+                {isOwnProfile ? (
+                  <Link
+                    href="/library?friends=1"
+                    className="order-last col-span-2 inline-flex h-10 min-w-0 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface px-4 text-xs font-semibold leading-none whitespace-nowrap text-ink shadow-xs transition hover:border-accent-bright/70 hover:bg-elevated sm:order-none"
+                  >
+                    {t.friends.title}
+                  </Link>
+                ) : null}
 
                 {isOwnProfile ? (
                   <Link

@@ -11,6 +11,10 @@ import {
   SlidingTabPill,
 } from '@/components/shared/motion-primitives';
 import { useDialogScroll } from '@/components/shared/use-dialog-scroll';
+import {
+  UserSearchResults,
+  useUserSearch,
+} from '@/components/shared/user-search-results';
 import type { MediaType, UnifiedMediaItem } from '@/types/media';
 
 type SearchFilterType = 'all' | MediaType;
@@ -145,6 +149,8 @@ export function MediaSearchBar({
   const [sessionAddedKeys, setSessionAddedKeys] = useState<Set<string>>(
     () => new Set(),
   );
+
+  const foundUsers = useUserSearch(query, open && searchType === 'all');
 
   // Every opening starts from an empty box. Done on the `open` change itself,
   // because the parent can close the dialog without going through `setOpen`.
@@ -657,6 +663,10 @@ export function MediaSearchBar({
                 data-dialog-scroll
                 className="min-w-0 flex-1 overflow-y-auto p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-5"
               >
+                <UserSearchResults
+                  users={foundUsers}
+                  onNavigate={() => setOpen(false)}
+                />
                 {searchError ? (
                   <div
                     role="alert"
@@ -684,7 +694,7 @@ export function MediaSearchBar({
                   <div className="grid min-w-0 w-full grid-cols-[minmax(0,1fr)] gap-2.5 sm:grid-cols-[repeat(2,minmax(0,1fr))]">
                     {results.map((item) => renderMediaResultCard(item, false))}
                   </div>
-                ) : hasSearched ? (
+                ) : hasSearched && foundUsers.length > 0 ? null : hasSearched ? (
                   <div className="flex flex-col items-center justify-center py-10 text-center">
                     <EmptyStateArt variant="frame" className="h-16 w-16" />
                     <p className="mt-3 max-w-md break-words text-xs font-medium text-ink-secondary">

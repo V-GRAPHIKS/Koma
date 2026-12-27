@@ -45,6 +45,7 @@ import {
   ProfileSettingsModal,
   type EditableUserProfile,
 } from './profile-settings-modal';
+import { FriendsPanel, useFriends } from './friends-panel';
 import { getLibraryVersion } from '@/lib/library-changes';
 
 type StatusFilter = 'all' | EntryStatus;
@@ -302,6 +303,9 @@ export function LibraryWorkspace({
 
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
+  const [isFriendsView, setIsFriendsView] = useState(false);
+  const friends = useFriends();
+  const pendingFriendRequests = friends.lists?.incoming.length ?? 0;
   const [sortOption, setSortOption] = useState<SortOption>('updated_desc');
   const [localQuery, setLocalQuery] = useState('');
   const viewMode = useSyncExternalStore<MediaGridViewMode>(
@@ -372,17 +376,25 @@ export function LibraryWorkspace({
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get('settings') !== '1') {
+    const opensSettings = params.get('settings') === '1';
+    const opensFriends = params.get('friends') === '1';
+    if (!opensSettings && !opensFriends) {
       return;
     }
 
     params.delete('settings');
+    params.delete('friends');
     const remaining = params.toString();
     const nextUrl = `${window.location.pathname}${remaining ? `?${remaining}` : ''}${window.location.hash}`;
     window.history.replaceState(null, '', nextUrl);
 
     const frameId = window.requestAnimationFrame(() => {
-      setIsProfileModalOpen(true);
+      if (opensSettings) {
+        setIsProfileModalOpen(true);
+      }
+      if (opensFriends) {
+        setIsFriendsView(true);
+      }
     });
     return () => {
       window.cancelAnimationFrame(frameId);
@@ -1577,6 +1589,47 @@ export function LibraryWorkspace({
                 </div>
               </div>
 
+              <button
+                type="button"
+                aria-pressed={isFriendsView}
+                onClick={() => setIsFriendsView(true)}
+                className={`flex h-10 w-full items-center justify-between rounded-xl px-2.5 text-xs font-semibold leading-none transition ${
+                  isFriendsView
+                    ? 'bg-accent text-accent-ink shadow-xs'
+                    : 'border border-line-strong bg-surface text-ink shadow-xs hover:border-accent-bright/60 hover:bg-elevated'
+                }`}
+              >
+                <span className="inline-flex items-center gap-2.5">
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 20 20"
+                    fill="none"
+                    className="h-4 w-4 shrink-0"
+                  >
+                    <path
+                      d="M7.5 9.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2 16.5c.6-2.7 2.7-4 5.5-4s4.9 1.3 5.5 4M13 3.8a2.8 2.8 0 0 1 0 5.4M15 12.8c1.6.6 2.6 1.8 3 3.7"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  {t.friends.title}
+                </span>
+                {pendingFriendRequests > 0 ? (
+                  <span
+                    aria-label={`${pendingFriendRequests} ${t.friends.pendingAria}`}
+                    className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-gold px-1.5 font-mono text-xs font-bold tabular-nums text-black"
+                  >
+                    {pendingFriendRequests}
+                  </span>
+                ) : (
+                  <span className="font-mono text-xs tabular-nums opacity-70">
+                    {friends.lists?.friends.length ?? ''}
+                  </span>
+                )}
+              </button>
+
               {/* Status Navigation with SlidingTabPill */}
               <nav
                 aria-label={t.library.statusSectionTitle}
@@ -1586,13 +1639,16 @@ export function LibraryWorkspace({
                   {t.library.statusSectionTitle}
                 </p>
                 {statusTabs.map((tab) => {
-                  const isActive = statusFilter === tab.value;
+                  const isActive = !isFriendsView && statusFilter === tab.value;
                   return (
                     <button
                       key={tab.value}
                       type="button"
                       aria-pressed={isActive}
-                      onClick={() => setStatusFilter(tab.value)}
+                      onClick={() => {
+                        setIsFriendsView(false);
+                        setStatusFilter(tab.value);
+                      }}
                       className={`relative flex h-9 w-full items-center justify-between rounded-xl px-2.5 text-xs font-medium leading-none transition ${
                         isActive
                           ? 'font-semibold text-accent-ink'
@@ -1644,7 +1700,10 @@ export function LibraryWorkspace({
                       key={format.value}
                       type="button"
                       aria-pressed={isActive}
-                      onClick={() => setTypeFilter(format.value)}
+                      onClick={() => {
+                        setIsFriendsView(false);
+                        setTypeFilter(format.value);
+                      }}
                       className={`relative flex h-9 w-full items-center justify-between rounded-xl px-2.5 text-xs font-medium leading-none transition ${
                         isActive
                           ? 'bg-surface font-semibold text-ink ring-1 ring-line-strong'
@@ -1777,14 +1836,17 @@ export function LibraryWorkspace({
               className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:hidden"
             >
               {statusTabs.map((tab) => {
-                const isActive = statusFilter === tab.value;
+                const isActive = !isFriendsView && statusFilter === tab.value;
                 return (
                   <button
                     key={tab.value}
                     type="button"
                     role="tab"
                     aria-selected={isActive}
-                    onClick={() => setStatusFilter(tab.value)}
+                    onClick={() => {
+                      setIsFriendsView(false);
+                      setStatusFilter(tab.value);
+                    }}
                     className={`relative inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold leading-none whitespace-nowrap transition ${
                       isActive
                         ? 'text-accent-ink'
@@ -1819,367 +1881,376 @@ export function LibraryWorkspace({
               })}
             </div>
 
-            {/* Single Floating Toolbar above the Grid */}
-            <div className="velvet-surface flex min-w-0 flex-col gap-3 rounded-2xl px-3.5 py-3 lg:flex-row lg:items-center lg:justify-between lg:px-4">
-              <div className="flex min-w-0 items-center justify-between gap-2 sm:gap-3">
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <span
-                    aria-hidden="true"
-                    className="h-5 w-1 shrink-0 rounded-full bg-accent"
-                  />
-                  <h1 className="truncate font-display text-base font-extrabold tracking-tight text-ink sm:text-lg">
-                    {t.library.sectionTitle}
-                  </h1>
-                  <span className="inline-flex h-6 shrink-0 items-center rounded-lg border border-line bg-elevated/70 px-2 font-mono text-xs font-semibold tabular-nums text-ink-secondary">
-                    {visibleEntries.length}
-                  </span>
-                </div>
-
-                {isLoadingFilter ? (
-                  <span
-                    role="status"
-                    aria-live="polite"
-                    className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg border border-accent/35 bg-accent-soft px-2.5 text-xs font-semibold leading-none whitespace-nowrap text-accent-bright"
-                  >
-                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent-bright" />
-                    {t.library.updating}
-                  </span>
-                ) : null}
-              </div>
-
-              {/* Mobile: Local filter + Tactile Filters Bottom-Sheet trigger */}
-              <div className="flex min-w-0 items-center gap-2 lg:hidden">
-                <div className="relative min-w-0 flex-1">
-                  <input
-                    type="text"
-                    inputMode="search"
-                    enterKeyHint="search"
-                    value={localQuery}
-                    onChange={(event) => setLocalQuery(event.target.value)}
-                    placeholder={t.library.filterPlaceholder}
-                    aria-label={t.library.filterAria}
-                    className={`h-10 w-full min-w-0 rounded-xl border border-line-strong bg-surface pl-3 text-xs text-ink shadow-xs placeholder:text-ink-muted transition focus:border-accent-bright focus:outline-none dark:bg-canvas ${
-                      localQuery.length > 0 ? 'pr-8' : 'pr-3'
-                    }`}
-                  />
-                  {localQuery.length > 0 ? (
-                    <button
-                      type="button"
-                      onClick={() => setLocalQuery('')}
-                      aria-label={t.library.search.closeSearch}
-                      className="absolute right-1.5 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-ink-muted transition hover:bg-elevated hover:text-ink"
-                    >
-                      <svg
-                        aria-hidden="true"
-                        viewBox="0 0 16 16"
-                        fill="none"
-                        className="h-3 w-3"
-                      >
-                        <path
-                          d="M4.5 4.5l7 7M11.5 4.5l-7 7"
-                          stroke="currentColor"
-                          strokeWidth="1.7"
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                    </button>
-                  ) : null}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setIsMobileFilterSheetOpen(true)}
-                  className={`inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold leading-none whitespace-nowrap transition ${
-                    activeMobileFiltersCount > 0
-                      ? 'border-accent/55 bg-accent-soft text-accent-bright'
-                      : 'border-line-strong bg-surface text-ink shadow-xs hover:border-accent-bright/70 hover:bg-elevated dark:bg-canvas'
-                  }`}
-                >
-                  <svg
-                    aria-hidden="true"
-                    viewBox="0 0 16 16"
-                    fill="none"
-                    className="h-3.5 w-3.5 shrink-0"
-                  >
-                    <path
-                      d="M2.5 4h11M4.5 8h7M6.5 12h3"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                  <span>{t.library.filtersButton}</span>
-                  {activeMobileFiltersCount > 0 ? (
-                    <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 font-mono text-xs font-bold text-accent-ink">
-                      {activeMobileFiltersCount}
-                    </span>
-                  ) : null}
-                </button>
-              </div>
-
-              {/* Desktop: Single compact row with quick filter (/), sort & sliding view toggle */}
-              <div className="hidden min-w-0 items-center gap-2 lg:flex">
-                <div className="relative min-w-0 w-56">
-                  <input
-                    ref={localFilterInputRef}
-                    type="text"
-                    inputMode="search"
-                    enterKeyHint="search"
-                    value={localQuery}
-                    onChange={(event) => setLocalQuery(event.target.value)}
-                    placeholder={t.library.filterPlaceholder}
-                    aria-label={t.library.filterAria}
-                    className="h-9 w-full min-w-0 rounded-xl border border-line-strong bg-surface pl-3 pr-8 text-xs text-ink shadow-xs placeholder:text-ink-muted transition focus:border-accent-bright focus:outline-none dark:bg-canvas"
-                  />
-                  {localQuery.length > 0 ? (
-                    <button
-                      type="button"
-                      onClick={() => setLocalQuery('')}
-                      aria-label={t.library.search.closeSearch}
-                      className="absolute right-1.5 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-ink-muted transition hover:bg-elevated hover:text-ink"
-                    >
-                      <svg
-                        aria-hidden="true"
-                        viewBox="0 0 16 16"
-                        fill="none"
-                        className="h-3 w-3"
-                      >
-                        <path
-                          d="M4.5 4.5l7 7M11.5 4.5l-7 7"
-                          stroke="currentColor"
-                          strokeWidth="1.7"
-                          strokeLinecap="round"
-                        />
-                      </svg>
-                    </button>
-                  ) : (
-                    <kbd
-                      aria-hidden="true"
-                      className="pointer-events-none absolute right-2 top-1/2 inline-flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-md border border-line bg-elevated font-mono text-xs font-semibold text-ink-muted"
-                    >
-                      /
-                    </kbd>
-                  )}
-                </div>
-
-                <div className="relative min-w-0 shrink-0">
-                  <select
-                    aria-label={t.library.sortAria}
-                    value={sortOption}
-                    onChange={(event) =>
-                      setSortOption(event.target.value as SortOption)
-                    }
-                    className="h-9 w-auto appearance-none truncate rounded-xl border border-line-strong bg-surface pl-3 pr-8 text-xs font-medium text-ink shadow-xs transition hover:border-accent-bright/60 focus:border-accent-bright focus:outline-none dark:bg-canvas"
-                  >
-                    {sortOptions.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                  <ToolbarSelectChevron />
-                </div>
-
-                <div
-                  role="group"
-                  aria-label={t.common.views.label}
-                  className="inline-flex h-9 shrink-0 items-center rounded-xl border border-line-strong bg-surface p-0.5 text-xs font-semibold shadow-xs dark:bg-canvas"
-                >
-                  <button
-                    type="button"
-                    aria-pressed={viewMode === 'gallery'}
-                    onClick={() => handleViewModeChange('gallery')}
-                    className={`relative inline-flex h-full shrink-0 items-center justify-center gap-1.5 rounded-[9px] px-2.5 leading-none whitespace-nowrap transition ${
-                      viewMode === 'gallery'
-                        ? 'text-ink'
-                        : 'text-ink-secondary hover:text-ink'
-                    }`}
-                  >
-                    {viewMode === 'gallery' ? (
-                      <SlidingTabPill
-                        layoutId="library-viewmode-pill"
-                        className="absolute inset-0 rounded-[9px] bg-subtle shadow-xs ring-1 ring-line-strong"
-                      />
-                    ) : null}
-                    <svg
-                      aria-hidden="true"
-                      viewBox="0 0 16 16"
-                      fill="none"
-                      className="relative z-10 h-3.5 w-3.5 shrink-0"
-                    >
-                      <rect
-                        x="2"
-                        y="2"
-                        width="5"
-                        height="5"
-                        rx="1"
-                        stroke="currentColor"
-                        strokeWidth="1.4"
-                      />
-                      <rect
-                        x="9"
-                        y="2"
-                        width="5"
-                        height="5"
-                        rx="1"
-                        stroke="currentColor"
-                        strokeWidth="1.4"
-                      />
-                      <rect
-                        x="2"
-                        y="9"
-                        width="5"
-                        height="5"
-                        rx="1"
-                        stroke="currentColor"
-                        strokeWidth="1.4"
-                      />
-                      <rect
-                        x="9"
-                        y="9"
-                        width="5"
-                        height="5"
-                        rx="1"
-                        stroke="currentColor"
-                        strokeWidth="1.4"
-                      />
-                    </svg>
-                    <span className="relative z-10">
-                      {t.common.views.gallery}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={viewMode === 'compact'}
-                    onClick={() => handleViewModeChange('compact')}
-                    className={`relative inline-flex h-full shrink-0 items-center justify-center gap-1.5 rounded-[9px] px-2.5 leading-none whitespace-nowrap transition ${
-                      viewMode === 'compact'
-                        ? 'text-ink'
-                        : 'text-ink-secondary hover:text-ink'
-                    }`}
-                  >
-                    {viewMode === 'compact' ? (
-                      <SlidingTabPill
-                        layoutId="library-viewmode-pill"
-                        className="absolute inset-0 rounded-[9px] bg-subtle shadow-xs ring-1 ring-line-strong"
-                      />
-                    ) : null}
-                    <svg
-                      aria-hidden="true"
-                      viewBox="0 0 16 16"
-                      fill="none"
-                      className="relative z-10 h-3.5 w-3.5 shrink-0"
-                    >
-                      <path
-                        d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"
-                        stroke="currentColor"
-                        strokeWidth="1.5"
-                        strokeLinecap="round"
-                      />
-                    </svg>
-                    <span className="relative z-10">
-                      {t.common.views.compact}
-                    </span>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {isLoadingFilter && visibleEntries.length === 0 ? (
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
-                {Array.from({ length: 10 }).map((_, idx) => (
-                  <div
-                    key={idx}
-                    className="velvet-shimmer aspect-[2/3] rounded-2xl border border-line"
-                  />
-                ))}
-              </div>
-            ) : visibleEntries.length === 0 ? (
-              <div className="velvet-surface flex flex-col items-center justify-center rounded-3xl border-dashed border-line-strong px-6 py-16 text-center sm:py-20">
-                <EmptyStateArt variant="frame" className="h-24 w-24" />
-                <p className="mt-4 font-display text-base font-bold text-ink sm:text-lg">
-                  {!hasAnyEntries
-                    ? t.library.empty.libraryTitle
-                    : t.library.empty.filteredTitle}
-                </p>
-                <p className="mt-1.5 max-w-md text-xs leading-relaxed text-ink-secondary">
-                  {!hasAnyEntries
-                    ? t.library.empty.libraryHint
-                    : t.library.empty.filteredHint}
-                </p>
-
-                <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => setIsSpotlightOpen(true)}
-                    className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-xs font-semibold text-accent-ink shadow-xs transition hover:bg-accent-hover"
-                  >
-                    <svg
-                      aria-hidden="true"
-                      viewBox="0 0 20 20"
-                      fill="none"
-                      className="h-4 w-4 shrink-0"
-                    >
-                      <circle
-                        cx="9"
-                        cy="9"
-                        r="5.5"
-                        stroke="currentColor"
-                        strokeWidth="1.7"
-                      />
-                      <path
-                        d="M13.5 13.5L17 17"
-                        stroke="currentColor"
-                        strokeWidth="1.7"
-                        strokeLinecap="round"
-                      />
-                    </svg>
-                    <span>{t.library.empty.ctaSearch}</span>
-                  </button>
-
-                  {hasAnyEntries &&
-                  (statusFilter !== 'all' ||
-                    typeFilter !== 'all' ||
-                    localQuery.trim().length > 0) ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setStatusFilter('all');
-                        setTypeFilter('all');
-                        setLocalQuery('');
-                      }}
-                      className="inline-flex h-10 items-center justify-center rounded-xl border border-line-strong bg-surface px-4 text-xs font-semibold text-ink shadow-xs transition hover:border-accent-bright/60 hover:bg-elevated dark:bg-elevated dark:hover:bg-surface"
-                    >
-                      {t.library.filtersReset}
-                    </button>
-                  ) : null}
-                </div>
-              </div>
+            {isFriendsView ? (
+              <FriendsPanel
+                friends={friends}
+                onSearch={() => setIsSpotlightOpen(true)}
+              />
             ) : (
-              <div
-                className={
-                  isLoadingFilter
-                    ? 'opacity-60 transition-opacity duration-150'
-                    : 'transition-opacity duration-150'
-                }
-              >
-                <VirtualizedMediaGrid
-                  items={visibleEntries}
-                  getItemKey={(entry) => entry.id}
-                  viewMode={viewMode}
-                  hasNextPage={nextCursor !== null}
-                  isFetchingNextPage={isLoadingMore}
-                  onLoadMore={handleLoadMore}
-                  renderItem={(entry) => (
-                    <EntryCard
-                      entry={entry}
-                      variant={viewMode}
-                      onUpdate={handleUpdateEntry}
-                      onOpenDetail={(clicked) => setSelectedEntryId(clicked.id)}
+              <>
+                {/* Single Floating Toolbar above the Grid */}
+                <div className="velvet-surface flex min-w-0 flex-col gap-3 rounded-2xl px-3.5 py-3 lg:flex-row lg:items-center lg:justify-between lg:px-4">
+                  <div className="flex min-w-0 items-center justify-between gap-2 sm:gap-3">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span
+                        aria-hidden="true"
+                        className="h-5 w-1 shrink-0 rounded-full bg-accent"
+                      />
+                      <h1 className="truncate font-display text-base font-extrabold tracking-tight text-ink sm:text-lg">
+                        {t.library.sectionTitle}
+                      </h1>
+                      <span className="inline-flex h-6 shrink-0 items-center rounded-lg border border-line bg-elevated/70 px-2 font-mono text-xs font-semibold tabular-nums text-ink-secondary">
+                        {visibleEntries.length}
+                      </span>
+                    </div>
+
+                    {isLoadingFilter ? (
+                      <span
+                        role="status"
+                        aria-live="polite"
+                        className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg border border-accent/35 bg-accent-soft px-2.5 text-xs font-semibold leading-none whitespace-nowrap text-accent-bright"
+                      >
+                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent-bright" />
+                        {t.library.updating}
+                      </span>
+                    ) : null}
+                  </div>
+
+                  {/* Mobile: Local filter + Tactile Filters Bottom-Sheet trigger */}
+                  <div className="flex min-w-0 items-center gap-2 lg:hidden">
+                    <div className="relative min-w-0 flex-1">
+                      <input
+                        type="text"
+                        inputMode="search"
+                        enterKeyHint="search"
+                        value={localQuery}
+                        onChange={(event) => setLocalQuery(event.target.value)}
+                        placeholder={t.library.filterPlaceholder}
+                        aria-label={t.library.filterAria}
+                        className={`h-10 w-full min-w-0 rounded-xl border border-line-strong bg-surface pl-3 text-xs text-ink shadow-xs placeholder:text-ink-muted transition focus:border-accent-bright focus:outline-none dark:bg-canvas ${
+                          localQuery.length > 0 ? 'pr-8' : 'pr-3'
+                        }`}
+                      />
+                      {localQuery.length > 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => setLocalQuery('')}
+                          aria-label={t.library.search.closeSearch}
+                          className="absolute right-1.5 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-ink-muted transition hover:bg-elevated hover:text-ink"
+                        >
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 16 16"
+                            fill="none"
+                            className="h-3 w-3"
+                          >
+                            <path
+                              d="M4.5 4.5l7 7M11.5 4.5l-7 7"
+                              stroke="currentColor"
+                              strokeWidth="1.7"
+                              strokeLinecap="round"
+                            />
+                          </svg>
+                        </button>
+                      ) : null}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setIsMobileFilterSheetOpen(true)}
+                      className={`inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold leading-none whitespace-nowrap transition ${
+                        activeMobileFiltersCount > 0
+                          ? 'border-accent/55 bg-accent-soft text-accent-bright'
+                          : 'border-line-strong bg-surface text-ink shadow-xs hover:border-accent-bright/70 hover:bg-elevated dark:bg-canvas'
+                      }`}
+                    >
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        className="h-3.5 w-3.5 shrink-0"
+                      >
+                        <path
+                          d="M2.5 4h11M4.5 8h7M6.5 12h3"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                      <span>{t.library.filtersButton}</span>
+                      {activeMobileFiltersCount > 0 ? (
+                        <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 font-mono text-xs font-bold text-accent-ink">
+                          {activeMobileFiltersCount}
+                        </span>
+                      ) : null}
+                    </button>
+                  </div>
+
+                  {/* Desktop: Single compact row with quick filter (/), sort & sliding view toggle */}
+                  <div className="hidden min-w-0 items-center gap-2 lg:flex">
+                    <div className="relative min-w-0 w-56">
+                      <input
+                        ref={localFilterInputRef}
+                        type="text"
+                        inputMode="search"
+                        enterKeyHint="search"
+                        value={localQuery}
+                        onChange={(event) => setLocalQuery(event.target.value)}
+                        placeholder={t.library.filterPlaceholder}
+                        aria-label={t.library.filterAria}
+                        className="h-9 w-full min-w-0 rounded-xl border border-line-strong bg-surface pl-3 pr-8 text-xs text-ink shadow-xs placeholder:text-ink-muted transition focus:border-accent-bright focus:outline-none dark:bg-canvas"
+                      />
+                      {localQuery.length > 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => setLocalQuery('')}
+                          aria-label={t.library.search.closeSearch}
+                          className="absolute right-1.5 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-ink-muted transition hover:bg-elevated hover:text-ink"
+                        >
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 16 16"
+                            fill="none"
+                            className="h-3 w-3"
+                          >
+                            <path
+                              d="M4.5 4.5l7 7M11.5 4.5l-7 7"
+                              stroke="currentColor"
+                              strokeWidth="1.7"
+                              strokeLinecap="round"
+                            />
+                          </svg>
+                        </button>
+                      ) : (
+                        <kbd
+                          aria-hidden="true"
+                          className="pointer-events-none absolute right-2 top-1/2 inline-flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-md border border-line bg-elevated font-mono text-xs font-semibold text-ink-muted"
+                        >
+                          /
+                        </kbd>
+                      )}
+                    </div>
+
+                    <div className="relative min-w-0 shrink-0">
+                      <select
+                        aria-label={t.library.sortAria}
+                        value={sortOption}
+                        onChange={(event) =>
+                          setSortOption(event.target.value as SortOption)
+                        }
+                        className="h-9 w-auto appearance-none truncate rounded-xl border border-line-strong bg-surface pl-3 pr-8 text-xs font-medium text-ink shadow-xs transition hover:border-accent-bright/60 focus:border-accent-bright focus:outline-none dark:bg-canvas"
+                      >
+                        {sortOptions.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
+                      <ToolbarSelectChevron />
+                    </div>
+
+                    <div
+                      role="group"
+                      aria-label={t.common.views.label}
+                      className="inline-flex h-9 shrink-0 items-center rounded-xl border border-line-strong bg-surface p-0.5 text-xs font-semibold shadow-xs dark:bg-canvas"
+                    >
+                      <button
+                        type="button"
+                        aria-pressed={viewMode === 'gallery'}
+                        onClick={() => handleViewModeChange('gallery')}
+                        className={`relative inline-flex h-full shrink-0 items-center justify-center gap-1.5 rounded-[9px] px-2.5 leading-none whitespace-nowrap transition ${
+                          viewMode === 'gallery'
+                            ? 'text-ink'
+                            : 'text-ink-secondary hover:text-ink'
+                        }`}
+                      >
+                        {viewMode === 'gallery' ? (
+                          <SlidingTabPill
+                            layoutId="library-viewmode-pill"
+                            className="absolute inset-0 rounded-[9px] bg-subtle shadow-xs ring-1 ring-line-strong"
+                          />
+                        ) : null}
+                        <svg
+                          aria-hidden="true"
+                          viewBox="0 0 16 16"
+                          fill="none"
+                          className="relative z-10 h-3.5 w-3.5 shrink-0"
+                        >
+                          <rect
+                            x="2"
+                            y="2"
+                            width="5"
+                            height="5"
+                            rx="1"
+                            stroke="currentColor"
+                            strokeWidth="1.4"
+                          />
+                          <rect
+                            x="9"
+                            y="2"
+                            width="5"
+                            height="5"
+                            rx="1"
+                            stroke="currentColor"
+                            strokeWidth="1.4"
+                          />
+                          <rect
+                            x="2"
+                            y="9"
+                            width="5"
+                            height="5"
+                            rx="1"
+                            stroke="currentColor"
+                            strokeWidth="1.4"
+                          />
+                          <rect
+                            x="9"
+                            y="9"
+                            width="5"
+                            height="5"
+                            rx="1"
+                            stroke="currentColor"
+                            strokeWidth="1.4"
+                          />
+                        </svg>
+                        <span className="relative z-10">
+                          {t.common.views.gallery}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={viewMode === 'compact'}
+                        onClick={() => handleViewModeChange('compact')}
+                        className={`relative inline-flex h-full shrink-0 items-center justify-center gap-1.5 rounded-[9px] px-2.5 leading-none whitespace-nowrap transition ${
+                          viewMode === 'compact'
+                            ? 'text-ink'
+                            : 'text-ink-secondary hover:text-ink'
+                        }`}
+                      >
+                        {viewMode === 'compact' ? (
+                          <SlidingTabPill
+                            layoutId="library-viewmode-pill"
+                            className="absolute inset-0 rounded-[9px] bg-subtle shadow-xs ring-1 ring-line-strong"
+                          />
+                        ) : null}
+                        <svg
+                          aria-hidden="true"
+                          viewBox="0 0 16 16"
+                          fill="none"
+                          className="relative z-10 h-3.5 w-3.5 shrink-0"
+                        >
+                          <path
+                            d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"
+                            stroke="currentColor"
+                            strokeWidth="1.5"
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                        <span className="relative z-10">
+                          {t.common.views.compact}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {isLoadingFilter && visibleEntries.length === 0 ? (
+                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+                    {Array.from({ length: 10 }).map((_, idx) => (
+                      <div
+                        key={idx}
+                        className="velvet-shimmer aspect-[2/3] rounded-2xl border border-line"
+                      />
+                    ))}
+                  </div>
+                ) : visibleEntries.length === 0 ? (
+                  <div className="velvet-surface flex flex-col items-center justify-center rounded-3xl border-dashed border-line-strong px-6 py-16 text-center sm:py-20">
+                    <EmptyStateArt variant="frame" className="h-24 w-24" />
+                    <p className="mt-4 font-display text-base font-bold text-ink sm:text-lg">
+                      {!hasAnyEntries
+                        ? t.library.empty.libraryTitle
+                        : t.library.empty.filteredTitle}
+                    </p>
+                    <p className="mt-1.5 max-w-md text-xs leading-relaxed text-ink-secondary">
+                      {!hasAnyEntries
+                        ? t.library.empty.libraryHint
+                        : t.library.empty.filteredHint}
+                    </p>
+
+                    <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => setIsSpotlightOpen(true)}
+                        className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-xs font-semibold text-accent-ink shadow-xs transition hover:bg-accent-hover"
+                      >
+                        <svg
+                          aria-hidden="true"
+                          viewBox="0 0 20 20"
+                          fill="none"
+                          className="h-4 w-4 shrink-0"
+                        >
+                          <circle
+                            cx="9"
+                            cy="9"
+                            r="5.5"
+                            stroke="currentColor"
+                            strokeWidth="1.7"
+                          />
+                          <path
+                            d="M13.5 13.5L17 17"
+                            stroke="currentColor"
+                            strokeWidth="1.7"
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                        <span>{t.library.empty.ctaSearch}</span>
+                      </button>
+
+                      {hasAnyEntries &&
+                      (statusFilter !== 'all' ||
+                        typeFilter !== 'all' ||
+                        localQuery.trim().length > 0) ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setStatusFilter('all');
+                            setTypeFilter('all');
+                            setLocalQuery('');
+                          }}
+                          className="inline-flex h-10 items-center justify-center rounded-xl border border-line-strong bg-surface px-4 text-xs font-semibold text-ink shadow-xs transition hover:border-accent-bright/60 hover:bg-elevated dark:bg-elevated dark:hover:bg-surface"
+                        >
+                          {t.library.filtersReset}
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+                ) : (
+                  <div
+                    className={
+                      isLoadingFilter
+                        ? 'opacity-60 transition-opacity duration-150'
+                        : 'transition-opacity duration-150'
+                    }
+                  >
+                    <VirtualizedMediaGrid
+                      items={visibleEntries}
+                      getItemKey={(entry) => entry.id}
+                      viewMode={viewMode}
+                      hasNextPage={nextCursor !== null}
+                      isFetchingNextPage={isLoadingMore}
+                      onLoadMore={handleLoadMore}
+                      renderItem={(entry) => (
+                        <EntryCard
+                          entry={entry}
+                          variant={viewMode}
+                          onUpdate={handleUpdateEntry}
+                          onOpenDetail={(clicked) => setSelectedEntryId(clicked.id)}
+                        />
+                      )}
                     />
-                  )}
-                />
-              </div>
+                  </div>
+                )}
+              </>
             )}
           </section>
         </main>
@@ -2369,11 +2440,18 @@ export function LibraryWorkspace({
         aria-label={t.library.mobileNav.ariaLabel}
         className="velvet-glass fixed inset-x-0 bottom-0 z-30 border-t border-line pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
-        <div className="mx-auto grid h-16 max-w-lg grid-cols-4 px-2">
+        <div className="mx-auto grid h-16 max-w-lg grid-cols-5 px-1">
           <button
             type="button"
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="flex flex-col items-center justify-center gap-1 text-xs font-semibold text-accent-bright"
+            onClick={() => {
+              setIsFriendsView(false);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className={`flex flex-col items-center justify-center gap-1 text-xs transition ${
+              isFriendsView
+                ? 'font-medium text-ink-secondary hover:text-ink'
+                : 'font-semibold text-accent-bright'
+            }`}
           >
             <svg
               aria-hidden="true"
@@ -2447,6 +2525,44 @@ export function LibraryWorkspace({
               />
             </svg>
             <span className="leading-none">{t.library.mobileNav.search}</span>
+          </button>
+
+          <button
+            type="button"
+            aria-pressed={isFriendsView}
+            onClick={() => {
+              setIsFriendsView(true);
+              window.scrollTo({ top: 0 });
+            }}
+            className={`relative flex flex-col items-center justify-center gap-1 text-xs transition ${
+              isFriendsView
+                ? 'font-semibold text-accent-bright'
+                : 'font-medium text-ink-secondary hover:text-ink'
+            }`}
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 20 20"
+              fill="none"
+              className="h-5 w-5"
+            >
+              <path
+                d="M7.5 9.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2 16.5c.6-2.7 2.7-4 5.5-4s4.9 1.3 5.5 4M13 3.8a2.8 2.8 0 0 1 0 5.4M15 12.8c1.6.6 2.6 1.8 3 3.7"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span className="leading-none">{t.friends.title}</span>
+            {pendingFriendRequests > 0 ? (
+              <span
+                aria-label={`${pendingFriendRequests} ${t.friends.pendingAria}`}
+                className="absolute left-1/2 top-1.5 ml-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 font-mono text-[10px] font-bold tabular-nums text-black"
+              >
+                {pendingFriendRequests}
+              </span>
+            ) : null}
           </button>
 
           <Link

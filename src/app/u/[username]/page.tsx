@@ -6,6 +6,7 @@ import { ProfileStatsPanel } from '@/components/profile/profile-stats-panel';
 import { PublicLibrarySection } from '@/components/profile/public-library-section';
 import { PublicProfileHeader } from '@/components/profile/public-profile-header';
 import { getSessionFromHeaders } from '@/lib/auth';
+import { getFriendshipStatus } from '@/lib/users/friends.service';
 import {
   findPublicUserByUsername,
   getPublicUserProfile,
@@ -13,6 +14,7 @@ import {
   UserNotFoundError,
 } from '@/lib/users/profile.service';
 import { usernameParamSchema } from '@/lib/validation/users';
+import type { FriendshipStatus } from '@/types/media';
 
 interface PublicProfilePageProps {
   params: Promise<{ username: string }>;
@@ -86,6 +88,28 @@ export async function generateMetadata({
   }
 }
 
+/** A failure here only hides the buttons: the profile itself still opens. */
+async function loadFriendshipStatus(
+  viewerId: string | null,
+  profileId: string,
+): Promise<FriendshipStatus | null> {
+  if (viewerId === null) {
+    return 'none';
+  }
+  if (viewerId === profileId) {
+    return null;
+  }
+  try {
+    return await getFriendshipStatus(viewerId, profileId);
+  } catch (error) {
+    console.error(
+      '[/u/[username]] Friendship lookup failed:',
+      error instanceof Error ? error.message : 'Unknown error',
+    );
+    return null;
+  }
+}
+
 function PublicProfileSkeleton() {
   return (
     <div className="flex min-h-screen flex-1 flex-col bg-canvas text-ink">
@@ -152,6 +176,11 @@ async function PublicProfileContent({
     throw error;
   }
 
+  const friendshipStatus = await loadFriendshipStatus(
+    session?.user.id ?? null,
+    data.profile.id,
+  );
+
   return (
     <div className="flex min-h-screen w-full min-w-0 flex-1 flex-col overflow-x-clip bg-canvas pb-16 text-ink">
       <PublicProfileHeader
@@ -165,6 +194,7 @@ async function PublicProfileContent({
               }
             : null
         }
+        friendshipStatus={friendshipStatus}
         featuredPosterUrl={data.highlights[0]?.media.posterUrl ?? null}
       />
 

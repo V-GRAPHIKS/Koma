@@ -15,6 +15,7 @@ import type {
   ScoreDistributionItem,
   UserEntryDTO,
   UserProfileStatsDTO,
+  UserSearchResultDTO,
 } from '@/types/media';
 
 export class UserNotFoundError extends Error {
@@ -142,6 +143,47 @@ export function buildUserProfileStatsDTO(params: {
     byType,
     scoreDistribution,
   };
+}
+
+const USER_SEARCH_LIMIT = 6;
+const ACCENTED_CHARS = 'áàâãäåéèêëíìîïóòôõöúùûüçñ';
+const PLAIN_CHARS = 'aaaaaaeeeeiiiiooooouuuucn';
+
+/**
+ * Finds people by any part of the username or by the start of any word of the
+ * name, ignoring case and accents. Exact usernames come first.
+ */
+export async function searchPublicUsers(
+  query: string,
+): Promise<UserSearchResultDTO[]> {
+  const term = query
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  if (!term) {
+    return [];
+  }
+
+  // `strpos` takes the term literally, so "_" and "%" are not wildcards.
+  const usernamePosition = sql`strpos(lower(${users.username}), ${term})`;
+  const plainName = sql`translate(lower(${users.name}), ${ACCENTED_CHARS}, ${PLAIN_CHARS})`;
+
+  return db
+    .select({
+      name: users.name,
+      username: users.username,
+      avatarUrl: users.avatarUrl,
+    })
+    .from(users)
+    .where(
+      sql`${usernamePosition} > 0 or strpos(' ' || ${plainName}, ${` ${term}`}) > 0`,
+    )
+    .orderBy(
+      sql`case when lower(${users.username}) = ${term} then 0 when ${usernamePosition} = 1 then 1 else 2 end`,
+      asc(users.username),
+    )
+    .limit(USER_SEARCH_LIMIT);
 }
 
 export async function findPublicUserByUsername(

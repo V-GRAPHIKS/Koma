@@ -18,6 +18,21 @@ export const usernameParamSchema = z
     'O username só pode conter letras, números, "_" ou "-".',
   );
 
+export const userSearchQuerySchema = z.object({
+  q: z
+    .string({
+      error: 'O parâmetro "q" é obrigatório.',
+    })
+    .trim()
+    .transform((value) => value.replace(/^@/, ''))
+    .pipe(
+      z
+        .string()
+        .min(2, 'O parâmetro "q" deve ter pelo menos 2 caracteres.')
+        .max(100, 'O parâmetro "q" não pode exceder 100 caracteres.'),
+    ),
+});
+
 export const publicProfileQuerySchema = listEntriesQuerySchema;
 
 export type UsernameParamInput = z.infer<typeof usernameParamSchema>;

@@ -133,6 +133,62 @@ function CastCard({ member }: { member: MediaCastMemberDTO }) {
   );
 }
 
+const TRAILER_ORIGIN = 'https://www.youtube-nocookie.com';
+const TRAILER_VOLUME = 20;
+
+/**
+ * YouTube player that starts at `TRAILER_VOLUME`. The volume can only be set
+ * by message, so playback waits for it instead of autoplaying at full sound.
+ */
+function TrailerPlayer({ videoId, title }: { videoId: string; title: string }) {
+  const frameRef = useRef<HTMLIFrameElement | null>(null);
+
+  useEffect(() => {
+    const send = (message: Record<string, unknown>) =>
+      frameRef.current?.contentWindow?.postMessage(
+        JSON.stringify({ ...message, id: videoId, channel: 'widget' }),
+        TRAILER_ORIGIN,
+      );
+    const command = (func: string, args: unknown[] = []) =>
+      send({ event: 'command', func, args });
+
+    // The player only answers once it has loaded: ask until it does.
+    const handshake = setInterval(() => send({ event: 'listening' }), 200);
+
+    const handleMessage = (event: MessageEvent) => {
+      if (
+        event.origin !== TRAILER_ORIGIN ||
+        event.source !== frameRef.current?.contentWindow ||
+        typeof event.data !== 'string' ||
+        !event.data.includes('"onReady"')
+      ) {
+        return;
+      }
+      clearInterval(handshake);
+      window.removeEventListener('message', handleMessage);
+      command('setVolume', [TRAILER_VOLUME]);
+      command('playVideo');
+    };
+    window.addEventListener('message', handleMessage);
+
+    return () => {
+      clearInterval(handshake);
+      window.removeEventListener('message', handleMessage);
+    };
+  }, [videoId]);
+
+  return (
+    <iframe
+      ref={frameRef}
+      src={`${TRAILER_ORIGIN}/embed/${videoId}?enablejsapi=1&rel=0&origin=${encodeURIComponent(window.location.origin)}`}
+      title={title}
+      allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+      allowFullScreen
+      className="absolute inset-0 h-full w-full"
+    />
+  );
+}
+
 function Trailer({
   videoId,
   title,
@@ -148,12 +204,9 @@ function Trailer({
   return (
     <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-line bg-canvas">
       {isPlaying ? (
-        <iframe
-          src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0`}
+        <TrailerPlayer
+          videoId={videoId}
           title={`${t.landing.search.trailer} — ${title}`}
-          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-          allowFullScreen
-          className="absolute inset-0 h-full w-full"
         />
       ) : (
         <button

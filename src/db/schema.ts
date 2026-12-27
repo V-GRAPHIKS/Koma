@@ -187,6 +187,39 @@ export const userEntries = pgTable(
   ]
 );
 
+/**
+ * One row per pair of people, whoever asked first. A request is pending until
+ * `acceptedAt` is set; declining, cancelling or unfriending deletes the row.
+ */
+export const friendships = pgTable(
+  'friendships',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    requesterId: uuid('requester_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    addresseeId: uuid('addressee_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    acceptedAt: timestamp('accepted_at', { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex('friendships_pair_unique_idx').on(
+      sql`least(${table.requesterId}, ${table.addresseeId})`,
+      sql`greatest(${table.requesterId}, ${table.addresseeId})`
+    ),
+    index('friendships_requester_idx').on(table.requesterId),
+    index('friendships_addressee_idx').on(table.addresseeId),
+    check(
+      'friendships_not_self',
+      sql`${table.requesterId} <> ${table.addresseeId}`
+    ),
+  ]
+);
+
 export const usersRelations = relations(users, ({ many }) => ({
   entries: many(userEntries),
   sessions: many(sessions),

@@ -374,6 +374,7 @@ export interface Dictionary {
       addActionShort: string;
       searchFailed: string;
       networkError: string;
+      peopleTitle: string;
     };
     card: {
       noPoster: string;
@@ -440,8 +441,6 @@ export interface Dictionary {
     maxReviewErrorPrefix: string;
     maxReviewErrorSuffix: string;
     deleteButton: string;
-    confirmDeleteQuestion: string;
-    confirmDeleteYes: string;
     cancel: string;
     save: string;
     close: string;
@@ -551,6 +550,27 @@ export interface Dictionary {
       exportFailed: string;
       privacyFootnote: string;
     };
+  };
+  friends: {
+    title: string;
+    add: string;
+    cancelRequest: string;
+    accept: string;
+    acceptShort: string;
+    decline: string;
+    remove: string;
+    isFriend: string;
+    requestSent: string;
+    incomingTitle: string;
+    outgoingTitle: string;
+    listTitle: string;
+    emptyTitle: string;
+    emptyHint: string;
+    emptyCta: string;
+    loadError: string;
+    actionError: string;
+    retry: string;
+    pendingAria: string;
   };
   publicProfile: {
     badge: string;

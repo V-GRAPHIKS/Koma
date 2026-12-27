@@ -93,7 +93,7 @@ export function KomaLogo({
           <span
             className={`mt-1 font-mono text-[8px] font-semibold uppercase tracking-[0.26em] leading-none ${taglineTone}`}
           >
-            CINEMA · SERIES · ANIME
+            FILMES · SERIES · ANIME
           </span>
         ) : null}
       </span>

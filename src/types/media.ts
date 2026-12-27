@@ -98,6 +98,20 @@ export interface PublicUserProfileDTO {
   createdAt: string;
 }
 
+/** Public identity shown in search results. */
+export type UserSearchResultDTO = Pick<
+  PublicUserProfileDTO,
+  'name' | 'username' | 'avatarUrl'
+>;
+
+/** `outgoing`: the viewer asked. `incoming`: the viewer was asked. */
+export type FriendshipStatus = 'none' | 'outgoing' | 'incoming' | 'friends';
+
+export type FriendListsDTO = Record<
+  Exclude<FriendshipStatus, 'none'>,
+  UserSearchResultDTO[]
+>;
+
 export interface ScoreDistributionItem {
   score: number;
   count: number;

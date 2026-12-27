@@ -13,6 +13,10 @@ import {
   EmptyStateArt,
   SPRING_MODAL,
 } from '@/components/shared/motion-primitives';
+import {
+  UserSearchResults,
+  useUserSearch,
+} from '@/components/shared/user-search-results';
 import type { MediaType, UnifiedMediaItem } from '@/types/media';
 
 type SearchFilter = 'all' | MediaType;
@@ -76,6 +80,8 @@ export function LandingSearch({
   const requestKey = trimmed.length >= 2 ? `${filter}:${trimmed}` : null;
   const current = outcome && outcome.key === requestKey ? outcome : null;
   const isSearching = requestKey !== null && current === null;
+
+  const foundUsers = useUserSearch(query, isOpen && filter === 'all');
 
   // A new set of six on each page load, following the active format filter.
   const candidates =
@@ -359,6 +365,10 @@ export function LandingSearch({
                         aria-live="polite"
                         className="min-h-0 flex-1 overflow-y-auto p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-5"
                       >
+                        <UserSearchResults
+                          users={foundUsers}
+                          onNavigate={close}
+                        />
                         {current?.failed ? (
                           <div
                             role="alert"
@@ -398,7 +408,7 @@ export function LandingSearch({
                               {t.landing.search.hint}
                             </p>
                           </div>
-                        ) : (
+                        ) : foundUsers.length > 0 ? null : (
                           <div className="flex flex-col items-center py-10 text-center">
                             <EmptyStateArt
                               variant="frame"
