@@ -115,6 +115,30 @@ export type FriendListsDTO = Record<
   UserSearchResultDTO[]
 >;
 
+export interface MessageDTO {
+  id: number;
+  isMine: boolean;
+  body: string;
+  /** ISO-8601 timestamp string */
+  createdAt: string;
+}
+
+/** A friend, or someone from an older conversation. */
+export interface ConversationDTO {
+  user: UserSearchResultDTO;
+  lastMessage: MessageDTO | null;
+  unreadCount: number;
+}
+
+export interface MessageThreadDTO {
+  user: UserSearchResultDTO;
+  /** Only friends can write; older messages stay readable. */
+  canSend: boolean;
+  /** Oldest first. */
+  messages: MessageDTO[];
+  hasMore: boolean;
+}
+
 export interface ScoreDistributionItem {
   score: number;
   count: number;

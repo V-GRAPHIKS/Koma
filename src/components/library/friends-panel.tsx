@@ -229,9 +229,18 @@ export function FriendsPanel({
               )}
             </>
           ))}
-          {renderList(t.friends.listTitle, lists.friends, (user) =>
-            renderAction(user, t.friends.remove, 'remove', DANGER_CLASSES),
-          )}
+          {renderList(t.friends.listTitle, lists.friends, (user) => (
+            <>
+              <Link
+                href={`/messages?with=${encodeURIComponent(user.username)}`}
+                aria-label={`${t.messages.write}: ${user.name}`}
+                className={`${ACTION_CLASSES} ${PRIMARY_CLASSES}`}
+              >
+                {t.messages.write}
+              </Link>
+              {renderAction(user, t.friends.remove, 'remove', DANGER_CLASSES)}
+            </>
+          ))}
           {renderList(t.friends.outgoingTitle, lists.outgoing, (user) =>
             renderAction(
               user,

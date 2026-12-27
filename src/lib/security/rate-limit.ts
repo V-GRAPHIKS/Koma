@@ -32,6 +32,10 @@ export const RATE_LIMIT_PRESETS = {
     limit: 60,
     windowMs: 60 * 1000,
   },
+  messages: {
+    limit: 40,
+    windowMs: 60 * 1000,
+  },
   uploads: {
     limit: 20,
     windowMs: 10 * 60 * 1000,

@@ -57,6 +57,8 @@ src/
 │   │   ├── entries/            # GET/POST /api/entries, PATCH/DELETE /api/entries/[id], GET /api/entries/lookup & export
 │   │   ├── friends/            # GET /api/friends, POST/DELETE /api/friends/[username] (pedir/aceitar e remover)
 │   │   ├── health/             # GET /api/health (SELECT 1 + latência PostgreSQL)
+│   │   ├── messages/           # GET /api/messages (conversas), GET/POST/PATCH /api/messages/[username] (ler, enviar, marcar como lidas)
+│   │   ├── unread-messages/    # GET /api/unread-messages (total por ler)
 │   │   ├── media/tv-seasons/   # GET /api/media/tv-seasons/[externalId] (temporadas TMDB em cache)
 │   │   ├── media/details/      # GET /api/media/details/[type]/[externalId] (ficha completa TMDB/AniList em cache)
 │   │   ├── profile/            # PATCH /api/profile (nome, imagens prontas e bio até 160 chars), PUT /api/profile/images/[kind] (foto ou capa)

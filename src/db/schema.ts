@@ -1,5 +1,6 @@
 import { relations, sql } from 'drizzle-orm';
 import {
+  bigint,
   boolean,
   check,
   customType,
@@ -248,6 +249,43 @@ export const friendships = pgTable(
     check(
       'friendships_not_self',
       sql`${table.requesterId} <> ${table.addresseeId}`
+    ),
+  ]
+);
+
+/** Private text messages between friends. `id` grows with time. */
+export const messages = pgTable(
+  'messages',
+  {
+    id: bigint('id', { mode: 'number' })
+      .primaryKey()
+      .generatedAlwaysAsIdentity(),
+    senderId: uuid('sender_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    recipientId: uuid('recipient_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    body: text('body').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    readAt: timestamp('read_at', { withTimezone: true }),
+  },
+  (table) => [
+    index('messages_pair_idx').on(
+      sql`least(${table.senderId}, ${table.recipientId})`,
+      sql`greatest(${table.senderId}, ${table.recipientId})`,
+      table.id
+    ),
+    index('messages_sender_idx').on(table.senderId),
+    index('messages_recipient_idx').on(table.recipientId),
+    index('messages_unread_idx')
+      .on(table.recipientId, table.senderId)
+      .where(sql`${table.readAt} is null`),
+    check(
+      'messages_not_self',
+      sql`${table.senderId} <> ${table.recipientId}`
     ),
   ]
 );

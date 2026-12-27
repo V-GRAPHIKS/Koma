@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useI18n } from '@/components/providers/preferences-provider';
+import { MessageIcon } from '@/components/shared/account-menu';
 import { updateFriendship } from '@/components/shared/friend-request';
 import type { FriendshipStatus } from '@/types/media';
 
@@ -107,6 +108,15 @@ export function FriendActions({
             {renderButton(t.friends.accept, 'add', PRIMARY_CLASSES)}
             {renderButton(t.friends.decline, 'remove', SECONDARY_CLASSES)}
           </>
+        ) : null}
+        {status === 'friends' ? (
+          <Link
+            href={`/messages?with=${encodeURIComponent(username)}`}
+            className={`${BUTTON_CLASSES} ${PRIMARY_CLASSES} gap-2`}
+          >
+            <MessageIcon />
+            {t.messages.write}
+          </Link>
         ) : null}
         {status === 'friends'
           ? renderButton(t.friends.remove, 'remove', DANGER_CLASSES)

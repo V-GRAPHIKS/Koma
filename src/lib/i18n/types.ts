@@ -579,6 +579,29 @@ export interface Dictionary {
     retry: string;
     pendingAria: string;
   };
+  messages: {
+    title: string;
+    write: string;
+    privacyNote: string;
+    placeholder: string;
+    send: string;
+    emptyTitle: string;
+    emptyHint: string;
+    emptyCta: string;
+    chooseTitle: string;
+    chooseHint: string;
+    threadEmpty: string;
+    loadOlder: string;
+    notFriends: string;
+    loadError: string;
+    sendError: string;
+    retry: string;
+    back: string;
+    youPrefix: string;
+    unreadAria: string;
+    today: string;
+    yesterday: string;
+  };
   publicProfile: {
     badge: string;
     librarySectionTitle: string;

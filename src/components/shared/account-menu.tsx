@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { computeUserInitials } from '@/components/library/profile-settings-modal';
 import { useI18n } from '@/components/providers/preferences-provider';
+import { useUnreadMessages } from '@/components/shared/use-unread-messages';
 import { authClient } from '@/lib/auth-client';
 
 export interface AccountMenuUser {
@@ -16,9 +17,27 @@ export interface AccountMenuUser {
 
 interface AccountMenuProps {
   user: AccountMenuUser;
-  currentRoute?: 'home' | 'library' | 'profile';
+  currentRoute?: 'home' | 'library' | 'profile' | 'messages';
   onOpenSettings?: () => void;
   onSignOut?: () => Promise<boolean | void> | boolean | void;
+}
+
+export function MessageIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 18 18"
+      fill="none"
+      className="h-4 w-4 shrink-0"
+    >
+      <path
+        d="M4.5 3.25h9c.97 0 1.75.78 1.75 1.75v5.5c0 .97-.78 1.75-1.75 1.75H9l-3.5 2.75v-2.75h-1c-.97 0-1.75-.78-1.75-1.75V5c0-.97.78-1.75 1.75-1.75Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
 }
 
 export function AccountMenu({
@@ -29,6 +48,7 @@ export function AccountMenu({
 }: AccountMenuProps) {
   const router = useRouter();
   const { t } = useI18n();
+  const unreadCount = useUnreadMessages();
   const [isOpen, setIsOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
@@ -127,9 +147,13 @@ export function AccountMenu({
         type="button"
         aria-haspopup="menu"
         aria-expanded={isOpen}
-        aria-label={t.common.accountMenu.triggerAria}
+        aria-label={
+          unreadCount > 0
+            ? `${t.common.accountMenu.triggerAria}, ${unreadCount} ${t.messages.unreadAria}`
+            : t.common.accountMenu.triggerAria
+        }
         onClick={() => setIsOpen((prev) => !prev)}
-        className="inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border border-line-strong bg-surface pl-1.5 pr-2.5 text-xs font-semibold text-ink shadow-xs transition hover:border-accent-bright/70 hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+        className="relative inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border border-line-strong bg-surface pl-1.5 pr-2.5 text-xs font-semibold text-ink shadow-xs transition hover:border-accent-bright/70 hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
       >
         {hasAvatarImage && user.avatarUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -145,6 +169,17 @@ export function AccountMenu({
             {initials}
           </span>
         )}
+
+        {unreadCount > 0 ? (
+          <span className="absolute -right-1.5 -top-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-gold px-1 font-mono text-[11px] font-bold leading-none text-canvas">
+            <span aria-hidden="true">
+              {unreadCount > 99 ? '99+' : unreadCount}
+            </span>
+            <span className="sr-only">
+              {unreadCount} {t.messages.unreadAria}
+            </span>
+          </span>
+        ) : null}
 
         <span className="hidden max-w-[120px] truncate font-mono sm:inline">
           @{user.username}
@@ -282,6 +317,27 @@ export function AccountMenu({
                 <span className="truncate">
                   {t.common.accountMenu.publicProfile}
                 </span>
+              </Link>
+
+              <Link
+                href="/messages"
+                role="menuitem"
+                onClick={() => setIsOpen(false)}
+                className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                  currentRoute === 'messages'
+                    ? 'border-accent/40 bg-accent-soft text-accent-bright'
+                    : 'border-transparent text-ink hover:border-line hover:bg-elevated'
+                }`}
+              >
+                <MessageIcon />
+                <span className="min-w-0 flex-1 truncate">
+                  {t.messages.title}
+                </span>
+                {unreadCount > 0 ? (
+                  <span className="font-mono tabular-nums text-gold">
+                    {unreadCount}
+                  </span>
+                ) : null}
               </Link>
 
               <button
