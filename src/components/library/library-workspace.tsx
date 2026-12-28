@@ -27,6 +27,7 @@ import {
   SlidingTabPill,
 } from '@/components/shared/motion-primitives';
 import { useDialogScroll } from '@/components/shared/use-dialog-scroll';
+import { useSearchAllPages } from '@/components/shared/use-search-all-pages';
 import { LocaleControls } from '@/components/shared/locale-controls';
 import {
   VirtualizedMediaGrid,
@@ -34,6 +35,7 @@ import {
 } from '@/components/shared/virtualized-media-grid';
 import { authClient } from '@/lib/auth-client';
 import { getRequestError } from '@/lib/i18n/request-error';
+import type { MediaReferenceInput } from '@/lib/validation/entries';
 import type {
   EntryStatus,
   MediaType,
@@ -122,6 +124,7 @@ interface LibraryWorkspaceProps {
   hasPassword?: boolean;
   initialEntries: UserEntryDTO[];
   initialNextCursor: string | null;
+  savedMedia: MediaReferenceInput[];
   initialStatusCounts: Record<StatusFilter, number>;
   initialTypeCounts: Record<MediaType, number>;
   initialStatsSummary: LibraryStatsSummary;
@@ -292,6 +295,7 @@ export function LibraryWorkspace({
   hasPassword = true,
   initialEntries,
   initialNextCursor,
+  savedMedia,
   initialStatusCounts,
   initialTypeCounts,
   initialStatsSummary,
@@ -311,7 +315,12 @@ export function LibraryWorkspace({
   const [statsSummary, setStatsSummary] =
     useState<LibraryStatsSummary>(initialStatsSummary);
   const [knownMediaKeys, setKnownMediaKeys] = useState<Set<string>>(
-    () => new Set(initialEntries.map(extractEntryMediaKey)),
+    () =>
+      new Set(
+        savedMedia.map((media) =>
+          buildMediaKey(media.source, media.externalId, media.type),
+        ),
+      ),
   );
   const [isLoadingFilter, setIsLoadingFilter] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -885,6 +894,14 @@ export function LibraryWorkspace({
     showErrorToast,
     t,
   ]);
+
+  useSearchAllPages({
+    query: localQuery,
+    hasMatches: visibleEntries.length > 0,
+    nextCursor,
+    isLoading: isLoadingFilter || isLoadingMore,
+    onLoadMore: handleLoadMore,
+  });
 
   const applyCreatedEntry = useCallback(
     (created: UserEntryDTO) => {
@@ -2260,7 +2277,8 @@ export function LibraryWorkspace({
                   </div>
                 </div>
 
-                {isLoadingFilter && visibleEntries.length === 0 ? (
+                {(isLoadingFilter || isLoadingMore) &&
+                visibleEntries.length === 0 ? (
                   <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
                     {Array.from({ length: 10 }).map((_, idx) => (
                       <div

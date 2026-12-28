@@ -8,6 +8,7 @@ import {
   EmptyStateArt,
   SlidingTabPill,
 } from '@/components/shared/motion-primitives';
+import { useSearchAllPages } from '@/components/shared/use-search-all-pages';
 import {
   VirtualizedMediaGrid,
   type MediaGridViewMode,
@@ -287,6 +288,14 @@ export function PublicLibrarySection({
     );
   }, [entries, localSearch]);
 
+  useSearchAllPages({
+    query: localSearch,
+    hasMatches: visibleEntries.length > 0,
+    nextCursor,
+    isLoading: isLoadingFilter || isLoadingMore,
+    onLoadMore: handleLoadMore,
+  });
+
   const tabCount = (tab: StatusFilter): number => {
     if (tab === 'all') {
       return stats.totalEntries;
@@ -483,7 +492,7 @@ export function PublicLibrarySection({
         </div>
       ) : null}
 
-      {isLoadingFilter ? (
+      {isLoadingFilter || (isLoadingMore && visibleEntries.length === 0) ? (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
           {Array.from({ length: 12 }).map((_, idx) => (
             <div key={idx} className="space-y-2">
