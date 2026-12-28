@@ -200,7 +200,7 @@ export function LandingLibraryButton({
           isConfirming
             ? 'border border-status-dropped/50 bg-status-dropped-soft text-status-dropped'
             : entry
-              ? 'border border-status-completed/40 bg-status-completed-soft text-status-completed'
+              ? 'border border-status-completed/40 bg-status-completed-soft text-status-completed enabled:hover:border-status-completed enabled:hover:bg-status-completed/30'
               : PRIMARY_CLASSES
         }`}
       >
