@@ -22,6 +22,7 @@ import type {
   UserEntryDTO,
 } from '@/types/media';
 import {
+  BOOK_PAGE_STEP,
   ENTRY_STATUS_STYLES,
   MEDIA_TYPE_BADGE_STYLES,
   type EntryOptimisticPatch,
@@ -73,6 +74,8 @@ function EntryDetailModalContent({
 
   const { media } = entry;
   const maxEpisodes = media.totalEpisodes;
+  const isBook = media.type === 'book';
+  const step = isBook ? BOOK_PAGE_STEP : 1;
   const isTmdbTv = media.source === 'tmdb' && media.type === 'tv';
   const cachedSeasons = isTmdbTv
     ? tvSeasonsClientCache.get(media.externalId)
@@ -101,10 +104,13 @@ function EntryDetailModalContent({
     movie: t.common.formats.movie,
     tv: t.common.formats.tv,
     anime: t.common.formats.anime,
+    book: t.common.formats.book,
   };
 
   const statusLabels: Record<EntryStatus, string> = {
-    watching: t.common.statuses.watching,
+    watching: isBook
+      ? t.common.statuses.reading
+      : t.common.statuses.watching,
     completed: t.common.statuses.completed,
     planned: t.common.statuses.planned,
     dropped: t.common.statuses.dropped,
@@ -134,11 +140,15 @@ function EntryDetailModalContent({
 
   const lengthLabel =
     maxEpisodes === null
-      ? t.detailModal.openEndedEpisodes
+      ? isBook
+        ? t.books.unknownPages
+        : t.detailModal.openEndedEpisodes
       : `${maxEpisodes} ${
           maxEpisodes === 1
             ? t.detailModal.unitSingular
-            : t.detailModal.episodesPlural
+            : isBook
+              ? t.books.pages
+              : t.detailModal.episodesPlural
         }`;
 
   const seasonPosition = useMemo(
@@ -571,7 +581,7 @@ function EntryDetailModalContent({
                       {effectiveProgress}
                       {maxEpisodes !== null
                         ? ` / ${maxEpisodes}`
-                        : ` ${t.library.card.episodesShort}`}
+                        : ` ${isBook ? t.books.pagesShort : t.library.card.episodesShort}`}
                     </span>
                   </div>
 
@@ -619,8 +629,8 @@ function EntryDetailModalContent({
                         <button
                           type="button"
                           disabled={progress <= 0}
-                          onClick={() => handleProgressValue(progress - 1)}
-                          aria-label={`${t.library.card.decrementAriaPrefix} ${media.title}`}
+                          onClick={() => handleProgressValue(progress - step)}
+                          aria-label={`${isBook ? t.books.decrementAriaPrefix : t.library.card.decrementAriaPrefix} ${media.title}`}
                           className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface text-xs font-bold leading-none text-ink transition hover:border-accent-bright/60 hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           −
@@ -653,11 +663,11 @@ function EntryDetailModalContent({
                           disabled={
                             maxEpisodes !== null && progress >= maxEpisodes
                           }
-                          onClick={() => handleProgressValue(progress + 1)}
-                          aria-label={`${t.library.card.incrementAriaPrefix} ${media.title}`}
+                          onClick={() => handleProgressValue(progress + step)}
+                          aria-label={`${isBook ? t.books.incrementAriaPrefix : t.library.card.incrementAriaPrefix} ${media.title}`}
                           className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-accent px-3 text-xs font-bold leading-none text-accent-ink transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
                         >
-                          +1
+                          +{step}
                         </button>
                       </div>
 

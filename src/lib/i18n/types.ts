@@ -51,6 +51,8 @@ export interface Dictionary {
     terms: string;
     profile: string;
     profileNotFound: string;
+    books: string;
+    games: string;
   };
   common: {
     languageSwitchLabel: string;
@@ -65,10 +67,14 @@ export interface Dictionary {
       tv: string;
       tvPlural: string;
       anime: string;
+      book: string;
+      books: string;
     };
     statuses: {
       all: string;
       watching: string;
+      /** "Watching", for a book. */
+      reading: string;
       completed: string;
       completedPlural: string;
       planned: string;
@@ -85,6 +91,7 @@ export interface Dictionary {
       label: string;
       gallery: string;
       compact: string;
+      shelf: string;
     };
     grid: {
       loadingMore: string;
@@ -102,6 +109,57 @@ export interface Dictionary {
       signOut: string;
       signingOut: string;
     };
+  };
+  sections: {
+    navAria: string;
+    entertainment: string;
+    games: string;
+    books: string;
+  };
+  games: {
+    title: string;
+    body: string;
+    back: string;
+  };
+  books: {
+    title: string;
+    subtitle: string;
+    searchPlaceholder: string;
+    searchAria: string;
+    searchHint: string;
+    shelfAria: string;
+    unavailableTitle: string;
+    unavailableHint: string;
+    pagesShort: string;
+    pages: string;
+    unknownPages: string;
+    published: string;
+    genre: string;
+    author: string;
+    summary: string;
+    noSummary: string;
+    englishSummary: string;
+    summaryLoading: string;
+    wantTitle: string;
+    wantHint: string;
+    incrementAriaPrefix: string;
+    decrementAriaPrefix: string;
+    progress: string;
+    progressOf: string;
+    complete: string;
+    read: string;
+    pagesRead: string;
+    related: string;
+    newTitle: string;
+    newSubtitle: string;
+    newAria: string;
+    previousAria: string;
+    nextAria: string;
+    releasedOn: string;
+    openAriaPrefix: string;
+    soonHint: string;
+    addToShelf: string;
+    footerCredit: string;
   };
   landing: {
     navSignIn: string;

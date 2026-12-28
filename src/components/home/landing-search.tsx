@@ -56,9 +56,14 @@ function SearchIcon({ className }: { className: string }) {
  */
 export function LandingSearch({
   recommendations = [],
+  initialFilter = 'all',
+  placeholder,
   className = '',
 }: {
   recommendations?: UnifiedMediaItem[];
+  /** Format the search starts with, such as books on the books page. */
+  initialFilter?: SearchFilter;
+  placeholder?: string;
   className?: string;
 }) {
   const { t } = useI18n();
@@ -68,7 +73,7 @@ export function LandingSearch({
   );
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<SearchFilter>('all');
+  const [filter, setFilter] = useState<SearchFilter>(initialFilter);
   const [outcome, setOutcome] = useState<SearchOutcome | null>(null);
   const [selected, setSelected] = useState<UnifiedMediaItem | null>(null);
 
@@ -101,6 +106,7 @@ export function LandingSearch({
     { value: 'movie', label: t.common.formats.movies },
     { value: 'tv', label: t.common.formats.tvPlural },
     { value: 'anime', label: t.common.formats.anime },
+    { value: 'book', label: t.common.formats.books },
   ];
 
   const close = useCallback(() => {
@@ -252,7 +258,7 @@ export function LandingSearch({
         >
           <SearchIcon className="h-4 w-4 shrink-0 transition group-hover:text-accent-bright" />
           <span className="min-w-0 flex-1 truncate">
-            {t.landing.search.triggerPlaceholder}
+            {placeholder ?? t.landing.search.triggerPlaceholder}
           </span>
           <kbd
             aria-hidden="true"
@@ -321,7 +327,9 @@ export function LandingSearch({
                               maxLength={100}
                               value={query}
                               onChange={(event) => setQuery(event.target.value)}
-                              placeholder={t.landing.search.triggerPlaceholder}
+                              placeholder={
+                                placeholder ?? t.landing.search.triggerPlaceholder
+                              }
                               aria-label={t.landing.search.dialogAria}
                               className="h-12 w-full min-w-0 rounded-2xl border border-line-strong bg-canvas pl-10 pr-3 text-sm font-medium text-ink placeholder:text-ink-muted transition focus:border-accent-bright focus:outline-none sm:text-base"
                             />

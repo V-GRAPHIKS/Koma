@@ -23,6 +23,7 @@ const FORMAT_DOT_CLASSES: Record<MediaType, string> = {
   movie: 'bg-format-movie',
   tv: 'bg-format-tv',
   anime: 'bg-format-anime',
+  book: 'bg-format-book',
 };
 
 export function ProfileHighlightsStrip({
@@ -46,6 +47,7 @@ export function ProfileHighlightsStrip({
     movie: t.common.formats.movie,
     tv: t.common.formats.tv,
     anime: t.common.formats.anime,
+    book: t.common.formats.book,
   };
 
   return (

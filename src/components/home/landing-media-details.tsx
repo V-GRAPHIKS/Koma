@@ -15,6 +15,7 @@ import {
 } from '@/components/home/landing-library-button';
 import { MEDIA_TYPE_BADGE_STYLES } from '@/components/library/entry-card';
 import { useI18n } from '@/components/providers/preferences-provider';
+import { BOOKS_IN_LIBRARY } from '@/lib/books/library-support';
 import type {
   MediaCastMemberDTO,
   MediaDetailsDTO,
@@ -38,7 +39,8 @@ interface DetailsOutcome {
 function isOptimizable(url: string): boolean {
   return (
     url.startsWith('https://image.tmdb.org/') ||
-    url.startsWith('https://s4.anilist.co/')
+    url.startsWith('https://s4.anilist.co/') ||
+    url.startsWith('https://covers.openlibrary.org/')
   );
 }
 
@@ -349,7 +351,13 @@ export function LandingMediaDetails({
     );
   }
   if (details?.episodeCount && details.episodeCount > 1) {
-    facts.push(`${details.episodeCount} ${t.library.search.episodesShort}`);
+    facts.push(
+      `${details.episodeCount} ${
+        details.type === 'book'
+          ? t.books.pagesShort
+          : t.library.search.episodesShort
+      }`,
+    );
   }
 
   const creditsLabel =
@@ -357,7 +365,9 @@ export function LandingMediaDetails({
       ? t.landing.search.director
       : item.type === 'tv'
         ? t.landing.search.creators
-        : t.landing.search.studio;
+        : item.type === 'book'
+          ? t.books.author
+          : t.landing.search.studio;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -455,7 +465,7 @@ export function LandingMediaDetails({
                   {details.credits.join(', ')}
                 </p>
               ) : null}
-              {details ? (
+              {details && (BOOKS_IN_LIBRARY || item.type !== 'book') ? (
                 <LandingLibraryButton
                   key={`${item.source}:${item.type}:${item.externalId}`}
                   item={item}
@@ -498,20 +508,22 @@ export function LandingMediaDetails({
                 ) : null}
               </Section>
 
-              <Section title={t.landing.search.trailer}>
-                {details.trailerYoutubeId ? (
-                  <Trailer
-                    key={details.trailerYoutubeId}
-                    videoId={details.trailerYoutubeId}
-                    title={details.title}
-                    coverUrl={details.backdropUrl ?? details.images[0] ?? null}
-                  />
-                ) : (
-                  <p className="text-sm text-ink-muted">
-                    {t.landing.search.noTrailer}
-                  </p>
-                )}
-              </Section>
+              {details.type === 'book' ? null : (
+                <Section title={t.landing.search.trailer}>
+                  {details.trailerYoutubeId ? (
+                    <Trailer
+                      key={details.trailerYoutubeId}
+                      videoId={details.trailerYoutubeId}
+                      title={details.title}
+                      coverUrl={details.backdropUrl ?? details.images[0] ?? null}
+                    />
+                  ) : (
+                    <p className="text-sm text-ink-muted">
+                      {t.landing.search.noTrailer}
+                    </p>
+                  )}
+                </Section>
+              )}
 
               {details.cast.length > 0 ? (
                 <Section

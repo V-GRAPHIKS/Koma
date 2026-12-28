@@ -25,6 +25,7 @@ import {
   useUserSearch,
 } from '@/components/shared/user-search-results';
 import { PosterImage } from '@/components/shared/poster-image';
+import { BOOKS_IN_LIBRARY } from '@/lib/books/library-support';
 import { getRequestError } from '@/lib/i18n/request-error';
 import type { MediaType, UnifiedMediaItem } from '@/types/media';
 
@@ -43,6 +44,7 @@ interface UnifiedSearchPayload {
     sources: {
       tmdb: 'ok' | 'error' | 'skipped';
       anilist: 'ok' | 'error' | 'skipped';
+      openlibrary: 'ok' | 'error' | 'skipped';
     };
   };
 }
@@ -66,6 +68,8 @@ interface MediaSearchBarProps {
   isOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
   hideTrigger?: boolean;
+  /** Format each opening starts with. */
+  initialType?: SearchFilterType;
 }
 
 const QUICK_SUGGESTIONS = ['Dune', 'Severance', 'Frieren'] as const;
@@ -144,6 +148,7 @@ export function MediaSearchBar({
   isOpen,
   onOpenChange,
   hideTrigger = false,
+  initialType = 'all',
 }: MediaSearchBarProps) {
   const { t } = useI18n();
   const [internalOpen, setInternalOpen] = useState(false);
@@ -166,7 +171,7 @@ export function MediaSearchBar({
   const queryRef = useRef('');
 
   const [query, setQuery] = useState('');
-  const [searchType, setSearchType] = useState<SearchFilterType>('all');
+  const [searchType, setSearchType] = useState<SearchFilterType>(initialType);
   const [results, setResults] = useState<UnifiedMediaItem[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
@@ -188,7 +193,9 @@ export function MediaSearchBar({
   const [wasOpen, setWasOpen] = useState(open);
   if (wasOpen !== open) {
     setWasOpen(open);
-    if (!open) {
+    if (open) {
+      setSearchType(initialType);
+    } else {
       setQuery('');
       setResults([]);
       setSearchError(null);
@@ -203,12 +210,16 @@ export function MediaSearchBar({
     { value: 'movie', label: t.common.formats.movies },
     { value: 'tv', label: t.common.formats.tvPlural },
     { value: 'anime', label: t.common.formats.anime },
+    ...(BOOKS_IN_LIBRARY
+      ? [{ value: 'book' as const, label: t.common.formats.books }]
+      : []),
   ];
 
   const typeLabels: Record<MediaType, string> = {
     movie: t.common.formats.movie,
     tv: t.common.formats.tv,
     anime: t.common.formats.anime,
+    book: t.common.formats.book,
   };
 
   function handleQueryChange(nextValue: string) {
@@ -439,7 +450,10 @@ export function MediaSearchBar({
             item.totalEpisodes !== null &&
             item.totalEpisodes > 0 ? (
               <span className="shrink-0 text-xs tabular-nums text-ink-muted">
-                · {item.totalEpisodes} {t.library.search.episodesShort}
+                · {item.totalEpisodes}{' '}
+                {item.type === 'book'
+                  ? t.books.pagesShort
+                  : t.library.search.episodesShort}
               </span>
             ) : null}
           </div>

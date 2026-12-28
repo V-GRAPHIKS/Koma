@@ -18,19 +18,14 @@ import { LandingDetailsDialog } from '@/components/home/landing-details-dialog';
 import { useReloadRotation } from '@/components/home/use-reload-rotation';
 import { useI18n } from '@/components/providers/preferences-provider';
 import {
-  AccountMenu,
-  type AccountMenuUser,
-} from '@/components/shared/account-menu';
-import { KomaLogo } from '@/components/shared/koma-logo';
-import {
   CINEMA_EASE,
   CinemaReveal,
   CinemaStagger,
   CinemaStaggerItem,
   SlidingTabPill,
 } from '@/components/shared/motion-primitives';
-import { LocaleControls } from '@/components/shared/locale-controls';
-import { SiteFooterLinks } from '@/components/shared/site-footer-links';
+import { SiteFooter } from '@/components/shared/site-footer';
+import { SiteHeader } from '@/components/shared/site-header';
 import { LandingSearch } from '@/components/home/landing-search';
 import type { UnifiedMediaItem } from '@/types/media';
 import type {
@@ -42,10 +37,6 @@ import { toShowcaseMediaItem } from '@/lib/showcase/showcase-sources';
 
 interface SessionUsernameProps {
   username: string | null;
-}
-
-interface LandingHeaderNavProps {
-  user: AccountMenuUser | null;
 }
 
 type FormatFilterKey = 'all' | 'movie' | 'tv' | 'anime';
@@ -60,41 +51,6 @@ const CATALOG_SET_SIZE_NARROW = 6;
 const CATALOG_WIDE_QUERY = '(min-width: 1280px)';
 const CATALOG_SLIDE_PX = 72;
 const CATALOG_SET_STORAGE_KEY = 'koma-catalog-set-idx';
-
-export function LandingHeaderNav({ user }: LandingHeaderNavProps) {
-  const { t } = useI18n();
-
-  if (user) {
-    return (
-      <nav className="flex shrink-0 items-center gap-1.5 text-xs font-semibold sm:gap-2">
-        <Link
-          href="/library"
-          className="hidden h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-3.5 leading-none whitespace-nowrap text-accent-ink shadow-xs transition hover:bg-accent-hover active:scale-[0.985] sm:inline-flex"
-        >
-          {t.landing.navOpenLibrary}
-        </Link>
-        <AccountMenu user={user} currentRoute="home" />
-      </nav>
-    );
-  }
-
-  return (
-    <nav className="flex shrink-0 items-center gap-1 text-xs font-semibold sm:gap-2">
-      <Link
-        href="/login"
-        className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface px-2 text-xs font-semibold leading-none whitespace-nowrap text-ink shadow-xs transition hover:border-accent-bright/70 hover:bg-elevated sm:px-3"
-      >
-        {t.landing.navSignIn}
-      </Link>
-      <Link
-        href="/register"
-        className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-2 leading-none whitespace-nowrap text-accent-ink shadow-xs transition hover:bg-accent-hover active:scale-[0.985] sm:px-3.5"
-      >
-        {t.landing.navRegister}
-      </Link>
-    </nav>
-  );
-}
 
 export function LandingHeroActions({
   username,
@@ -1027,47 +983,11 @@ export function LandingView({
 
   return (
     <div className="relative flex min-h-screen w-full min-w-0 flex-1 flex-col overflow-x-clip bg-canvas text-ink">
-      <header className="velvet-glass sticky top-0 z-30 border-b">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-accent-bright/45 to-transparent"
-        />
-        <div className="mx-auto flex w-full max-w-[1920px] flex-wrap items-center justify-between gap-x-1 px-2.5 sm:gap-x-3 sm:px-6 md:flex-nowrap lg:px-10">
-          <div className="flex h-16 min-w-0 items-center gap-3">
-            {/* Already on "/": Link would keep the scroll position. */}
-            <Link
-              href="/"
-              aria-label="Koma"
-              onNavigate={(event) => {
-                event.preventDefault();
-                window.scrollTo({ top: 0 });
-              }}
-              className="group inline-flex h-9 shrink-0 items-center"
-            >
-              <span className="inline-flex min-[400px]:hidden">
-                <KomaLogo variant="mark" size="sm" />
-              </span>
-              <span className="hidden min-[400px]:inline-flex sm:hidden">
-                <KomaLogo variant="full" size="sm" />
-              </span>
-              <span className="hidden sm:inline-flex">
-                <KomaLogo variant="full" size="md" />
-              </span>
-            </Link>
-          </div>
-
-          {/* Own row on phones, centred between logo and actions from md up */}
-          <LandingSearch
-            recommendations={searchRecommendations}
-            className="order-last mb-2.5 w-full md:order-none md:mx-auto md:mb-0 md:max-w-xl md:flex-1"
-          />
-
-          <div className="flex h-16 shrink-0 items-center gap-1 sm:gap-2.5">
-            <LocaleControls />
-            {headerNavSlot}
-          </div>
-        </div>
-      </header>
+      <SiteHeader
+        section="entertainment"
+        search={<LandingSearch recommendations={searchRecommendations} />}
+        navSlot={headerNavSlot}
+      />
 
       <main className="relative flex min-w-0 flex-1 flex-col">
         {/* Full-Bleed Velvet Cinema Hero Stage */}
@@ -1582,20 +1502,7 @@ export function LandingView({
         </section>
       </main>
 
-      <footer className="border-t border-line bg-surface/50 py-8">
-        <div className="mx-auto w-full max-w-[1920px] space-y-4 px-4 text-sm text-ink-muted sm:px-6 lg:px-10">
-          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-            <KomaLogo variant="full" size="sm" />
-            <SiteFooterLinks />
-          </div>
-          <div className="flex flex-col gap-2 border-t border-line pt-4 lg:flex-row lg:justify-between lg:gap-8">
-            <p className="max-w-prose leading-relaxed">
-              {t.landing.footer.attribution}
-            </p>
-            <p className="shrink-0">{t.landing.footer.copyright}</p>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
 
       <LandingDetailsDialog
         item={openedItem}

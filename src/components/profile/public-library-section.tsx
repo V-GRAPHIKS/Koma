@@ -13,6 +13,7 @@ import {
   VirtualizedMediaGrid,
   type MediaGridViewMode,
 } from '@/components/shared/virtualized-media-grid';
+import { BOOKS_IN_LIBRARY } from '@/lib/books/library-support';
 import type {
   EntryStatus,
   MediaType,
@@ -117,6 +118,9 @@ export function PublicLibrarySection({
     { value: 'movie', label: t.common.formats.movies },
     { value: 'tv', label: t.common.formats.tvPlural },
     { value: 'anime', label: t.common.formats.anime },
+    ...(BOOKS_IN_LIBRARY
+      ? [{ value: 'book' as const, label: t.common.formats.books }]
+      : []),
   ];
 
   const sortOptions: { value: SortOption; label: string }[] = [

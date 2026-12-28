@@ -1,34 +1,16 @@
 import { Suspense } from 'react';
 import {
   LandingFinalActions,
-  LandingHeaderNav,
   LandingHeroActions,
   LandingView,
 } from '@/components/home/landing-view';
+import { SessionHeaderNav } from '@/components/home/session-header-nav';
 import { getSessionFromHeaders } from '@/lib/auth';
 import {
   getHeroShowcasePool,
   getLandingSearchRecommendations,
   getShowcaseMedia,
 } from '@/lib/showcase/showcase-media';
-
-async function ResolvedHeaderNav() {
-  const session = await getSessionFromHeaders();
-  return (
-    <LandingHeaderNav
-      user={
-        session
-          ? {
-              name: session.user.name,
-              username: session.user.username,
-              avatarUrl: session.user.avatarUrl,
-              isPrivate: session.user.isPrivate,
-            }
-          : null
-      }
-    />
-  );
-}
 
 async function ResolvedHeroActions() {
   const session = await getSessionFromHeaders();
@@ -57,11 +39,7 @@ export default async function HomePage() {
       showcaseMedia={showcaseMedia}
       heroPool={heroPool}
       searchRecommendations={searchRecommendations}
-      headerNavSlot={
-        <Suspense fallback={<LandingHeaderNav user={null} />}>
-          <ResolvedHeaderNav />
-        </Suspense>
-      }
+      headerNavSlot={<SessionHeaderNav />}
       heroCtaSlot={
         <Suspense fallback={<LandingHeroActions username={null} />}>
           <ResolvedHeroActions />

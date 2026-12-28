@@ -1,0 +1,518 @@
+'use client';
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
+import { createPortal } from 'react-dom';
+import { useDialogKeyboard } from '@/components/home/use-dialog-keyboard';
+import { useI18n } from '@/components/providers/preferences-provider';
+import { getSpineSize } from '@/lib/books/spine-layout';
+import { BOOK_FONT_VARIABLES } from './book-fonts';
+import { BookCover } from './book-cover';
+import {
+  getBookVariables,
+  SpineFace,
+  toSpineBook,
+  type ShelfBook,
+} from './spine-face';
+import { useCoverPalette } from './use-cover-palette';
+import './books.css';
+
+const LEAVES = 4;
+const LEAF_GAP = 0.18;
+const LEAF_DELAY_MS = 90;
+const EASE = 'cubic-bezier(.3,.8,.25,1)';
+const TURN_EASE = 'cubic-bezier(.45,.05,.25,1)';
+const FRONT =
+  'translate3d(0,0,0) scale3d(1,1,1) rotateX(0deg) rotateY(0deg)';
+
+interface StageLayout {
+  /** Two open pages; phones get a single sheet instead. */
+  isSpread: boolean;
+  width: number;
+  height: number;
+  thickness: number;
+  spine: { width: number; height: number };
+}
+
+function measureLayout(book: ShelfBook, origin: BookOrigin): StageLayout {
+  const viewWidth = window.innerWidth;
+  const viewHeight = window.innerHeight;
+  const isSpread = viewWidth >= 760 && viewHeight >= 480;
+  const width = isSpread
+    ? Math.floor(Math.min(450, (viewWidth - 110) / 2) / 2) * 2
+    : Math.min(270, viewWidth * 0.66);
+  const height = isSpread ? Math.min(660, viewHeight - 60) : width * 1.5;
+  const onShelf =
+    origin === 'spine'
+      ? findOrigin(book, origin)?.getBoundingClientRect()
+      : undefined;
+  const spine = onShelf
+    ? { width: onShelf.width, height: onShelf.height }
+    : getSpineSize(toSpineBook(book), viewWidth);
+  return {
+    isSpread,
+    width,
+    height,
+    thickness: (spine.width * height) / spine.height,
+    spine,
+  };
+}
+
+/** Where the book was picked: its spine on a shelf, or a cover on display. */
+export type BookOrigin = 'spine' | 'cover';
+
+function findOrigin(book: ShelfBook, origin: BookOrigin): HTMLElement | null {
+  const attribute = origin === 'spine' ? 'data-book' : 'data-cover';
+  return document.querySelector<HTMLElement>(
+    `[${attribute}="${CSS.escape(book.externalId)}"]`,
+  );
+}
+
+function play(
+  element: Element | null,
+  keyframes: Keyframe[],
+  duration: number,
+  easing = EASE,
+  delay = 0,
+): Promise<unknown> {
+  if (!element) {
+    return Promise.resolve();
+  }
+  const isQuick = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return element.animate(keyframes, {
+    duration: isQuick ? 1 : duration,
+    delay: isQuick ? 0 : delay,
+    easing,
+    fill: 'both',
+  }).finished;
+}
+
+/** Where the closed book must be to match its spine on the shelf. */
+function shelfTransform(rect: DOMRect, layout: StageLayout, lift = 0): string {
+  const scale = rect.height / layout.height;
+  const x = rect.left + rect.width / 2 - window.innerWidth / 2;
+  const y = rect.top + rect.height / 2 - window.innerHeight / 2 - lift;
+  return `translate3d(${x}px,${y}px,${(-layout.width * scale) / 2}px) scale3d(${scale},${scale},${scale}) rotateX(0deg) rotateY(90deg)`;
+}
+
+/** Where the closed book must be to match its cover on display. */
+function coverTransform(rect: DOMRect, layout: StageLayout): string {
+  const scale = rect.height / layout.height;
+  const x = rect.left + rect.width / 2 - window.innerWidth / 2;
+  const y = rect.top + rect.height / 2 - window.innerHeight / 2;
+  return `translate3d(${x}px,${y}px,${(-layout.thickness * scale) / 2}px) scale3d(${scale},${scale},${scale}) rotateX(0deg) rotateY(0deg)`;
+}
+
+/** Closes the open book and runs `after` once it is back in its place. */
+type CloseBook = (after?: () => void) => Promise<void>;
+
+const CloseBookContext = createContext<CloseBook>(async () => {});
+
+export function useCloseBook(): CloseBook {
+  return useContext(CloseBookContext);
+}
+
+/**
+ * Takes a book out of its shelf, turns it to the cover and opens it. Its
+ * pages close it with `useCloseBook`.
+ */
+export function BookStage({
+  book,
+  origin = 'spine',
+  readShare = 0.04,
+  left,
+  right,
+  onClosed,
+}: {
+  book: ShelfBook;
+  origin?: BookOrigin;
+  /** From 0 to 1: how many pages lie on the left side. */
+  readShare?: number;
+  left: ReactNode;
+  right: ReactNode;
+  onClosed: () => void;
+}) {
+  const { t } = useI18n();
+  const { palette, hasCover } = useCoverPalette(
+    book.posterUrl,
+    book.externalId,
+  );
+  const [layout, setLayout] = useState(() => measureLayout(book, origin));
+  const layoutRef = useRef(layout);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const closeRef = useRef<HTMLButtonElement | null>(null);
+  const phaseRef = useRef<'opening' | 'open' | 'closing'>('opening');
+  const { isSpread, width, height, thickness, spine } = layout;
+
+  const turnPages = useCallback(async (isOpening: boolean, duration: number) => {
+    const stage = stageRef.current;
+    if (!stage) {
+      return;
+    }
+    const { width: w, thickness: depth } = layoutRef.current;
+    const sheets = stage.querySelectorAll('.book-3d-cover, .book-3d-leaf');
+    const total = sheets.length - 1;
+    const angles = isOpening ? [0, -180] : [-180, 0];
+    const opened = `translate3d(${w / 2}px,0,${-depth / 2}px) scale3d(1,1,1) rotateX(0deg) rotateY(0deg)`;
+    await Promise.all([
+      ...Array.from(sheets, (sheet, index) =>
+        play(
+          sheet,
+          angles.map((angle) => ({
+            transform: `translateZ(${depth / 2 - index * LEAF_GAP}px) rotateY(${angle}deg)`,
+          })),
+          Math.max(1, duration - LEAF_DELAY_MS * total),
+          TURN_EASE,
+          duration > 1
+            ? LEAF_DELAY_MS * (isOpening ? index : total - index)
+            : 0,
+        ),
+      ),
+      play(
+        stage.querySelector('.book-3d'),
+        (isOpening ? [FRONT, opened] : [opened, FRONT]).map((transform) => ({
+          transform,
+          opacity: 1,
+        })),
+        duration,
+        TURN_EASE,
+      ),
+    ]);
+  }, []);
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) {
+      return;
+    }
+    let isCurrent = true;
+    const find = (selector: string) => stage.querySelector(selector);
+    const current = layoutRef.current;
+    const model = find('.book-3d');
+    const rect = findOrigin(book, origin)?.getBoundingClientRect();
+
+    async function openBook() {
+      void play(find('.book-stage-veil'), [{ opacity: 0 }, { opacity: 1 }], 520);
+      if (rect && origin === 'cover') {
+        await play(
+          model,
+          [
+            { transform: coverTransform(rect, current), opacity: 1 },
+            {
+              transform:
+                'translate3d(0,-10px,60px) scale3d(1,1,1) rotateX(2deg) rotateY(-14deg)',
+              opacity: 1,
+              offset: 0.7,
+            },
+            { transform: FRONT, opacity: 1 },
+          ],
+          820,
+          'cubic-bezier(.4,.05,.25,1)',
+        );
+      } else if (rect) {
+        const start = shelfTransform(rect, current);
+        const lifted = shelfTransform(rect, current, rect.height * 0.1);
+        await play(
+          model,
+          [
+            { transform: start, opacity: 1 },
+            { transform: lifted, opacity: 1 },
+          ],
+          240,
+          'ease-out',
+        );
+        if (!isCurrent) {
+          return;
+        }
+        await play(
+          model,
+          [
+            { transform: lifted, opacity: 1 },
+            {
+              transform:
+                'translate3d(0,-10px,-160px) scale3d(.9,.9,.9) rotateX(5deg) rotateY(58deg)',
+              opacity: 1,
+              offset: 0.45,
+            },
+            {
+              transform:
+                'translate3d(0,0,40px) scale3d(1,1,1) rotateX(2deg) rotateY(-9deg)',
+              opacity: 1,
+              offset: 0.82,
+            },
+            { transform: FRONT, opacity: 1 },
+          ],
+          1050,
+          'cubic-bezier(.4,.05,.25,1)',
+        );
+      } else {
+        await play(
+          model,
+          [
+            {
+              transform:
+                'translate3d(0,60px,0) scale3d(.9,.9,.9) rotateX(6deg) rotateY(62deg)',
+              opacity: 0,
+            },
+            { transform: FRONT, opacity: 1 },
+          ],
+          760,
+        );
+      }
+      if (!isCurrent) {
+        return;
+      }
+      if (current.isSpread) {
+        await turnPages(true, 1050);
+      } else {
+        await Promise.all([
+          play(model, [{ opacity: 1 }, { opacity: 0 }], 250, EASE, 260),
+          play(
+            find('.book-sheet'),
+            [
+              { opacity: 0, transform: 'translateY(40px)' },
+              { opacity: 1, transform: 'none' },
+            ],
+            320,
+            EASE,
+            260,
+          ),
+        ]);
+      }
+      if (isCurrent) {
+        phaseRef.current = 'open';
+      }
+    }
+
+    phaseRef.current = 'opening';
+    closeRef.current?.focus({ preventScroll: true });
+    // A cancelled animation rejects when the stage goes away half-way.
+    openBook().catch(() => {});
+
+    return () => {
+      isCurrent = false;
+      stage
+        .getAnimations({ subtree: true })
+        .forEach((animation) => animation.cancel());
+    };
+    // The stage is keyed by book: it opens once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const close = useCallback(
+    async (after?: () => void) => {
+      const stage = stageRef.current;
+      if (!stage || phaseRef.current !== 'open') {
+        return;
+      }
+      phaseRef.current = 'closing';
+      const model = stage.querySelector('.book-3d');
+      const current = layoutRef.current;
+
+      try {
+        if (current.isSpread) {
+          await turnPages(false, 680);
+        } else {
+          await Promise.all([
+            play(
+              stage.querySelector('.book-sheet'),
+              [{ opacity: 1 }, { opacity: 0 }],
+              180,
+            ),
+            play(model, [{ opacity: 0 }, { opacity: 1 }], 180),
+          ]);
+        }
+        // Looked up only now: a saved change may have moved the spine.
+        const target = findOrigin(book, origin);
+        target?.scrollIntoView({ block: 'nearest' });
+        const rect = target?.getBoundingClientRect();
+        void play(
+          stage.querySelector('.book-stage-veil'),
+          [{ opacity: 1 }, { opacity: 0 }],
+          560,
+        );
+        await play(
+          model,
+          rect && origin === 'cover'
+            ? [
+                { transform: FRONT, opacity: 1 },
+                { transform: coverTransform(rect, current), opacity: 1 },
+              ]
+            : rect
+            ? [
+                { transform: FRONT, opacity: 1 },
+                {
+                  transform:
+                    'translate3d(0,0,-120px) scale3d(.9,.9,.9) rotateX(3deg) rotateY(50deg)',
+                  opacity: 1,
+                  offset: 0.4,
+                },
+                { transform: shelfTransform(rect, current), opacity: 1 },
+              ]
+            : [{ opacity: 1 }, { opacity: 0 }],
+          rect ? 700 : 260,
+          'cubic-bezier(.45,.05,.3,1)',
+        );
+      } catch {
+        // Cancelled: the stage is already gone.
+      }
+      onClosed();
+      after?.();
+    },
+    [book, onClosed, origin, turnPages],
+  );
+
+  const handleEscape = useCallback(() => void close(), [close]);
+  useDialogKeyboard(true, stageRef, handleEscape);
+
+  // Only the width counts: a touch keyboard also changes the height.
+  useEffect(() => {
+    let lastWidth = window.innerWidth;
+    const handleResize = () => {
+      if (window.innerWidth === lastWidth || phaseRef.current !== 'open') {
+        return;
+      }
+      lastWidth = window.innerWidth;
+      const next = measureLayout(book, origin);
+      layoutRef.current = next;
+      setLayout(next);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [book, origin]);
+
+  useEffect(() => {
+    if (phaseRef.current !== 'open') {
+      return;
+    }
+    const stage = stageRef.current;
+    if (layout.isSpread) {
+      void turnPages(true, 1).catch(() => {});
+    } else if (stage) {
+      play(stage.querySelector('.book-3d'), [{ opacity: 0 }, { opacity: 0 }], 1).catch(
+        () => {},
+      );
+      play(
+        stage.querySelector('.book-sheet'),
+        [{ opacity: 1 }, { opacity: 1 }],
+        1,
+      ).catch(() => {});
+    }
+  }, [layout, turnPages]);
+
+  const share = Math.min(1, Math.max(0, readShare));
+
+  return createPortal(
+    <CloseBookContext value={close}>
+    <div
+      ref={stageRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label={book.title}
+      className={`book-stage text-ink ${BOOK_FONT_VARIABLES}`}
+      style={
+        {
+          ...getBookVariables(book, palette, hasCover),
+          '--book-w': `${width}px`,
+          '--book-h': `${height}px`,
+          '--book-t': `${thickness}px`,
+          '--book-left': `${3 + share * 15}px`,
+          '--book-right': `${3 + (1 - share) * 15}px`,
+        } as CSSProperties
+      }
+      onClick={(event) => {
+        if (!(event.target as HTMLElement).closest('.book-page, button')) {
+          void close();
+        }
+      }}
+    >
+      <div className="book-stage-veil" />
+      <div className="book-3d">
+        <div className="book-3d-side book-3d-rear" />
+        <div className="book-3d-side book-3d-fore" />
+        <div className="book-3d-side book-3d-top" />
+        <div className="book-3d-side book-3d-spine">
+          <div
+            style={{
+              transform: `scale(${height / spine.height})`,
+              transformOrigin: '0 0',
+            }}
+          >
+            <SpineFace book={book} size={spine} />
+          </div>
+        </div>
+        <div className="book-3d-side book-3d-right">
+          {isSpread ? (
+            <>
+              <div className="book-3d-pages" />
+              <div className="book-page" data-dialog-scroll>
+                {right}
+              </div>
+            </>
+          ) : null}
+        </div>
+        {isSpread
+          ? Array.from({ length: LEAVES }, (_, index) => (
+              <div
+                key={index}
+                className="book-3d-leaf"
+                style={{
+                  transform: `translateZ(${thickness / 2 - (index + 1) * LEAF_GAP}px)`,
+                  backfaceVisibility: 'visible',
+                }}
+              />
+            ))
+          : null}
+        <div className="book-3d-cover">
+          <div className="book-3d-inside">
+            {isSpread ? (
+              <>
+                <div className="book-3d-pages" />
+                <div className="book-page">{left}</div>
+              </>
+            ) : null}
+          </div>
+          <BookCover
+            book={book}
+            hasCover={hasCover}
+            className="book-3d-front"
+          />
+        </div>
+      </div>
+
+      {isSpread ? null : (
+        <div className="book-sheet" data-dialog-scroll>
+          <div className="book-page">{left}</div>
+          <div className="book-page">{right}</div>
+        </div>
+      )}
+
+      <button
+        ref={closeRef}
+        type="button"
+        onClick={() => void close()}
+        aria-label={t.detailModal.close}
+        className="absolute right-4 top-4 z-10 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-line-strong bg-elevated text-ink transition hover:border-accent-bright/70 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright"
+      >
+        <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className="h-4 w-4">
+          <path
+            d="M4 4l8 8M12 4l-8 8"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+          />
+        </svg>
+      </button>
+    </div>
+    </CloseBookContext>,
+    document.body,
+  );
+}

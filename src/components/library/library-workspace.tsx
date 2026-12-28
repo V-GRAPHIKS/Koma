@@ -18,6 +18,8 @@ import {
 } from '@/components/home/landing-library-button';
 import { LandingDetailsDialog } from '@/components/home/landing-details-dialog';
 import { useReloadRotationIndex } from '@/components/home/use-reload-rotation';
+import { LibraryBookshelf } from '@/components/books/bookshelf';
+import { LibraryBookStage } from '@/components/books/library-book-stage';
 import { useI18n } from '@/components/providers/preferences-provider';
 import { AccountMenu } from '@/components/shared/account-menu';
 import { EnlargeableAvatar } from '@/components/shared/enlargeable-avatar';
@@ -35,6 +37,7 @@ import {
   VirtualizedMediaGrid,
   type MediaGridViewMode,
 } from '@/components/shared/virtualized-media-grid';
+import { BOOKS_IN_LIBRARY } from '@/lib/books/library-support';
 import { authClient } from '@/lib/auth-client';
 import { getRequestError } from '@/lib/i18n/request-error';
 import type { MediaReferenceInput } from '@/lib/validation/entries';
@@ -69,34 +72,48 @@ type SortOption = 'updated_desc' | 'score_desc' | 'title_asc';
 interface LibraryStatsSummary {
   totalMoviesWatched: number;
   totalEpisodesWatched: number;
+  totalBooksRead: number;
+  totalPagesRead: number;
   averageScore: number | null;
   ratedCount: number;
   scoreSum: number;
 }
 
-/** What an entry adds to the watched totals: one movie, or its episodes. */
-function countWatched({ media, status, progress }: UserEntryDTO): number {
-  if (media.type === 'movie') {
-    return status === 'completed' ? 1 : 0;
-  }
-  return progress;
+type WatchedTotals = Pick<
+  LibraryStatsSummary,
+  | 'totalMoviesWatched'
+  | 'totalEpisodesWatched'
+  | 'totalBooksRead'
+  | 'totalPagesRead'
+>;
+
+/** What an entry adds to the totals: one movie, its episodes or its pages. */
+function countWatched({ media, status, progress }: UserEntryDTO): WatchedTotals {
+  const isCompleted = status === 'completed' ? 1 : 0;
+  const isBook = media.type === 'book';
+  const isMovie = media.type === 'movie';
+  return {
+    totalMoviesWatched: isMovie ? isCompleted : 0,
+    totalEpisodesWatched: isMovie || isBook ? 0 : progress,
+    totalBooksRead: isBook ? isCompleted : 0,
+    totalPagesRead: isBook ? progress : 0,
+  };
 }
 
 function addWatched(
   stats: LibraryStatsSummary,
-  type: MediaType,
-  delta: number,
-): Pick<LibraryStatsSummary, 'totalMoviesWatched' | 'totalEpisodesWatched'> {
-  const { totalMoviesWatched, totalEpisodesWatched } = stats;
-  return type === 'movie'
-    ? {
-        totalMoviesWatched: Math.max(0, totalMoviesWatched + delta),
-        totalEpisodesWatched,
-      }
-    : {
-        totalMoviesWatched,
-        totalEpisodesWatched: Math.max(0, totalEpisodesWatched + delta),
-      };
+  watched: WatchedTotals,
+  sign: 1 | -1,
+): LibraryStatsSummary {
+  const add = (key: keyof WatchedTotals) =>
+    Math.max(0, stats[key] + sign * watched[key]);
+  return {
+    ...stats,
+    totalMoviesWatched: add('totalMoviesWatched'),
+    totalEpisodesWatched: add('totalEpisodesWatched'),
+    totalBooksRead: add('totalBooksRead'),
+    totalPagesRead: add('totalPagesRead'),
+  };
 }
 
 function computeAverageScore(
@@ -152,9 +169,12 @@ const FORMAT_DOT_CLASSES: Record<TypeFilter, string> = {
   movie: 'bg-format-movie',
   tv: 'bg-format-tv',
   anime: 'bg-format-anime',
+  book: 'bg-format-book',
 };
 
 const VIEW_MODE_STORAGE_KEY = 'koma-library-view';
+/** Books keep their own choice and start on the shelf. */
+const BOOK_VIEW_MODE_STORAGE_KEY = 'koma-library-book-view';
 const VIEW_MODE_EVENT = 'koma:view-mode-change';
 
 function readStoredViewMode(): MediaGridViewMode {
@@ -172,12 +192,33 @@ function readStoredViewMode(): MediaGridViewMode {
   return 'gallery';
 }
 
+type LibraryViewMode = MediaGridViewMode | 'shelf';
+
+function readStoredBookViewMode(): LibraryViewMode {
+  if (typeof window === 'undefined') {
+    return 'shelf';
+  }
+  try {
+    const raw = window.localStorage.getItem(BOOK_VIEW_MODE_STORAGE_KEY);
+    if (raw === 'compact' || raw === 'gallery') {
+      return raw;
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return 'shelf';
+}
+
 function subscribeViewMode(onStoreChange: () => void): () => void {
   if (typeof window === 'undefined') {
     return () => {};
   }
   const handleStorage = (event: StorageEvent) => {
-    if (event.key === null || event.key === VIEW_MODE_STORAGE_KEY) {
+    if (
+      event.key === null ||
+      event.key === VIEW_MODE_STORAGE_KEY ||
+      event.key === BOOK_VIEW_MODE_STORAGE_KEY
+    ) {
       onStoreChange();
     }
   };
@@ -339,22 +380,39 @@ export function LibraryWorkspace({
   const pendingFriendRequests = friends.lists?.incoming.length ?? 0;
   const [sortOption, setSortOption] = useState<SortOption>('updated_desc');
   const [localQuery, setLocalQuery] = useState('');
-  const viewMode = useSyncExternalStore<MediaGridViewMode>(
+  const isBooksView = typeFilter === 'book';
+  const mediaViewMode = useSyncExternalStore<MediaGridViewMode>(
     subscribeViewMode,
     readStoredViewMode,
     () => 'gallery',
   );
+  const bookViewMode = useSyncExternalStore<LibraryViewMode>(
+    subscribeViewMode,
+    readStoredBookViewMode,
+    () => 'shelf',
+  );
+  const viewMode = isBooksView ? bookViewMode : mediaViewMode;
+  const gridViewMode: MediaGridViewMode =
+    viewMode === 'shelf' ? 'gallery' : viewMode;
 
-  const handleViewModeChange = useCallback((nextMode: MediaGridViewMode) => {
-    try {
-      window.localStorage.setItem(VIEW_MODE_STORAGE_KEY, nextMode);
-    } catch {
-      // Ignore storage write errors
-    }
-    window.dispatchEvent(new Event(VIEW_MODE_EVENT));
-  }, []);
+  const handleViewModeChange = useCallback(
+    (nextMode: LibraryViewMode) => {
+      try {
+        window.localStorage.setItem(
+          isBooksView ? BOOK_VIEW_MODE_STORAGE_KEY : VIEW_MODE_STORAGE_KEY,
+          nextMode,
+        );
+      } catch {
+        // Ignore storage write errors
+      }
+      window.dispatchEvent(new Event(VIEW_MODE_EVENT));
+    },
+    [isBooksView],
+  );
 
   const [selectedEntryId, setSelectedEntryId] = useState<string | null>(null);
+  /** The book taken out of the shelf view. */
+  const [openBookId, setOpenBookId] = useState<string | null>(null);
   const [profileUser, setProfileUser] = useState<EditableUserProfile>(user);
   // The page stays mounted, so edits made on the profile page arrive as props.
   const [receivedUser, setReceivedUser] = useState(user);
@@ -391,7 +449,7 @@ export function LibraryWorkspace({
   const trackedStatusRef = useRef<Map<string, EntryStatus>>(
     new Map(initialEntries.map((entry) => [entry.id, entry.status])),
   );
-  const trackedWatchedRef = useRef<Map<string, number>>(
+  const trackedWatchedRef = useRef<Map<string, WatchedTotals>>(
     new Map(initialEntries.map((entry) => [entry.id, countWatched(entry)])),
   );
   const trackedScoreRef = useRef<Map<string, number | null>>(
@@ -453,6 +511,7 @@ export function LibraryWorkspace({
     const handleGlobalKeyDown = (event: KeyboardEvent) => {
       if (
         selectedEntryId !== null ||
+        openBookId !== null ||
         suggestionDetails !== null ||
         isProfileModalOpen ||
         isMobileFilterSheetOpen
@@ -495,6 +554,7 @@ export function LibraryWorkspace({
     isProfileModalOpen,
     isSpotlightOpen,
     selectedEntryId,
+    openBookId,
     suggestionDetails,
   ]);
 
@@ -608,18 +668,13 @@ export function LibraryWorkspace({
     (entry: UserEntryDTO) => {
       const prevWatched = trackedWatchedRef.current.get(entry.id);
       const nextWatched = countWatched(entry);
-      if (prevWatched === nextWatched) {
-        return;
-      }
       trackedWatchedRef.current.set(entry.id, nextWatched);
       if (prevWatched === undefined) {
         return;
       }
-      const delta = nextWatched - prevWatched;
-      setStatsSummary((prev) => ({
-        ...prev,
-        ...addWatched(prev, entry.media.type, delta),
-      }));
+      setStatsSummary((prev) =>
+        addWatched(addWatched(prev, nextWatched, 1), prevWatched, -1),
+      );
     },
     [],
   );
@@ -807,6 +862,14 @@ export function LibraryWorkspace({
         : null,
     [entries, selectedEntryId],
   );
+  // An empty shelf already says where the first book goes.
+  const isEmptyShelf =
+    viewMode === 'shelf' &&
+    statusFilter === 'all' &&
+    localQuery.trim().length === 0;
+  const openBook = openBookId
+    ? (entries.find((entry) => entry.id === openBookId) ?? null)
+    : null;
 
   const handleLoadMore = useCallback(() => {
     if (
@@ -1261,7 +1324,7 @@ export function LibraryWorkspace({
           ? Math.max(0, prev.scoreSum - deletedScore)
           : prev.scoreSum;
       return {
-        ...addWatched(prev, deletedType, -deletedWatched),
+        ...addWatched(prev, deletedWatched, -1),
         ratedCount: nextRatedCount,
         scoreSum: nextScoreSum,
         averageScore: computeAverageScore(nextScoreSum, nextRatedCount),
@@ -1403,11 +1466,7 @@ export function LibraryWorkspace({
               ? prev.scoreSum + latestConfirmed.score
               : prev.scoreSum;
           return {
-            ...addWatched(
-              prev,
-              latestConfirmed.media.type,
-              countWatched(latestConfirmed),
-            ),
+            ...addWatched(prev, countWatched(latestConfirmed), 1),
             ratedCount: nextRatedCount,
             scoreSum: nextScoreSum,
             averageScore: computeAverageScore(nextScoreSum, nextRatedCount),
@@ -1533,6 +1592,15 @@ export function LibraryWorkspace({
       label: t.common.formats.anime,
       count: typeCounts.anime,
     },
+    ...(BOOKS_IN_LIBRARY
+      ? [
+          {
+            value: 'book' as const,
+            label: t.common.formats.books,
+            count: typeCounts.book,
+          },
+        ]
+      : []),
   ];
 
   const sortOptions: { value: SortOption; label: string }[] = [
@@ -1547,7 +1615,7 @@ export function LibraryWorkspace({
     : t.library.publicProfile;
   const totalForFormatBar = Math.max(
     1,
-    typeCounts.movie + typeCounts.tv + typeCounts.anime,
+    typeCounts.movie + typeCounts.tv + typeCounts.anime + typeCounts.book,
   );
   const hasAnyEntries = statusCounts.all > 0;
   const hasAvatarImage =
@@ -1555,7 +1623,7 @@ export function LibraryWorkspace({
   const activeMobileFiltersCount =
     (typeFilter !== 'all' ? 1 : 0) +
     (sortOption !== 'updated_desc' ? 1 : 0) +
-    (viewMode !== 'gallery' ? 1 : 0);
+    (viewMode !== (isBooksView ? 'shelf' : 'gallery') ? 1 : 0);
 
   return (
     <div className="flex min-h-screen w-full min-w-0 flex-1 flex-col overflow-x-clip bg-canvas pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-ink lg:pb-12">
@@ -1876,6 +1944,22 @@ export function LibraryWorkspace({
                     )}
                   </dd>
                 </div>
+                {BOOKS_IN_LIBRARY ? (
+                  <>
+                    <div className="flex items-baseline justify-between gap-3">
+                      <dt className="text-ink-secondary">{t.books.read}</dt>
+                      <dd className="font-bold tabular-nums text-ink">
+                        {statsSummary.totalBooksRead.toLocaleString(intlLocale)}
+                      </dd>
+                    </div>
+                    <div className="flex items-baseline justify-between gap-3">
+                      <dt className="text-ink-secondary">{t.books.pagesRead}</dt>
+                      <dd className="font-bold tabular-nums text-ink">
+                        {statsSummary.totalPagesRead.toLocaleString(intlLocale)}
+                      </dd>
+                    </div>
+                  </>
+                ) : null}
                 <div className="flex items-baseline justify-between gap-3">
                   <dt className="text-ink-secondary">
                     {t.library.averageScoreLabel}
@@ -1912,6 +1996,14 @@ export function LibraryWorkspace({
                         className="bg-format-anime transition-all"
                         style={{
                           width: `${(typeCounts.anime / totalForFormatBar) * 100}%`,
+                        }}
+                      />
+                    ) : null}
+                    {typeCounts.book > 0 ? (
+                      <div
+                        className="bg-format-book transition-all"
+                        style={{
+                          width: `${(typeCounts.book / totalForFormatBar) * 100}%`,
                         }}
                       />
                     ) : null}
@@ -2210,6 +2302,41 @@ export function LibraryWorkspace({
                       aria-label={t.common.views.label}
                       className="inline-flex h-9 shrink-0 items-center rounded-xl border border-line-strong bg-surface p-0.5 text-xs font-semibold shadow-xs dark:bg-canvas"
                     >
+                      {isBooksView ? (
+                        <button
+                          type="button"
+                          aria-pressed={viewMode === 'shelf'}
+                          onClick={() => handleViewModeChange('shelf')}
+                          className={`relative inline-flex h-full shrink-0 items-center justify-center gap-1.5 rounded-[9px] px-2.5 leading-none whitespace-nowrap transition ${
+                            viewMode === 'shelf'
+                              ? 'text-ink'
+                              : 'text-ink-secondary hover:text-ink'
+                          }`}
+                        >
+                          {viewMode === 'shelf' ? (
+                            <SlidingTabPill
+                              layoutId="library-viewmode-pill"
+                              className="absolute inset-0 rounded-[9px] bg-subtle shadow-xs ring-1 ring-line-strong"
+                            />
+                          ) : null}
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 16 16"
+                            fill="none"
+                            className="relative z-10 h-3.5 w-3.5 shrink-0"
+                          >
+                            <path
+                              d="M3 2.5v9M6 4v7.5M9 2.5v9M12.5 5v6.5M1.5 13.5h13"
+                              stroke="currentColor"
+                              strokeWidth="1.6"
+                              strokeLinecap="round"
+                            />
+                          </svg>
+                          <span className="relative z-10">
+                            {t.common.views.shelf}
+                          </span>
+                        </button>
+                      ) : null}
                       <button
                         type="button"
                         aria-pressed={viewMode === 'gallery'}
@@ -2320,7 +2447,7 @@ export function LibraryWorkspace({
                       />
                     ))}
                   </div>
-                ) : visibleEntries.length === 0 ? (
+                ) : visibleEntries.length === 0 && !isEmptyShelf ? (
                   <div className="velvet-surface flex flex-col items-center justify-center rounded-3xl px-4 py-12 text-center sm:px-8 sm:py-14">
                     {hasAnyEntries ? (
                       <EmptyStateArt variant="frame" className="h-24 w-24" />
@@ -2401,22 +2528,33 @@ export function LibraryWorkspace({
                         : 'transition-opacity duration-150'
                     }
                   >
-                    <VirtualizedMediaGrid
-                      items={visibleEntries}
-                      getItemKey={(entry) => entry.id}
-                      viewMode={viewMode}
-                      hasNextPage={nextCursor !== null}
-                      isFetchingNextPage={isLoadingMore}
-                      onLoadMore={handleLoadMore}
-                      renderItem={(entry) => (
-                        <EntryCard
-                          entry={entry}
-                          variant={viewMode}
-                          onUpdate={handleUpdateEntry}
-                          onOpenDetail={(clicked) => setSelectedEntryId(clicked.id)}
-                        />
-                      )}
-                    />
+                    {viewMode === 'shelf' ? (
+                      <LibraryBookshelf
+                        entries={visibleEntries}
+                        openId={openBookId}
+                        onOpen={(entry) => setOpenBookId(entry.id)}
+                        onAdd={() => setIsSpotlightOpen(true)}
+                        hasMore={nextCursor !== null && !isLoadingMore}
+                        onLoadMore={handleLoadMore}
+                      />
+                    ) : (
+                      <VirtualizedMediaGrid
+                        items={visibleEntries}
+                        getItemKey={(entry) => entry.id}
+                        viewMode={gridViewMode}
+                        hasNextPage={nextCursor !== null}
+                        isFetchingNextPage={isLoadingMore}
+                        onLoadMore={handleLoadMore}
+                        renderItem={(entry) => (
+                          <EntryCard
+                            entry={entry}
+                            variant={gridViewMode}
+                            onUpdate={handleUpdateEntry}
+                            onOpenDetail={(clicked) => setSelectedEntryId(clicked.id)}
+                          />
+                        )}
+                      />
+                    )}
                   </div>
                 )}
               </>
@@ -2552,7 +2690,23 @@ export function LibraryWorkspace({
                 <p className="text-xs font-semibold text-ink-muted">
                   {t.common.views.label}
                 </p>
-                <div className="grid grid-cols-2 gap-2">
+                <div
+                  className={`grid gap-2 ${isBooksView ? 'grid-cols-3' : 'grid-cols-2'}`}
+                >
+                  {isBooksView ? (
+                    <button
+                      type="button"
+                      aria-pressed={viewMode === 'shelf'}
+                      onClick={() => handleViewModeChange('shelf')}
+                      className={`inline-flex h-11 items-center justify-center gap-2 rounded-xl border px-3 text-xs font-semibold transition ${
+                        viewMode === 'shelf'
+                          ? 'border-accent bg-accent text-accent-ink'
+                          : 'border-line-strong bg-canvas text-ink'
+                      }`}
+                    >
+                      {t.common.views.shelf}
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     aria-pressed={viewMode === 'gallery'}
@@ -2802,6 +2956,7 @@ export function LibraryWorkspace({
       {/* Global Spotlight Search Modal */}
       <MediaSearchBar
         hideTrigger
+        initialType={isBooksView ? 'book' : 'all'}
         isOpen={isSpotlightOpen}
         onOpenChange={setIsSpotlightOpen}
         existingMediaKeys={knownMediaKeys}
@@ -2817,6 +2972,16 @@ export function LibraryWorkspace({
         onClose={() => setSuggestionDetails(null)}
         onLibraryChange={handleLibraryChange}
       />
+
+      {openBook ? (
+        <LibraryBookStage
+          key={openBook.id}
+          entry={openBook}
+          onClosed={() => setOpenBookId(null)}
+          onSave={handleUpdateEntry}
+          onDelete={handleDeleteEntry}
+        />
+      ) : null}
 
       <EntryDetailModal
         entry={selectedEntry}

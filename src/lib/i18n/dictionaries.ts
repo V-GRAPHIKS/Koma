@@ -20,6 +20,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
       terms: 'Termos de Utilização — Koma',
       profile: 'Perfil — Koma',
       profileNotFound: 'Perfil não encontrado — Koma',
+      books: 'Livros — Koma',
+      games: 'Jogos — Koma',
     },
     common: {
       languageSwitchLabel: 'PT / EN: mudar para inglês',
@@ -34,10 +36,13 @@ export const dictionaries: Record<Locale, Dictionary> = {
         tv: 'Série',
         tvPlural: 'Séries',
         anime: 'Anime',
+        book: 'Livro',
+        books: 'Livros',
       },
       statuses: {
         all: 'Todos',
         watching: 'A ver',
+        reading: 'A ler',
         completed: 'Concluído',
         completedPlural: 'Concluídos',
         planned: 'Planeado',
@@ -54,6 +59,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         label: 'Modo de visualização',
         gallery: 'Galeria',
         compact: 'Compacto',
+        shelf: 'Estante',
       },
       grid: {
         loadingMore: 'A carregar mais…',
@@ -71,6 +77,61 @@ export const dictionaries: Record<Locale, Dictionary> = {
         signOut: 'Terminar sessão',
         signingOut: 'A sair…',
       },
+    },
+    sections: {
+      navAria: 'Secções do Koma',
+      entertainment: 'Entretenimento',
+      games: 'Jogos',
+      books: 'Livros',
+    },
+    games: {
+      title: 'Os jogos ainda não chegaram.',
+      body: 'Esta secção está em preparação. Entretanto, já podes acompanhar filmes, séries, anime e livros.',
+      back: 'Ir para os livros',
+    },
+    books: {
+      title: 'Livros em destaque',
+      subtitle:
+        'Romances, mangá, programação, culinária e muito mais. Escolhe uma lombada para abrir o livro.',
+      searchPlaceholder: 'Pesquisar livros ou autores…',
+      searchAria: 'Pesquisa de livros',
+      searchHint: 'Escreve pelo menos 2 letras do título ou do autor.',
+      shelfAria: 'Estante de livros',
+      unavailableTitle: 'A estante não carregou.',
+      unavailableHint:
+        'O catálogo de livros não respondeu. Tenta novamente daqui a pouco.',
+      pagesShort: 'pág.',
+      pages: 'páginas',
+      unknownPages: 'Número de páginas desconhecido',
+      published: 'Publicado',
+      genre: 'Género',
+      author: 'Autor',
+      summary: 'Resumo',
+      noSummary: 'Este livro ainda não tem resumo.',
+      englishSummary: 'Resumo disponível só em inglês.',
+      summaryLoading: 'A carregar o resumo…',
+      wantTitle: 'Queres ler este livro?',
+      wantHint:
+        'Junta-o à tua biblioteca para registares a página, a nota e a crítica.',
+      incrementAriaPrefix: 'Avançar 10 páginas em',
+      decrementAriaPrefix: 'Recuar 10 páginas em',
+      progress: 'Página atual',
+      progressOf: 'de',
+      complete: 'Concluir',
+      read: 'Livros lidos',
+      pagesRead: 'Páginas lidas',
+      related: 'Também em destaque',
+      newTitle: 'Acabados de sair',
+      newSubtitle: 'Os lançamentos mais recentes, do mais novo para o mais antigo.',
+      newAria: 'Livros acabados de sair',
+      previousAria: 'Livros anteriores',
+      nextAria: 'Livros seguintes',
+      releasedOn: 'Saiu a',
+      openAriaPrefix: 'Abrir o livro',
+      soonHint:
+        'Em breve vais poder guardá-lo na tua biblioteca e registar a página, a nota e a crítica.',
+      addToShelf: 'Adicionar um livro à estante',
+      footerCredit: 'Livros e capas com dados do Open Library.',
     },
     landing: {
       navSignIn: 'Entrar',
@@ -929,7 +990,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
           {
             title: '7. Serviços externos',
             body:
-              'As pesquisas são feitas pelo servidor do Koma ao TMDB e ao AniList, sem lhes enviar o teu email nem a tua conta. Os trailers só são carregados do YouTube quando carregas em reproduzir. Não usamos publicidade nem vendemos dados.',
+              'As pesquisas são feitas pelo servidor do Koma ao TMDB, ao AniList e ao Open Library, sem lhes enviar o teu email nem a tua conta. Os trailers só são carregados do YouTube quando carregas em reproduzir. Não usamos publicidade nem vendemos dados.',
           },
           {
             title: '8. Exportar e apagar',
@@ -959,9 +1020,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
               'As críticas e listas continuam a ser tuas. Ao guardá-las, autorizas o Koma a mostrá-las no teu perfil, de acordo com as tuas definições de privacidade.',
           },
           {
-            title: '4. TMDB e AniList',
+            title: '4. TMDB, AniList e Open Library',
             body:
-              'Títulos, datas, capas e episódios vêm do TMDB e do AniList. Este produto usa a API do TMDB, mas não é aprovado nem certificado pelo TMDB.',
+              'Títulos, datas, capas e episódios vêm do TMDB e do AniList. Os livros vêm do Open Library. Este produto usa a API do TMDB, mas não é aprovado nem certificado pelo TMDB.',
           },
           {
             title: '5. Disponibilidade',
@@ -991,6 +1052,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
       terms: 'Terms of Use — Koma',
       profile: 'Profile — Koma',
       profileNotFound: 'Profile not found — Koma',
+      books: 'Books — Koma',
+      games: 'Games — Koma',
     },
     common: {
       languageSwitchLabel: 'PT / EN: switch to Portuguese',
@@ -1005,10 +1068,13 @@ export const dictionaries: Record<Locale, Dictionary> = {
         tv: 'TV Series',
         tvPlural: 'TV Series',
         anime: 'Anime',
+        book: 'Book',
+        books: 'Books',
       },
       statuses: {
         all: 'All',
         watching: 'Watching',
+        reading: 'Reading',
         completed: 'Completed',
         completedPlural: 'Completed',
         planned: 'Planned',
@@ -1025,6 +1091,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         label: 'View mode',
         gallery: 'Gallery',
         compact: 'Compact',
+        shelf: 'Shelf',
       },
       grid: {
         loadingMore: 'Loading more…',
@@ -1042,6 +1109,61 @@ export const dictionaries: Record<Locale, Dictionary> = {
         signOut: 'Sign out',
         signingOut: 'Signing out…',
       },
+    },
+    sections: {
+      navAria: 'Koma sections',
+      entertainment: 'Entertainment',
+      games: 'Games',
+      books: 'Books',
+    },
+    games: {
+      title: 'Games are not here yet.',
+      body: 'This section is being prepared. Meanwhile, you can track movies, series, anime and books.',
+      back: 'Go to books',
+    },
+    books: {
+      title: 'Featured books',
+      subtitle:
+        'Novels, manga, programming, cooking and much more. Pick a spine to open the book.',
+      searchPlaceholder: 'Search books or authors…',
+      searchAria: 'Book search',
+      searchHint: 'Type at least 2 letters of the title or author.',
+      shelfAria: 'Bookshelf',
+      unavailableTitle: 'The shelf did not load.',
+      unavailableHint:
+        'The book catalogue did not answer. Try again in a little while.',
+      pagesShort: 'pp.',
+      pages: 'pages',
+      unknownPages: 'Unknown number of pages',
+      published: 'Published',
+      genre: 'Genre',
+      author: 'Author',
+      summary: 'Summary',
+      noSummary: 'This book has no summary yet.',
+      englishSummary: 'Summary only available in English.',
+      summaryLoading: 'Loading the summary…',
+      wantTitle: 'Want to read this book?',
+      wantHint:
+        'Add it to your library to record your page, score and review.',
+      incrementAriaPrefix: 'Go forward 10 pages in',
+      decrementAriaPrefix: 'Go back 10 pages in',
+      progress: 'Current page',
+      progressOf: 'of',
+      complete: 'Complete',
+      read: 'Books read',
+      pagesRead: 'Pages read',
+      related: 'Also featured',
+      newTitle: 'Just released',
+      newSubtitle: 'The latest releases, newest first.',
+      newAria: 'Books just released',
+      previousAria: 'Previous books',
+      nextAria: 'Next books',
+      releasedOn: 'Released on',
+      openAriaPrefix: 'Open the book',
+      soonHint:
+        'Soon you can save it to your library and record your page, score and review.',
+      addToShelf: 'Add a book to the shelf',
+      footerCredit: 'Books and covers with data from Open Library.',
     },
     landing: {
       navSignIn: 'Sign in',
@@ -1892,7 +2014,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
           {
             title: '7. External services',
             body:
-              'Searches are made by the Koma server to TMDB and AniList, without sending them your email or account. Trailers are only loaded from YouTube when you press play. We have no advertising and do not sell data.',
+              'Searches are made by the Koma server to TMDB, AniList and Open Library, without sending them your email or account. Trailers are only loaded from YouTube when you press play. We have no advertising and do not sell data.',
           },
           {
             title: '8. Export and delete',
@@ -1922,9 +2044,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
               'Your reviews and lists remain yours. By saving them, you allow Koma to show them on your profile, according to your privacy settings.',
           },
           {
-            title: '4. TMDB and AniList',
+            title: '4. TMDB, AniList and Open Library',
             body:
-              'Titles, dates, covers and episodes come from TMDB and AniList. This product uses the TMDB API but is not endorsed or certified by TMDB.',
+              'Titles, dates, covers and episodes come from TMDB and AniList. Books come from Open Library. This product uses the TMDB API but is not endorsed or certified by TMDB.',
           },
           {
             title: '5. Availability',

@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import type { ReactNode } from 'react';
 import { useI18n } from '@/components/providers/preferences-provider';
 import { CINEMA_EASE } from '@/components/shared/motion-primitives';
+import { BOOKS_IN_LIBRARY } from '@/lib/books/library-support';
 import type { UserProfileStatsDTO } from '@/types/media';
 
 interface ProfileStatsPanelProps {
@@ -316,6 +317,16 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
               count: byType.anime,
               colorClass: 'bg-format-anime',
             },
+            ...(BOOKS_IN_LIBRARY
+              ? [
+                  {
+                    key: 'book',
+                    label: formats.books,
+                    count: byType.book,
+                    colorClass: 'bg-format-book',
+                  },
+                ]
+              : []),
           ]}
         />
         <Breakdown

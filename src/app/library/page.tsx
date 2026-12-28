@@ -82,6 +82,7 @@ async function AuthenticatedLibrary() {
     movie: stats.byType.movie,
     tv: stats.byType.tv,
     anime: stats.byType.anime,
+    book: stats.byType.book,
   };
 
   return (
@@ -104,6 +105,8 @@ async function AuthenticatedLibrary() {
       initialStatsSummary={{
         totalMoviesWatched: stats.totalMoviesWatched,
         totalEpisodesWatched: stats.totalEpisodesWatched,
+        totalBooksRead: stats.totalBooksRead,
+        totalPagesRead: stats.totalPagesRead,
         averageScore: stats.averageScore,
         ratedCount: stats.ratedCount,
         scoreSum: stats.scoreSum,

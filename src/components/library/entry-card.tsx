@@ -9,6 +9,9 @@ import { PosterImage } from '@/components/shared/poster-image';
 import type { MediaGridViewMode } from '@/components/shared/virtualized-media-grid';
 import type { EntryStatus, MediaType, UserEntryDTO } from '@/types/media';
 
+/** Pages added by one click: a book has hundreds of them. */
+export const BOOK_PAGE_STEP = 10;
+
 export interface EntryOptimisticPatch {
   status?: EntryStatus;
   progress?: number;
@@ -40,12 +43,14 @@ export const MEDIA_TYPE_BADGE_STYLES: Record<MediaType, string> = {
   movie: 'border-format-movie/35 bg-format-movie-soft text-format-movie',
   tv: 'border-format-tv/35 bg-format-tv-soft text-format-tv',
   anime: 'border-format-anime/35 bg-format-anime-soft text-format-anime',
+  book: 'border-format-book/35 bg-format-book-soft text-format-book',
 };
 
 const FORMAT_DOT_CLASSES: Record<MediaType, string> = {
   movie: 'bg-format-movie',
   tv: 'bg-format-tv',
   anime: 'bg-format-anime',
+  book: 'bg-format-book',
 };
 
 const STATUS_DOT_CLASSES: Record<EntryStatus, string> = {
@@ -94,10 +99,17 @@ export function EntryCard({
   const isCompleted = entry.status === 'completed';
   // A film is either seen or not: no episode count to show.
   const isMovie = media.type === 'movie';
-  const incrementLabel = isMovie ? t.library.card.markWatched : '+1';
+  const isBook = media.type === 'book';
+  const step = isBook ? BOOK_PAGE_STEP : 1;
+  const incrementLabel = isMovie ? t.library.card.markWatched : `+${step}`;
   const incrementAriaPrefix = isMovie
     ? t.library.card.markWatchedAriaPrefix
-    : t.library.card.incrementAriaPrefix;
+    : isBook
+      ? t.books.incrementAriaPrefix
+      : t.library.card.incrementAriaPrefix;
+  const decrementAriaPrefix = isBook
+    ? t.books.decrementAriaPrefix
+    : t.library.card.decrementAriaPrefix;
 
   const [justCompleted, setJustCompleted] = useState(false);
   const completionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -124,7 +136,10 @@ export function EntryCard({
     if (!canIncrement || !onUpdate) {
       return;
     }
-    const nextProgress = entry.progress + 1;
+    const nextProgress = Math.min(
+      entry.progress + step,
+      maxEpisodes ?? Infinity,
+    );
     if (maxEpisodes !== null && nextProgress === maxEpisodes) {
       triggerCompletionPulse();
     }
@@ -135,7 +150,7 @@ export function EntryCard({
     if (!canDecrement || !onUpdate) {
       return;
     }
-    onUpdate(entry.id, { progress: Math.max(0, entry.progress - 1) });
+    onUpdate(entry.id, { progress: Math.max(0, entry.progress - step) });
   };
 
   const progressPercentage =
@@ -158,10 +173,13 @@ export function EntryCard({
     movie: t.common.formats.movie,
     tv: t.common.formats.tv,
     anime: t.common.formats.anime,
+    book: t.common.formats.book,
   };
 
   const statusLabels: Record<EntryStatus, string> = {
-    watching: t.common.statuses.watching,
+    watching: isBook
+      ? t.common.statuses.reading
+      : t.common.statuses.watching,
     completed: t.common.statuses.completed,
     planned: t.common.statuses.planned,
     dropped: t.common.statuses.dropped,
@@ -179,7 +197,7 @@ export function EntryCard({
   const progressText =
     maxEpisodes !== null
       ? `${entry.progress}/${maxEpisodes}`
-      : `${entry.progress} ${t.library.card.episodesShort}`;
+      : `${entry.progress} ${isBook ? t.books.pagesShort : t.library.card.episodesShort}`;
 
   if (variant === 'gallery') {
     return (
@@ -324,7 +342,7 @@ export function EntryCard({
                         type="button"
                         disabled={!canDecrement}
                         onClick={handleDecrement}
-                        aria-label={`${t.library.card.decrementAriaPrefix} ${media.title}`}
+                        aria-label={`${decrementAriaPrefix} ${media.title}`}
                         className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/20 bg-white/15 text-xs font-bold text-[#FFFFFA] transition hover:border-white/35 hover:bg-white/25 disabled:cursor-not-allowed disabled:opacity-35"
                       >
                         −
@@ -607,7 +625,7 @@ export function EntryCard({
                 type="button"
                 disabled={!canDecrement}
                 onClick={handleDecrement}
-                aria-label={`${t.library.card.decrementAriaPrefix} ${media.title}`}
+                aria-label={`${decrementAriaPrefix} ${media.title}`}
                 className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-elevated text-xs font-bold leading-none text-ink transition hover:border-accent-bright/60 hover:bg-surface disabled:cursor-not-allowed disabled:opacity-35"
               >
                 −

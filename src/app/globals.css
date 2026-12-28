@@ -34,6 +34,8 @@
   --format-tv-soft: rgba(88, 150, 240, 0.14);
   --format-anime: #C084FC;
   --format-anime-soft: rgba(192, 132, 252, 0.14);
+  --format-book: #A3C95B;
+  --format-book-soft: rgba(163, 201, 91, 0.14);
 
   --status-completed: #34D399;
   --status-completed-soft: rgba(52, 211, 153, 0.14);
@@ -98,6 +100,8 @@
   --color-format-tv-soft: var(--format-tv-soft);
   --color-format-anime: var(--format-anime);
   --color-format-anime-soft: var(--format-anime-soft);
+  --color-format-book: var(--format-book);
+  --color-format-book-soft: var(--format-book-soft);
 
   --color-status-completed: var(--status-completed);
   --color-status-completed-soft: var(--status-completed-soft);
