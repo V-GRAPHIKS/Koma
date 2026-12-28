@@ -154,7 +154,7 @@ export function PublicProfileHeader({
         <CinemaReveal immediate y={12} duration={0.45}>
           <div
             className={`velvet-surface relative flex flex-col justify-end overflow-hidden rounded-3xl border-line-strong p-5 sm:p-8 lg:p-10 dark:border-line-strong ${
-              profile.coverUrl ? 'min-h-80 sm:min-h-[22rem]' : 'sm:min-h-72'
+              profile.coverUrl ? 'min-h-72 sm:min-h-76' : 'sm:min-h-64'
             }`}
           >
             {/* The user's cover, or a backdrop from Highlight #1 */}
