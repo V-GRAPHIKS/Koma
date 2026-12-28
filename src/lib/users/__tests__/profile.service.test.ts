@@ -168,6 +168,8 @@ describe('profile.service', () => {
                     { type: 'anime', count: 8, completed: 4, progress: 148 },
                     // Movies are not episodes, so they stay out of the total.
                     { type: 'movie', count: 4, completed: 3, progress: 4 },
+                    // Neither are the pages of a book.
+                    { type: 'book', count: 2, completed: 1, progress: 640 },
                   ],
                 }),
               }),
@@ -196,6 +198,8 @@ describe('profile.service', () => {
         totalEntries: 12,
         totalMoviesWatched: 3,
         totalEpisodesWatched: 148,
+        totalBooksRead: 1,
+        totalPagesRead: 640,
         averageScore: 8.4,
         ratedCount: 5,
         scoreSum: 42,
@@ -209,6 +213,7 @@ describe('profile.service', () => {
           movie: 4,
           tv: 0,
           anime: 8,
+          book: 2,
         },
         scoreDistribution: [
           { score: 1, count: 0 },
@@ -254,6 +259,7 @@ describe('profile.service', () => {
         movie: 0,
         tv: 0,
         anime: 0,
+        book: 0,
       });
       expect(emptyStats.scoreDistribution).toHaveLength(10);
       expect(emptyStats.scoreDistribution.every((b) => b.count === 0)).toBe(

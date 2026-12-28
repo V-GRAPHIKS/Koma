@@ -1,17 +1,31 @@
 import { z } from 'zod';
+import { BOOKS_IN_LIBRARY } from '@/lib/books/library-support';
+import type { MediaSource, MediaType } from '@/types/media';
 
-const MEDIA_SOURCES = ['tmdb', 'anilist'] as const;
-const MEDIA_TYPES = ['movie', 'tv', 'anime'] as const;
+const MEDIA_SOURCES = ['tmdb', 'anilist', 'openlibrary'] as const;
+const MEDIA_TYPES = [
+  'movie',
+  'tv',
+  'anime',
+  ...(BOOKS_IN_LIBRARY ? (['book'] as const) : []),
+] as const;
 const ENTRY_STATUSES = ['watching', 'completed', 'planned', 'dropped'] as const;
 const ENTRY_SORT_FIELDS = ['updated_at', 'score', 'title'] as const;
 const ENTRY_SORT_ORDERS = ['asc', 'desc'] as const;
 
+const SOURCE_BY_TYPE: Record<MediaType, MediaSource> = {
+  movie: 'tmdb',
+  tv: 'tmdb',
+  anime: 'anilist',
+  book: 'openlibrary',
+};
+
 export const mediaSourceSchema = z.enum(MEDIA_SOURCES, {
-  error: 'A fonte deve ser "tmdb" ou "anilist".',
+  error: 'A fonte deve ser "tmdb", "anilist" ou "openlibrary".',
 });
 
 export const mediaTypeSchema = z.enum(MEDIA_TYPES, {
-  error: 'O tipo deve ser "movie", "tv" ou "anime".',
+  error: 'O tipo deve ser "movie", "tv", "anime" ou "book".',
 });
 
 export const entryStatusSchema = z.enum(ENTRY_STATUSES, {
@@ -26,7 +40,7 @@ const normalizedReviewSchema = z
   .max(2000, 'A review não pode exceder 2000 caracteres.')
   .transform((value) => (value.length === 0 ? null : value));
 
-/** Identifies one title. Its data always comes from TMDB or AniList. */
+/** Identifies one title. Its data always comes from TMDB, AniList or Open Library. */
 export const mediaReferenceSchema = z.object({
   externalId: z
     .string({
@@ -43,7 +57,7 @@ export const mediaReferenceSchema = z.object({
 
 export const createEntrySchema = z.object({
   media: mediaReferenceSchema.refine(
-    ({ source, type }) => (source === 'anilist') === (type === 'anime'),
+    ({ source, type }) => SOURCE_BY_TYPE[type] === source,
     {
       path: ['type'],
       error: 'O tipo não corresponde à fonte indicada.',

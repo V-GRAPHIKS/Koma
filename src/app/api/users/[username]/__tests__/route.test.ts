@@ -45,6 +45,8 @@ const samplePublicProfile: PublicProfileResponse = {
     totalEntries: 3,
     totalMoviesWatched: 1,
     totalEpisodesWatched: 91,
+    totalBooksRead: 0,
+    totalPagesRead: 0,
     averageScore: 9,
     ratedCount: 2,
     scoreSum: 18,
@@ -58,6 +60,7 @@ const samplePublicProfile: PublicProfileResponse = {
       movie: 1,
       tv: 1,
       anime: 1,
+      book: 0,
     },
     scoreDistribution: [
       { score: 1, count: 0 },

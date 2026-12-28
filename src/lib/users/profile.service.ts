@@ -68,7 +68,7 @@ const ALL_STATUSES: readonly EntryStatus[] = [
   'dropped',
 ];
 
-const ALL_MEDIA_TYPES: readonly MediaType[] = ['movie', 'tv', 'anime'];
+const ALL_MEDIA_TYPES: readonly MediaType[] = ['movie', 'tv', 'anime', 'book'];
 
 const SCORE_BUCKETS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 
@@ -121,16 +121,22 @@ export function buildUserProfileStatsDTO(params: {
     movie: 0,
     tv: 0,
     anime: 0,
+    book: 0,
   };
 
   let totalMoviesWatched = 0;
   let totalEpisodesWatched = 0;
+  let totalBooksRead = 0;
+  let totalPagesRead = 0;
   for (const row of params.typeRows) {
     if (ALL_MEDIA_TYPES.includes(row.type)) {
       byType[row.type] = Number(row.count);
       // A movie keeps its progress when moved back to planned: go by status.
       if (row.type === 'movie') {
         totalMoviesWatched += Number(row.completed);
+      } else if (row.type === 'book') {
+        totalBooksRead += Number(row.completed);
+        totalPagesRead += Number(row.progress);
       } else {
         totalEpisodesWatched += Number(row.progress);
       }
@@ -155,6 +161,8 @@ export function buildUserProfileStatsDTO(params: {
     totalEntries,
     totalMoviesWatched,
     totalEpisodesWatched,
+    totalBooksRead,
+    totalPagesRead,
     averageScore,
     ratedCount,
     scoreSum,

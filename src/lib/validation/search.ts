@@ -1,12 +1,12 @@
 import { z } from 'zod';
 
-const SEARCH_TYPES = ['all', 'movie', 'tv', 'anime'] as const;
+const SEARCH_TYPES = ['all', 'movie', 'tv', 'anime', 'book'] as const;
 
 const searchTypeSchema = z.preprocess(
   (value) => (value === null || value === undefined ? undefined : value),
   z
     .enum(SEARCH_TYPES, {
-      error: 'O parâmetro "type" deve ser "all", "movie", "tv" ou "anime".',
+      error: 'O parâmetro "type" deve ser "all", "movie", "tv", "anime" ou "book".',
     })
     .default('all'),
 );

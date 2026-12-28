@@ -1,5 +1,6 @@
 import type { SearchQueryInput } from '@/lib/validation/search';
 import { AniListAdapter } from './anilist.adapter';
+import { OpenLibraryAdapter } from './openlibrary.adapter';
 import { TmdbAdapter } from './tmdb.adapter';
 import {
   UpstreamSearchError,
@@ -22,6 +23,7 @@ export interface UnifiedSearchOptions {
   adapters?: {
     tmdb: MediaProviderAdapter;
     anilist: MediaProviderAdapter;
+    openlibrary?: MediaProviderAdapter;
   };
   bypassCache?: boolean;
 }
@@ -29,6 +31,7 @@ export interface UnifiedSearchOptions {
 const defaultAdapters = {
   tmdb: new TmdbAdapter(),
   anilist: new AniListAdapter(),
+  openlibrary: new OpenLibraryAdapter(),
 };
 
 const searchCache = new Map<string, CacheEntry>();
@@ -216,10 +219,14 @@ export async function unifiedSearch(
   const shouldQueryTmdb =
     params.type === 'all' || params.type === 'movie' || params.type === 'tv';
   const shouldQueryAnilist = params.type === 'all' || params.type === 'anime';
+  // Books have their own tab, and Open Library is too slow to hold back the rest.
+  const shouldQueryBooks = params.type === 'book';
 
   let tmdbStatus: ProviderStatus = 'skipped';
   let anilistStatus: ProviderStatus = 'skipped';
+  let openlibraryStatus: ProviderStatus = 'skipped';
   let tmdbCandidates: AdapterCandidateItem[] = [];
+  let bookCandidates: AdapterCandidateItem[] = [];
   let anilistCandidates: AdapterCandidateItem[] = [];
 
   const providerOptions = {
@@ -274,11 +281,23 @@ export async function unifiedSearch(
         `[unifiedSearch] AniList provider failed: ${getSafeErrorMessage(error)}`,
       );
     }
+  } else if (shouldQueryBooks) {
+    try {
+      const openlibrary = adapters.openlibrary ?? defaultAdapters.openlibrary;
+      bookCandidates = await openlibrary.search(providerOptions);
+      openlibraryStatus = 'ok';
+    } catch (error) {
+      openlibraryStatus = 'error';
+      console.error(
+        `[unifiedSearch] Open Library provider failed: ${getSafeErrorMessage(error)}`,
+      );
+    }
   }
 
   const allRequestedFailed =
     (!shouldQueryTmdb || tmdbStatus === 'error') &&
-    (!shouldQueryAnilist || anilistStatus === 'error');
+    (!shouldQueryAnilist || anilistStatus === 'error') &&
+    (!shouldQueryBooks || openlibraryStatus === 'error');
 
   if (allRequestedFailed) {
     throw new UpstreamSearchError(
@@ -291,7 +310,11 @@ export async function unifiedSearch(
       ? deduplicateTmdbAgainstAniList(tmdbCandidates, anilistCandidates)
       : tmdbCandidates;
 
-  const combinedCandidates = [...filteredTmdbCandidates, ...anilistCandidates];
+  const combinedCandidates = [
+    ...filteredTmdbCandidates,
+    ...anilistCandidates,
+    ...bookCandidates,
+  ];
 
   const rawQueryLower = params.q.trim().toLowerCase();
   const normalizedQuery = normalizeTitle(params.q);
@@ -316,11 +339,16 @@ export async function unifiedSearch(
       sources: {
         tmdb: tmdbStatus,
         anilist: anilistStatus,
+        openlibrary: openlibraryStatus,
       },
     },
   };
 
-  if (tmdbStatus !== 'error' && anilistStatus !== 'error') {
+  if (
+    tmdbStatus !== 'error' &&
+    anilistStatus !== 'error' &&
+    openlibraryStatus !== 'error'
+  ) {
     setCachedResponse(cacheKey, response);
   }
 

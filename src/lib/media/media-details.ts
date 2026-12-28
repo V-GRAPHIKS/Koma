@@ -4,6 +4,7 @@ import {
   buildSignal as buildAniListSignal,
   sanitizeDescription,
 } from '@/lib/adapters/anilist.adapter';
+import { fetchBookDetails } from '@/lib/adapters/openlibrary.adapter';
 import {
   applyTmdbAuth,
   buildSignal as buildTmdbSignal,
@@ -508,6 +509,9 @@ export async function fetchMediaDetails(
   externalId: string,
   locale: Locale,
 ): Promise<MediaDetailsDTO | null> {
+  if (type === 'book') {
+    return fetchBookDetails(externalId);
+  }
   return type === 'anime'
     ? fetchAnimeDetails(externalId, locale)
     : fetchTmdbDetails(type, externalId, locale);

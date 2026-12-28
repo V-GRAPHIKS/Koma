@@ -22,8 +22,17 @@ const bytea = customType<{ data: Buffer }>({
   dataType: () => 'bytea',
 });
 
-export const mediaSourceEnum = pgEnum('media_source', ['tmdb', 'anilist']);
-export const mediaTypeEnum = pgEnum('media_type', ['movie', 'tv', 'anime']);
+export const mediaSourceEnum = pgEnum('media_source', [
+  'tmdb',
+  'anilist',
+  'openlibrary',
+]);
+export const mediaTypeEnum = pgEnum('media_type', [
+  'movie',
+  'tv',
+  'anime',
+  'book',
+]);
 export const profileImageKindEnum = pgEnum(
   'profile_image_kind',
   PROFILE_IMAGE_KINDS
@@ -173,6 +182,7 @@ export const mediaItems = pgTable(
     title: text('title').notNull(),
     posterUrl: text('poster_url'),
     releaseYear: smallint('release_year'),
+    /** Pages, for a book. */
     totalEpisodes: integer('total_episodes'),
     updatedAt: timestamp('updated_at', { withTimezone: true })
       .defaultNow()

@@ -47,6 +47,12 @@ const nextConfig: NextConfig = {
         hostname: "s4.anilist.co",
         pathname: "/**",
       },
+      {
+        // Redirects to archive.org, which next/image follows.
+        protocol: "https",
+        hostname: "covers.openlibrary.org",
+        pathname: "/b/id/**",
+      },
     ],
   },
   turbopack: {

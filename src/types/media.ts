@@ -1,6 +1,6 @@
-export type MediaSource = 'tmdb' | 'anilist';
+export type MediaSource = 'tmdb' | 'anilist' | 'openlibrary';
 
-export type MediaType = 'movie' | 'tv' | 'anime';
+export type MediaType = 'movie' | 'tv' | 'anime' | 'book';
 
 export type EntryStatus = 'watching' | 'completed' | 'planned' | 'dropped';
 
@@ -12,8 +12,11 @@ export interface UnifiedMediaItem {
   originalTitle: string | null;
   posterUrl: string | null;
   releaseYear: number | null;
+  /** Pages, for a book. */
   totalEpisodes: number | null;
   overview: string | null;
+  /** Books only. */
+  author?: string | null;
 }
 
 export interface TvSeasonDTO {
@@ -51,6 +54,7 @@ export interface MediaDetailsDTO {
   /** Movie length, or typical episode length for TV and anime. */
   runtimeMinutes: number | null;
   seasonCount: number | null;
+  /** Pages, for a book. */
   episodeCount: number | null;
   /** Average audience score on a 0–10 scale. */
   score: number | null;
@@ -60,7 +64,7 @@ export interface MediaDetailsDTO {
   posterUrl: string | null;
   backdropUrl: string | null;
   trailerYoutubeId: string | null;
-  /** Director (movie), creators (TV) or main studios (anime). */
+  /** Director (movie), creators (TV), main studios (anime) or authors (book). */
   credits: string[];
   cast: MediaCastMemberDTO[];
   images: string[];
@@ -74,7 +78,10 @@ export interface UserEntryMediaDTO {
   title: string;
   posterUrl: string | null;
   releaseYear: number | null;
+  /** Pages, for a book. */
   totalEpisodes: number | null;
+  /** Books only. */
+  author?: string | null;
 }
 
 export interface UserEntryDTO {
@@ -166,6 +173,8 @@ export interface UserProfileStatsDTO {
   totalMoviesWatched: number;
   /** Series and anime only. */
   totalEpisodesWatched: number;
+  totalBooksRead: number;
+  totalPagesRead: number;
   averageScore: number | null;
   ratedCount: number;
   scoreSum: number;

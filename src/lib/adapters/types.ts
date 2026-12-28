@@ -28,6 +28,7 @@ export interface UnifiedSearchResponse {
     sources: {
       tmdb: ProviderStatus;
       anilist: ProviderStatus;
+      openlibrary: ProviderStatus;
     };
   };
 }

@@ -10,7 +10,7 @@ import {
 } from '@/lib/security/rate-limit';
 
 const requestSchema = z.object({
-  type: z.enum(['movie', 'tv', 'anime']),
+  type: z.enum(['movie', 'tv', 'anime', 'book']),
   externalId: z.string().regex(/^[1-9]\d{0,11}$/),
   lang: z.enum(['pt', 'en']).default('pt'),
 });

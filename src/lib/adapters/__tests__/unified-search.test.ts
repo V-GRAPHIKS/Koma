@@ -115,7 +115,7 @@ describe('unifiedSearch', () => {
     expect(anilist.search).toHaveBeenCalledTimes(1);
     expect(response.meta).toEqual({
       total: 3,
-      sources: { tmdb: 'ok', anilist: 'ok' },
+      sources: { tmdb: 'ok', anilist: 'ok', openlibrary: 'skipped' },
     });
 
     // A famous near match goes before an obscure exact one ("Frieren").
@@ -179,7 +179,7 @@ describe('unifiedSearch', () => {
 
     expect(response.meta).toEqual({
       total: 1,
-      sources: { tmdb: 'ok', anilist: 'error' },
+      sources: { tmdb: 'ok', anilist: 'error', openlibrary: 'skipped' },
     });
     expect(response.items[0]?.externalId).toBe('209867');
   });
@@ -206,7 +206,7 @@ describe('unifiedSearch', () => {
       { q: 'dune', type: 'movie', limit: 10 },
       { adapters: { tmdb, anilist } },
     );
-    expect(movieResponse.meta.sources).toEqual({ tmdb: 'ok', anilist: 'skipped' });
+    expect(movieResponse.meta.sources).toEqual({ tmdb: 'ok', anilist: 'skipped', openlibrary: 'skipped' });
     expect(tmdb.search).toHaveBeenCalledTimes(1);
     expect(anilist.search).toHaveBeenCalledTimes(0);
 
@@ -214,7 +214,7 @@ describe('unifiedSearch', () => {
       { q: 'monster', type: 'anime', limit: 10 },
       { adapters: { tmdb, anilist } },
     );
-    expect(animeResponse.meta.sources).toEqual({ tmdb: 'skipped', anilist: 'ok' });
+    expect(animeResponse.meta.sources).toEqual({ tmdb: 'skipped', anilist: 'ok', openlibrary: 'skipped' });
     expect(tmdb.search).toHaveBeenCalledTimes(1);
     expect(anilist.search).toHaveBeenCalledTimes(1);
   });

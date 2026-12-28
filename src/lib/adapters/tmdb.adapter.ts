@@ -211,7 +211,7 @@ export class TmdbAdapter implements MediaProviderAdapter {
       const raw = parsedItem.data;
       let resolvedType: 'movie' | 'tv';
 
-      if (options.type === 'all') {
+      if (options.type !== 'movie' && options.type !== 'tv') {
         if (raw.media_type !== 'movie' && raw.media_type !== 'tv') {
           continue;
         }

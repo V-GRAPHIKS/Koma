@@ -40,7 +40,7 @@ describe('GET /api/search', () => {
       ],
       meta: {
         total: 1,
-        sources: { tmdb: 'ok', anilist: 'ok' },
+        sources: { tmdb: 'ok', anilist: 'ok', openlibrary: 'skipped' },
       },
     };
 
@@ -68,7 +68,7 @@ describe('GET /api/search', () => {
       items: [],
       meta: {
         total: 0,
-        sources: { tmdb: 'ok', anilist: 'error' },
+        sources: { tmdb: 'ok', anilist: 'error', openlibrary: 'skipped' },
       },
     };
 
@@ -85,7 +85,7 @@ describe('GET /api/search', () => {
   it.each([
     ['missing q', 'http://localhost:3000/api/search'],
     ['short q', 'http://localhost:3000/api/search?q=a'],
-    ['invalid type', 'http://localhost:3000/api/search?q=frieren&type=book'],
+    ['invalid type', 'http://localhost:3000/api/search?q=frieren&type=game'],
     ['limit below range', 'http://localhost:3000/api/search?q=frieren&limit=0'],
     ['limit above range', 'http://localhost:3000/api/search?q=frieren&limit=31'],
     ['float limit', 'http://localhost:3000/api/search?q=frieren&limit=12.5'],
