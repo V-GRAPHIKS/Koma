@@ -61,6 +61,8 @@ export interface MediaDetailsDTO {
   episodeCount: number | null;
   /** Average audience score on a 0–10 scale. */
   score: number | null;
+  /** How many people the score comes from, when the provider says so. */
+  voteCount?: number | null;
   genres: string[];
   overview: string | null;
   overviewLanguage: 'pt' | 'en' | null;
