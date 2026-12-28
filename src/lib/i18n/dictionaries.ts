@@ -229,6 +229,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         subtitle: 'Tudo o que podes fazer no Koma, em seis passos.',
         bento: {
           searchQuery: 'Frieren',
+          added: 'Adicionado',
           profileHandle: '/u/o-teu-nome',
           profileName: 'O teu nome',
           visibleToAll: 'Qualquer pessoa pode ver a tua biblioteca.',
@@ -1261,6 +1262,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         subtitle: 'Everything you can do on Koma, in six steps.',
         bento: {
           searchQuery: 'Frieren',
+          added: 'Added',
           profileHandle: '/u/your-name',
           profileName: 'Your name',
           visibleToAll: 'Anyone can see your library.',

@@ -227,6 +227,7 @@ export interface Dictionary {
       subtitle: string;
       bento: {
         searchQuery: string;
+        added: string;
         profileHandle: string;
         profileName: string;
         visibleToAll: string;
