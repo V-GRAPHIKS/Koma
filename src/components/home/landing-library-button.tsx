@@ -4,11 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useI18n } from '@/components/providers/preferences-provider';
 import { markLibraryChanged } from '@/lib/library-changes';
-import type {
-  MediaDetailsDTO,
-  UnifiedMediaItem,
-  UserEntryDTO,
-} from '@/types/media';
+import type { UnifiedMediaItem, UserEntryDTO } from '@/types/media';
 
 type LibraryState =
   | { status: 'loading' }
@@ -47,11 +43,9 @@ export function buildEntryLookupUrl(item: UnifiedMediaItem): string {
 /** Adds the title to the signed-in user's library, or takes it out again. */
 export function LandingLibraryButton({
   item,
-  details,
   onChange,
 }: {
   item: UnifiedMediaItem;
-  details: MediaDetailsDTO;
   /** For the library page, which updates in place instead of reloading. */
   onChange?: LibraryChangeHandler;
 }) {
@@ -105,16 +99,6 @@ export function LandingLibraryButton({
           externalId: item.externalId,
           source: item.source,
           type: item.type,
-          title: item.title,
-          posterUrl: item.posterUrl ?? details.posterUrl,
-          releaseYear: item.releaseYear ?? details.releaseYear,
-          // The server fills in TV totals across all seasons.
-          totalEpisodes:
-            item.type === 'movie'
-              ? 1
-              : item.type === 'anime'
-                ? (item.totalEpisodes ?? details.episodeCount)
-                : null,
         },
         status: 'planned',
         progress: 0,

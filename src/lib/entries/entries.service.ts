@@ -18,10 +18,11 @@ import {
   type MediaItemRecord,
   type UserEntryRecord,
 } from '@/db/schema';
-import { TmdbAdapter } from '@/lib/adapters/tmdb.adapter';
+import { getCachedMediaDetails } from '@/lib/media/media-details.service';
 import type {
   CreateEntryInput,
   ListEntriesQueryInput,
+  MediaReferenceInput,
   UpdateEntryInput,
 } from '@/lib/validation/entries';
 import type { EntryStatus, UserEntryDTO } from '@/types/media';
@@ -47,6 +48,20 @@ export class EntryNotFoundError extends Error {
   constructor(message = 'Entrada não encontrada.') {
     super(message);
     this.name = 'EntryNotFoundError';
+  }
+}
+
+export class EntryMediaNotFoundError extends Error {
+  constructor(message = 'Título não encontrado.') {
+    super(message);
+    this.name = 'EntryMediaNotFoundError';
+  }
+}
+
+export class EntryMediaUnavailableError extends Error {
+  constructor(message = 'Não foi possível obter os dados deste título.') {
+    super(message);
+    this.name = 'EntryMediaUnavailableError';
   }
 }
 
@@ -362,7 +377,7 @@ export async function listUserEntries(
 
 export async function findUserEntryByMedia(
   userId: string,
-  media: Pick<CreateEntryInput['media'], 'source' | 'externalId' | 'type'>,
+  media: MediaReferenceInput,
 ): Promise<UserEntryDTO | null> {
   const [row] = await db
     .select({ entry: userEntries, media: mediaItems })
@@ -381,68 +396,85 @@ export async function findUserEntryByMedia(
   return row ? serializeUserEntry(row) : null;
 }
 
+/**
+ * `media_items` is shared by every user, so its data comes from the provider
+ * and never from the request. Resolves to `null` when the provider fails.
+ */
+async function fetchMediaValues(media: MediaReferenceInput) {
+  let details;
+  try {
+    // Search results are in English too.
+    details = await getCachedMediaDetails(media.type, media.externalId, 'en');
+  } catch (error) {
+    console.error(
+      '[createUserEntry] Failed to fetch media details:',
+      error instanceof Error ? error.name : 'UnknownError',
+    );
+    return null;
+  }
+
+  if (!details) {
+    throw new EntryMediaNotFoundError();
+  }
+
+  return {
+    title: details.title,
+    posterUrl: details.posterUrl,
+    releaseYear: details.releaseYear,
+    totalEpisodes: media.type === 'movie' ? 1 : details.episodeCount,
+  };
+}
+
 export async function createUserEntry(
   userId: string,
   input: CreateEntryInput,
-  options?: {
-    signal?: AbortSignal;
-    tmdbAdapter?: Pick<TmdbAdapter, 'getTvTotalEpisodes'>;
-  },
 ): Promise<UserEntryDTO> {
-  let hydratedTotalEpisodes = input.media.totalEpisodes;
-
-  if (
-    input.media.source === 'tmdb' &&
-    input.media.type === 'tv' &&
-    hydratedTotalEpisodes === null
-  ) {
-    const adapter = options?.tmdbAdapter ?? new TmdbAdapter();
-    hydratedTotalEpisodes = await adapter.getTvTotalEpisodes(
-      input.media.externalId,
-      options?.signal,
-    );
-  }
+  const { externalId, source, type } = input.media;
+  const mediaValues = await fetchMediaValues(input.media);
 
   try {
     return await db.transaction(async (tx) => {
-      const [upsertedMedia] = await tx
-        .insert(mediaItems)
-        .values({
-          externalId: input.media.externalId,
-          source: input.media.source,
-          type: input.media.type,
-          title: input.media.title,
-          posterUrl: input.media.posterUrl,
-          releaseYear: input.media.releaseYear,
-          totalEpisodes: hydratedTotalEpisodes,
-        })
-        .onConflictDoUpdate({
-          target: [mediaItems.source, mediaItems.externalId, mediaItems.type],
-          set: {
-            title: input.media.title,
-            posterUrl: input.media.posterUrl,
-            releaseYear: input.media.releaseYear,
-            totalEpisodes: sql`COALESCE(excluded.total_episodes, ${mediaItems.totalEpisodes})`,
-            updatedAt: new Date(),
-          },
-        })
-        .returning();
+      // Without the provider, a title someone already saved can still be added.
+      const [media] = mediaValues
+        ? await tx
+            .insert(mediaItems)
+            .values({ externalId, source, type, ...mediaValues })
+            .onConflictDoUpdate({
+              target: [
+                mediaItems.source,
+                mediaItems.externalId,
+                mediaItems.type,
+              ],
+              set: { ...mediaValues, updatedAt: new Date() },
+            })
+            .returning()
+        : await tx
+            .select()
+            .from(mediaItems)
+            .where(
+              and(
+                eq(mediaItems.source, source),
+                eq(mediaItems.externalId, externalId),
+                eq(mediaItems.type, type),
+              ),
+            )
+            .limit(1);
 
-      if (!upsertedMedia) {
-        throw new Error('Failed to upsert media_items record.');
+      if (!media) {
+        throw new EntryMediaUnavailableError();
       }
 
       const effectiveProgress = resolveCreateProgress(
         input.status,
         input.progress,
-        upsertedMedia.totalEpisodes,
+        media.totalEpisodes,
       );
 
       const [insertedEntry] = await tx
         .insert(userEntries)
         .values({
           userId,
-          mediaItemId: upsertedMedia.id,
+          mediaItemId: media.id,
           status: input.status,
           progress: effectiveProgress,
           score: input.score,
@@ -456,7 +488,7 @@ export async function createUserEntry(
 
       return serializeUserEntry({
         entry: insertedEntry,
-        media: upsertedMedia,
+        media,
       });
     });
   } catch (error) {
