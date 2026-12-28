@@ -71,13 +71,6 @@
       "when": 1798474335395,
       "tag": "0009_entry_favorites",
       "breakpoints": true
-    },
-    {
-      "idx": 10,
-      "version": "7",
-      "when": 1798485123521,
-      "tag": "0010_books",
-      "breakpoints": true
     }
   ]
 }

@@ -91,7 +91,6 @@ export interface EntryWithMediaRow {
     | 'posterUrl'
     | 'releaseYear'
     | 'totalEpisodes'
-    | 'author'
   >;
 }
 
@@ -113,7 +112,6 @@ export function serializeUserEntry(row: EntryWithMediaRow): UserEntryDTO {
       posterUrl: row.media.posterUrl,
       releaseYear: row.media.releaseYear,
       totalEpisodes: row.media.totalEpisodes,
-      author: row.media.author,
     },
   };
 }
@@ -367,7 +365,6 @@ export async function listUserEntries(
         posterUrl: mediaItems.posterUrl,
         releaseYear: mediaItems.releaseYear,
         totalEpisodes: mediaItems.totalEpisodes,
-        author: mediaItems.author,
       },
     })
     .from(userEntries)
@@ -448,7 +445,6 @@ async function fetchMediaValues(media: MediaReferenceInput) {
     posterUrl: details.posterUrl,
     releaseYear: details.releaseYear,
     totalEpisodes: media.type === 'movie' ? 1 : details.episodeCount,
-    author: media.type === 'book' ? (details.credits[0] ?? null) : null,
   };
 }
 

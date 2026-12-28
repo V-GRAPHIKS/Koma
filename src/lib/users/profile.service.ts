@@ -342,7 +342,6 @@ export async function getUserProfileHighlights(
         posterUrl: mediaItems.posterUrl,
         releaseYear: mediaItems.releaseYear,
         totalEpisodes: mediaItems.totalEpisodes,
-        author: mediaItems.author,
       },
     })
     .from(userEntries)
