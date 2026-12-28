@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { useI18n } from '@/components/providers/preferences-provider';
 import type { SeasonProgressItem } from '@/lib/media/tv-seasons';
+import type { EntryStatus } from '@/types/media';
 
 function isGenericSeasonName(name: string, seasonNumber: number): boolean {
   const normalized = name.trim().toLowerCase();
@@ -17,18 +18,19 @@ function isGenericSeasonName(name: string, seasonNumber: number): boolean {
 
 export function SeasonProgressList({
   seasons,
-  isWatching,
+  status,
   onMarkThrough,
   onUnmarkFrom,
 }: {
   seasons: SeasonProgressItem[];
-  isWatching: boolean;
+  status: EntryStatus;
   /** Marks this season and every one before it; omitted when read-only. */
   onMarkThrough?: (season: SeasonProgressItem) => void;
   /** Unmarks this season and every one after it; omitted when read-only. */
   onUnmarkFrom?: (season: SeasonProgressItem) => void;
 }) {
   const { t } = useI18n();
+  const isDropped = status === 'dropped';
   const listRef = useRef<HTMLUListElement | null>(null);
 
   // Opens on the current season, moving only this list and not the window.
@@ -50,6 +52,8 @@ export function SeasonProgressList({
         const shortName = `${t.detailModal.seasons.shortPrefix}${season.seasonNumber}`;
         const isInProgress =
           season.isCurrent && !season.isCompleted && season.watchedInSeason > 0;
+        // Dropped: green up to where the user stopped, orange from there on.
+        const isLeftBehind = isDropped && !season.isCompleted;
 
         return (
           <li
@@ -58,9 +62,11 @@ export function SeasonProgressList({
             className={`flex min-w-0 items-center justify-between gap-2.5 rounded-xl border px-3 py-2 transition ${
               season.isCompleted
                 ? 'border-status-completed/30 bg-status-completed-soft/25'
-                : isInProgress
-                  ? 'border-status-watching/40 bg-status-watching-soft/40'
-                  : 'border-line bg-surface/75'
+                : isLeftBehind
+                  ? 'border-status-abandoned/35 bg-status-abandoned-soft/50'
+                  : isInProgress
+                    ? 'border-status-watching/40 bg-status-watching-soft/40'
+                    : 'border-line bg-surface/75'
             }`}
           >
             <div className="min-w-0 flex-1 space-y-1.5">
@@ -78,16 +84,27 @@ export function SeasonProgressList({
                     {season.airYear}
                   </span>
                 ) : null}
-                {isInProgress && isWatching ? (
+                {isInProgress && status === 'watching' ? (
                   <span className="shrink-0 text-xs font-semibold text-status-watching">
                     {t.common.statuses.watching}
                   </span>
                 ) : null}
+                {isLeftBehind && season.isCurrent ? (
+                  <span className="shrink-0 text-xs font-semibold text-status-abandoned">
+                    {t.common.statuses.dropped}
+                  </span>
+                ) : null}
               </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-subtle">
+              <div
+                className={`h-1.5 w-full overflow-hidden rounded-full transition-colors duration-300 ${
+                  isLeftBehind ? 'bg-status-abandoned' : 'bg-subtle'
+                }`}
+              >
                 <div
-                  className={`h-full rounded-full transition-all duration-300 ${
-                    season.isCompleted
+                  className={`h-full transition-all duration-300 ${
+                    isLeftBehind ? '' : 'rounded-full'
+                  } ${
+                    season.isCompleted || isDropped
                       ? 'bg-status-completed'
                       : 'bg-status-watching'
                   }`}

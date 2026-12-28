@@ -41,8 +41,8 @@
   --status-watching-soft: rgba(34, 211, 238, 0.14);
   --status-planned: #9CA0AE;
   --status-planned-soft: rgba(156, 160, 174, 0.14);
-  --status-abandoned: #B08968;
-  --status-abandoned-soft: rgba(176, 137, 104, 0.16);
+  --status-abandoned: #F0893E;
+  --status-abandoned-soft: rgba(240, 137, 62, 0.16);
   /* Errors and destructive actions. Kept apart from the pink of the brand. */
   --status-dropped: #FF5C4D;
   --status-dropped-soft: rgba(255, 92, 77, 0.13);

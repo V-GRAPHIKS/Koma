@@ -87,6 +87,11 @@ function EntryDetailModalContent({
     progress: number;
     status: EntryStatus;
   } | null>(null);
+  // Where the user was before "Completed", so a second click brings it back.
+  const [beforeCompleted, setBeforeCompleted] = useState<{
+    progress: number;
+    status: EntryStatus;
+  } | null>(null);
   const [isSeasonsListExpanded, setIsSeasonsListExpanded] = useState(true);
 
   const typeLabels: Record<MediaType, string> = {
@@ -119,6 +124,10 @@ function EntryDetailModalContent({
         : effectiveProgress > 0
           ? 38
           : 0;
+
+  // Green up to where the user stopped, orange for what was left.
+  const showsDroppedProgress =
+    effectiveStatus === 'dropped' && maxEpisodes !== null;
 
   const lengthLabel =
     maxEpisodes === null
@@ -226,16 +235,37 @@ function EntryDetailModalContent({
   }, [onClose]);
 
   function handleStatusSelect(nextStatus: EntryStatus) {
-    setStatus(nextStatus);
-    if (
-      nextStatus === 'completed' &&
-      progress === 0 &&
-      maxEpisodes !== null &&
-      maxEpisodes > 0
-    ) {
-      setProgress(maxEpisodes);
-    }
     setValidationError(null);
+
+    if (nextStatus !== 'completed') {
+      // Leaving "Completed" also gives back the progress it filled in.
+      if (beforeCompleted) {
+        restoreProgress(beforeCompleted.progress);
+      }
+      setStatus(nextStatus);
+      return;
+    }
+
+    const total = maxEpisodes ?? totalMappedEpisodes;
+    if (status === 'completed' && (total === null || progress >= total)) {
+      const previous = beforeCompleted ?? beforeLastMark;
+      if (previous) {
+        restoreProgress(previous.progress);
+        setStatus(previous.status);
+      }
+      return;
+    }
+
+    restoreProgress(total ?? progress);
+    setBeforeCompleted({ progress, status });
+    setStatus('completed');
+  }
+
+  function restoreProgress(nextProgress: number) {
+    setProgress(nextProgress);
+    setBeforeCompleted(null);
+    setBeforeLastMark(null);
+    setSelectedSeasonOverride(null);
   }
 
   function handleProgressValue(
@@ -249,6 +279,7 @@ function EntryDetailModalContent({
       setSelectedSeasonOverride(null);
     }
     setBeforeLastMark(null);
+    setBeforeCompleted(null);
     setProgress(clamped);
     if (
       maxEpisodes !== null &&
@@ -532,12 +563,18 @@ function EntryDetailModalContent({
                     </div>
                   ) : null}
 
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-subtle">
+                  <div
+                    className={`h-2 w-full overflow-hidden rounded-full transition-colors duration-300 ${
+                      showsDroppedProgress ? 'bg-status-abandoned' : 'bg-subtle'
+                    }`}
+                  >
                     <div
-                      className={`h-full rounded-full transition-all duration-500 ease-out ${
-                        effectiveStatus === 'completed'
-                          ? 'bg-gradient-to-r from-[#912F40] via-[#DF5B72] to-[#EAB34B]'
-                          : 'bg-gradient-to-r from-[#912F40] to-[#DF5B72]'
+                      className={`h-full transition-all duration-500 ease-out ${
+                        showsDroppedProgress
+                          ? 'bg-status-completed'
+                          : effectiveStatus === 'completed'
+                            ? 'rounded-full bg-gradient-to-r from-[#912F40] via-[#DF5B72] to-[#EAB34B]'
+                            : 'rounded-full bg-gradient-to-r from-[#912F40] to-[#DF5B72]'
                       }`}
                       style={{ width: `${progressBarPercent}%` }}
                     />
@@ -586,7 +623,7 @@ function EntryDetailModalContent({
                       {maxEpisodes !== null && progress < maxEpisodes ? (
                         <button
                           type="button"
-                          onClick={() => handleProgressValue(maxEpisodes)}
+                          onClick={() => handleStatusSelect('completed')}
                           className="inline-flex h-9 w-full items-center justify-center rounded-xl border border-line-strong bg-surface px-3 text-xs font-semibold leading-none whitespace-nowrap text-ink transition hover:border-gold/65 hover:text-gold"
                         >
                           {t.detailModal.completeButton} ({maxEpisodes})
@@ -706,7 +743,7 @@ function EntryDetailModalContent({
                           seasonPosition.seasonProgressList.length <= 4) ? (
                         <SeasonProgressList
                           seasons={seasonPosition.seasonProgressList}
-                          isWatching={effectiveStatus === 'watching'}
+                          status={effectiveStatus}
                         />
                       ) : null}
                     </div>
@@ -943,7 +980,7 @@ function EntryDetailModalContent({
                           seasonPosition.seasonProgressList.length <= 4 ? (
                             <SeasonProgressList
                               seasons={seasonPosition.seasonProgressList}
-                              isWatching={effectiveStatus === 'watching'}
+                              status={effectiveStatus}
                               onMarkThrough={handleMarkThrough}
                               onUnmarkFrom={handleUnmarkFrom}
                             />
