@@ -216,7 +216,8 @@
 }
 .book-3d-cover { position: absolute; inset: 0; transform-origin: 0 50%; transform: translateZ(calc(var(--book-t) / 2)); transform-style: preserve-3d; }
 .book-3d-cover > * { position: absolute; inset: 0; backface-visibility: hidden; }
-.book-3d-front { overflow: hidden; border-radius: 2px 7px 7px 2px; background: var(--book-bg); }
+/* Only the colour: the `background` shorthand would undo the size of the cover. */
+.book-3d-front { overflow: hidden; border-radius: 2px 7px 7px 2px; background-color: var(--book-bg); }
 .book-3d-inside { border-radius: 6px 0 0 6px; background: var(--book-bg); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16); transform: rotateY(180deg); }
 .book-3d-leaf {
   position: absolute;

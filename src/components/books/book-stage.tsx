@@ -49,7 +49,10 @@ function measureLayout(book: ShelfBook, origin: BookOrigin): StageLayout {
   const width = isSpread
     ? Math.floor(Math.min(450, (viewWidth - 110) / 2) / 2) * 2
     : Math.min(270, viewWidth * 0.66);
-  const height = isSpread ? Math.min(660, viewHeight - 60) : width * 1.5;
+  // Never taller than a cover, or its sides would be cut off.
+  const height = isSpread
+    ? Math.min(660, viewHeight - 60, width * 1.5)
+    : width * 1.5;
   const onShelf =
     origin === 'spine'
       ? findOrigin(book, origin)?.getBoundingClientRect()
