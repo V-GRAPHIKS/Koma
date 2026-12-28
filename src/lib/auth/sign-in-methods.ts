@@ -20,7 +20,21 @@ export function isPasswordAuthEnabled(): boolean {
   return isEmailConfigured() || process.env.NODE_ENV !== 'production';
 }
 
+/**
+ * Shows the sign-in pages as they look in production, without its keys. It only
+ * changes what is on screen: the buttons do not sign in. Never in production.
+ */
+function isSignInPreview(): boolean {
+  return (
+    process.env.NODE_ENV !== 'production' &&
+    process.env.PREVIEW_SOCIAL_SIGN_IN === 'true'
+  );
+}
+
 export function getSignInMethods(): SignInMethods {
+  if (isSignInPreview()) {
+    return { google: true, discord: true, password: false };
+  }
   return {
     google: readCredentials('GOOGLE') !== null,
     discord: readCredentials('DISCORD') !== null,

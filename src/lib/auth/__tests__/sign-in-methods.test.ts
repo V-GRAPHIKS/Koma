@@ -47,6 +47,22 @@ describe('sign-in methods', () => {
     expect(getSignInMethods().password).toBe(true);
   });
 
+  it('previews the production page only outside production', () => {
+    vi.stubEnv('PREVIEW_SOCIAL_SIGN_IN', 'true');
+    expect(getSignInMethods()).toEqual({
+      google: false,
+      discord: false,
+      password: false,
+    });
+
+    vi.stubEnv('NODE_ENV', 'development');
+    expect(getSignInMethods()).toEqual({
+      google: true,
+      discord: true,
+      password: false,
+    });
+  });
+
   it('withholds an unconfirmed Discord email, so no account is created', () => {
     const account = { avatar: 'hash', email: 'ana@example.test' };
 
