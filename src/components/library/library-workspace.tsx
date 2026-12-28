@@ -27,6 +27,7 @@ import {
   SlidingTabPill,
 } from '@/components/shared/motion-primitives';
 import { useDialogScroll } from '@/components/shared/use-dialog-scroll';
+import { useFocusTrap } from '@/components/shared/use-focus-trap';
 import { useSearchAllPages } from '@/components/shared/use-search-all-pages';
 import { LocaleControls } from '@/components/shared/locale-controls';
 import {
@@ -391,6 +392,7 @@ export function LibraryWorkspace({
     new Map(initialEntries.map((entry) => [entry.id, entry.score])),
   );
   const localFilterInputRef = useRef<HTMLInputElement | null>(null);
+  const filterSheetRef = useRef<HTMLDivElement | null>(null);
   const patchQueuesRef = useRef<Map<string, Promise<void>>>(new Map());
   const pendingMutationsCountRef = useRef<Map<string, number>>(new Map());
   const loadingCursorRef = useRef<string | null>(null);
@@ -491,6 +493,7 @@ export function LibraryWorkspace({
   ]);
 
   useDialogScroll(isMobileFilterSheetOpen);
+  useFocusTrap(isMobileFilterSheetOpen, filterSheetRef);
 
   useEffect(() => {
     if (!isMobileFilterSheetOpen) {
@@ -2413,6 +2416,7 @@ export function LibraryWorkspace({
           >
             <motion.div
               key="mobile-filter-sheet"
+              ref={filterSheetRef}
               initial={{ y: '100%' }}
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
