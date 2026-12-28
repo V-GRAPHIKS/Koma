@@ -38,6 +38,10 @@ export function ProfileHighlightsStrip({
     return null;
   }
 
+  const shownHighlights = isExpanded
+    ? highlights
+    : highlights.slice(0, COLLAPSED_COUNT);
+
   const typeLabels: Record<MediaType, string> = {
     movie: t.common.formats.movie,
     tv: t.common.formats.tv,
@@ -61,10 +65,13 @@ export function ProfileHighlightsStrip({
       </div>
 
       <CinemaStagger
-        staggerChildren={0.08}
+        // Titles that join after the entrance animation would stay invisible.
+        key={shownHighlights.map(({ id }) => id).join()}
+        immediate={isExpanded}
+        staggerChildren={isExpanded ? 0.02 : 0.08}
         className="grid min-w-0 grid-cols-[repeat(2,minmax(0,1fr))] gap-3.5 sm:gap-5 lg:grid-cols-[repeat(4,minmax(0,1fr))] xl:grid-cols-[repeat(6,minmax(0,1fr))]"
       >
-        {(isExpanded ? highlights : highlights.slice(0, COLLAPSED_COUNT)).map((entry, index) => {
+        {shownHighlights.map((entry, index) => {
           const rank = index + 1;
           const rankLabel = `#${String(rank).padStart(2, '0')}`;
           const isTopOne = rank === 1;
