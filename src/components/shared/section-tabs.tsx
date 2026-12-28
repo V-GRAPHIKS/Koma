@@ -42,12 +42,26 @@ export function SectionTabs({
   return (
     <nav
       aria-label={t.sections.navAria}
-      className="relative h-12 w-full overflow-hidden bg-surface sm:h-14"
+      className="relative h-12 w-full overflow-hidden bg-surface [--edge:14px] sm:h-14 sm:[--edge:32px]"
     >
-      <div
-        aria-hidden="true"
-        className="absolute inset-x-0 bottom-0 h-px bg-accent-bright/55"
-      />
+      {/* The line stops where each curve begins: only covered by the active
+          tab, it showed through at some screen scales. */}
+      {activeIndex > 0 ? (
+        <div
+          aria-hidden="true"
+          className="absolute bottom-0 left-0 h-px bg-accent-bright/55"
+          style={{ width: `calc(${activeIndex * share}% - var(--edge))` }}
+        />
+      ) : null}
+      {activeIndex < sections.length - 1 ? (
+        <div
+          aria-hidden="true"
+          className="absolute bottom-0 right-0 h-px bg-accent-bright/55"
+          style={{
+            left: `calc(${(activeIndex + 1) * share}% + var(--edge))`,
+          }}
+        />
+      ) : null}
       <div
         aria-hidden="true"
         className="absolute inset-y-0 bg-canvas"
