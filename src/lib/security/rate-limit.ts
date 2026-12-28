@@ -41,6 +41,11 @@ export const RATE_LIMIT_PRESETS = {
     limit: 5,
     windowMs: 60 * 60 * 1000,
   },
+  /** Includes the ones refused for a wrong email, so typos can be fixed. */
+  supportAttempts: {
+    limit: 20,
+    windowMs: 60 * 60 * 1000,
+  },
   /** Reports and support messages. */
   support: {
     limit: 5,

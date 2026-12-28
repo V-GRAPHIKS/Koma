@@ -656,6 +656,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
         'Tens uma dúvida, encontraste um erro ou precisas de ajuda com a conta? Escreve-nos.',
       emailLabel: 'O teu email',
       emailHint: 'Só o usamos para te responder.',
+      emailInvalid:
+        'Este email não é válido. Vê se está bem escrito ou tenta com outro.',
       emailPlaceholder: 'nome@exemplo.pt',
       messageLabel: 'Mensagem',
       messagePlaceholder:
@@ -671,7 +673,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       faqTitle: 'Respostas rápidas',
       faqSignInQuestion: 'Não consigo entrar',
       faqSignInAnswer:
-        'Carrega no mesmo botão que usaste quando criaste a conta. Se perdeste o acesso a essa conta, recupera-a no próprio serviço.',
+        'No Koma entras com a tua conta Google ou Discord, sem palavra-passe própria. Usa a mesma com que te registaste. Se for o Discord, o email tem de estar confirmado lá. Se perdeste o acesso a essa conta, recupera-a na Google ou no Discord.',
       faqSignInLink: 'Abrir a página de entrada',
       faqReportQuestion: 'Alguém me está a incomodar',
       faqReportAnswer:
@@ -693,6 +695,13 @@ export const dictionaries: Record<Locale, Dictionary> = {
       blockHint:
         'Deixam de ser amigos. Esta pessoa deixa de ver o teu perfil com a conta dela e de te poder contactar.',
       blockTitle: 'Bloquear',
+      chatTitle: 'Opções da conversa',
+      clear: 'Limpar conversa',
+      clearHint: 'Apaga as mensagens só para ti.',
+      clearTitle: 'Limpar conversa',
+      clearWarning:
+        'As mensagens deixam de aparecer na tua conta e não as podes recuperar. A outra pessoa continua a vê-las.',
+      clearConfirm: 'Sim, limpar',
       blockConfirm: 'Sim, bloquear',
       reportTitle: 'Denunciar',
       reasonLabel: 'O que se passa?',
@@ -848,7 +857,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
           {
             title: '4. Mensagens entre amigos',
             body:
-              'As mensagens ficam guardadas na base de dados do Koma e só aparecem às duas pessoas da conversa. Não são cifradas ponto a ponto. São apagadas quando uma das pessoas elimina a conta.',
+              'As mensagens ficam guardadas na base de dados do Koma e só aparecem às duas pessoas da conversa. Não são cifradas ponto a ponto. Se limpares uma conversa, ela deixa de aparecer só para ti. As mensagens são apagadas quando uma das pessoas elimina a conta.',
           },
           {
             title: '5. Bloqueios e denúncias',
@@ -1554,6 +1563,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
         'Have a question, found a problem or need help with your account? Write to us.',
       emailLabel: 'Your email',
       emailHint: 'We only use it to reply to you.',
+      emailInvalid:
+        'This email is not valid. Check the spelling or try another one.',
       emailPlaceholder: 'name@example.com',
       messageLabel: 'Message',
       messagePlaceholder:
@@ -1569,7 +1580,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       faqTitle: 'Quick answers',
       faqSignInQuestion: 'I cannot sign in',
       faqSignInAnswer:
-        'Use the same button as when you created your account. If you lost access to that account, recover it with that service.',
+        'You sign in to Koma with your Google or Discord account, with no separate password. Use the same one you signed up with. On Discord, your email must be confirmed there. If you lost access to that account, recover it with Google or Discord.',
       faqSignInLink: 'Open the sign-in page',
       faqReportQuestion: 'Someone is bothering me',
       faqReportAnswer:
@@ -1591,6 +1602,13 @@ export const dictionaries: Record<Locale, Dictionary> = {
       blockHint:
         'You stop being friends. They can no longer see your profile from their account or contact you.',
       blockTitle: 'Block',
+      chatTitle: 'Conversation options',
+      clear: 'Clear conversation',
+      clearHint: 'Removes the messages only for you.',
+      clearTitle: 'Clear conversation',
+      clearWarning:
+        'The messages disappear from your account and you cannot get them back. The other person still sees them.',
+      clearConfirm: 'Yes, clear',
       blockConfirm: 'Yes, block',
       reportTitle: 'Report',
       reasonLabel: 'What is going on?',
@@ -1745,7 +1763,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
           {
             title: '4. Messages between friends',
             body:
-              'Messages are stored in the Koma database and are shown only to the two people in the conversation. They are not end-to-end encrypted. They are deleted when either person deletes their account.',
+              'Messages are stored in the Koma database and are shown only to the two people in the conversation. They are not end-to-end encrypted. If you clear a conversation, it disappears only for you. Messages are deleted when either person deletes their account.',
           },
           {
             title: '5. Blocks and reports',

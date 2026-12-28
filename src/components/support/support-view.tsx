@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import {
   isTurnstileClientEnabled,
   TurnstileWidget,
@@ -10,7 +10,11 @@ import { useI18n } from '@/components/providers/preferences-provider';
 import { KomaLogo } from '@/components/shared/koma-logo';
 import { LocaleControls } from '@/components/shared/locale-controls';
 import { SiteFooterLinks } from '@/components/shared/site-footer-links';
-import { MAX_SUPPORT_MESSAGE_LENGTH } from '@/lib/validation/support';
+import {
+  MAX_SUPPORT_MESSAGE_LENGTH,
+  supportMessageSchema,
+} from '@/lib/validation/support';
+import type { ApiErrorResponse } from '@/types/media';
 
 const FIELD_CLASSES =
   'block w-full rounded-xl border border-line-strong bg-canvas px-3.5 text-base text-ink placeholder:text-ink-muted transition focus:border-accent-bright focus:outline-none focus:ring-2 focus:ring-accent-bright/30';
@@ -25,9 +29,21 @@ export function SupportView() {
   const [isSending, setIsSending] = useState(false);
   const [isSent, setIsSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isEmailRejected, setIsEmailRejected] = useState(false);
+  const emailRef = useRef<HTMLInputElement | null>(null);
+
+  function rejectEmail() {
+    setIsEmailRejected(true);
+    emailRef.current?.focus();
+  }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    setError(null);
+    if (!supportMessageSchema.shape.email.safeParse(email).success) {
+      rejectEmail();
+      return;
+    }
     if (message.trim().length < 10) {
       setError(copy.tooShort);
       return;
@@ -38,7 +54,6 @@ export function SupportView() {
     }
 
     setIsSending(true);
-    setError(null);
     try {
       const response = await fetch('/api/support', {
         method: 'POST',
@@ -48,6 +63,13 @@ export function SupportView() {
         },
         body: JSON.stringify({ email, message }),
       });
+      if (response.status === 400) {
+        const { error: refusal } = (await response.json()) as ApiErrorResponse;
+        if (refusal.details?.email) {
+          rejectEmail();
+          return;
+        }
+      }
       if (!response.ok) {
         setError(response.status === 429 ? copy.tooMany : copy.failed);
         return;
@@ -114,7 +136,11 @@ export function SupportView() {
               </button>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="mt-8 space-y-6">
+            <form
+              onSubmit={handleSubmit}
+              noValidate
+              className="mt-8 space-y-6"
+            >
               <div className="space-y-2">
                 <label
                   htmlFor="support-email"
@@ -123,17 +149,35 @@ export function SupportView() {
                   {copy.emailLabel}
                 </label>
                 <input
+                  ref={emailRef}
                   id="support-email"
                   type="email"
                   autoComplete="email"
                   required
                   maxLength={254}
                   value={email}
-                  onChange={(event) => setEmail(event.target.value)}
+                  onChange={(event) => {
+                    setEmail(event.target.value);
+                    setIsEmailRejected(false);
+                  }}
                   placeholder={copy.emailPlaceholder}
-                  aria-describedby="support-email-hint"
-                  className={`h-12 ${FIELD_CLASSES}`}
+                  aria-invalid={isEmailRejected}
+                  aria-describedby={
+                    isEmailRejected
+                      ? 'support-email-error support-email-hint'
+                      : 'support-email-hint'
+                  }
+                  className={`h-12 aria-invalid:border-status-dropped ${FIELD_CLASSES}`}
                 />
+                {isEmailRejected ? (
+                  <p
+                    id="support-email-error"
+                    role="alert"
+                    className="text-sm font-medium text-status-dropped"
+                  >
+                    {copy.emailInvalid}
+                  </p>
+                ) : null}
                 <p
                   id="support-email-hint"
                   className="text-sm text-ink-secondary"

@@ -57,6 +57,13 @@
       "when": 1798401912146,
       "tag": "0007_moderation_and_support",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798419949399,
+      "tag": "0008_conversation_clears",
+      "breakpoints": true
     }
   ]
 }

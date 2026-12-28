@@ -7,6 +7,7 @@ vi.mock('@/db', () => ({ db: {} }));
 vi.mock('@/lib/auth', () => ({ getSessionFromHeaders: vi.fn() }));
 vi.mock('@/lib/users/messages.service', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/users/messages.service')>()),
+  clearThread: vi.fn(),
   countUnreadMessages: vi.fn(),
   getMessageThread: vi.fn(),
   listConversations: vi.fn(),
@@ -18,7 +19,7 @@ import { getSessionFromHeaders } from '@/lib/auth';
 import * as service from '@/lib/users/messages.service';
 import { UserNotFoundError } from '@/lib/users/profile.service';
 import { GET as getUnread } from '../../unread-messages/route';
-import { GET, PATCH, POST } from '../[username]/route';
+import { DELETE, GET, PATCH, POST } from '../[username]/route';
 import { GET as getList } from '../route';
 
 const sessionMock = vi.mocked(getSessionFromHeaders);
@@ -59,11 +60,15 @@ describe('/api/messages', () => {
     expect((await getUnread(request)).status).toBe(401);
     expect((await call(GET, 'GET')).status).toBe(401);
     expect((await call(PATCH, 'PATCH')).status).toBe(401);
+    expect(
+      (await call(DELETE, 'DELETE', { query: '?through=5' })).status,
+    ).toBe(401);
     expect((await call(POST, 'POST', { body: { body: 'olá' } })).status).toBe(
       401,
     );
     expect(sendMock).not.toHaveBeenCalled();
     expect(service.getMessageThread).not.toHaveBeenCalled();
+    expect(service.clearThread).not.toHaveBeenCalled();
   });
 
   it('sends trimmed text as the signed-in user', async () => {
@@ -110,6 +115,21 @@ describe('/api/messages', () => {
       12,
     );
     expect((await call(GET, 'GET', { query: '?before=abc' })).status).toBe(400);
+  });
+
+  it('clears up to the given message and needs one', async () => {
+    expect(
+      (await call(DELETE, 'DELETE', { query: '?through=12' })).status,
+    ).toBe(200);
+    expect(service.clearThread).toHaveBeenCalledExactlyOnceWith(
+      'viewer',
+      'ana_koma',
+      12,
+    );
+    for (const query of ['', '?through=', '?through=0', '?through=abc']) {
+      expect((await call(DELETE, 'DELETE', { query })).status).toBe(400);
+    }
+    expect(service.clearThread).toHaveBeenCalledOnce();
   });
 
   it('limits how fast messages are sent', async () => {

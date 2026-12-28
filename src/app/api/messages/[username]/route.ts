@@ -7,6 +7,7 @@ import {
   rateLimitExceededResponse,
 } from '@/lib/security/rate-limit';
 import {
+  clearThread,
   getMessageThread,
   markThreadRead,
   NotFriendsError,
@@ -15,6 +16,7 @@ import {
 import { UserNotFoundError } from '@/lib/users/profile.service';
 import {
   messageCursorSchema,
+  messageIdSchema,
   sendMessageSchema,
 } from '@/lib/validation/messages';
 import { usernameParamSchema } from '@/lib/validation/users';
@@ -25,7 +27,7 @@ interface RouteContext {
 
 const NO_STORE = { headers: { 'Cache-Control': 'no-store' } };
 
-/** Shared by the three methods: session, username and error answers. */
+/** Shared by all methods: session, username and error answers. */
 async function handle(
   request: NextRequest,
   context: RouteContext,
@@ -113,6 +115,20 @@ export async function POST(request: NextRequest, context: RouteContext) {
 export async function PATCH(request: NextRequest, context: RouteContext) {
   return handle(request, context, async (viewerId, username) => {
     await markThreadRead(viewerId, username);
+    return jsonOk({ ok: true }, NO_STORE);
+  });
+}
+
+/** Clears the conversation, up to the message `through`, for the viewer only. */
+export async function DELETE(request: NextRequest, context: RouteContext) {
+  return handle(request, context, async (viewerId, username) => {
+    const through = messageIdSchema.safeParse(
+      request.nextUrl.searchParams.get('through'),
+    );
+    if (!through.success) {
+      return jsonError(400, 'VALIDATION_ERROR', 'Cursor inválido.');
+    }
+    await clearThread(viewerId, username, through.data);
     return jsonOk({ ok: true }, NO_STORE);
   });
 }

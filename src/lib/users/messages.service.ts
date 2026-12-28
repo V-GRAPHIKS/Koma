@@ -1,6 +1,6 @@
-import { and, count, desc, eq, isNull, lt, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gt, isNull, lt, lte, max, sql } from 'drizzle-orm';
 import { db } from '@/db';
-import { friendships, messages, users } from '@/db/schema';
+import { conversationClears, friendships, messages, users } from '@/db/schema';
 import { noBlockBetween } from '@/lib/users/blocks.service';
 import { getFriendshipStatus } from '@/lib/users/friends.service';
 import {
@@ -28,6 +28,15 @@ function betweenUsers(userId: string, otherId: string) {
   return sql`least(${messages.senderId}, ${messages.recipientId}) = least(${userId}::uuid, ${otherId}::uuid) and greatest(${messages.senderId}, ${messages.recipientId}) = greatest(${userId}::uuid, ${otherId}::uuid)`;
 }
 
+/** Id of the last message the viewer cleared from this conversation. */
+function clearedThrough(viewerId: string, otherId: string) {
+  return sql`coalesce((
+    select ${conversationClears.lastMessageId} from ${conversationClears}
+    where ${conversationClears.userId} = ${viewerId}::uuid
+      and ${conversationClears.otherId} = ${otherId}::uuid
+  ), 0)`;
+}
+
 /** Nobody has a conversation with themselves. */
 async function findOtherUser(
   viewerId: string,
@@ -53,8 +62,8 @@ function toMessageDTO(
 }
 
 /**
- * Every friend plus anyone with older messages, most recent first. A block
- * hides the conversation from both people until it is undone.
+ * Every friend plus anyone with older messages the viewer did not clear, most
+ * recent first. A block hides the conversation from both people until undone.
  */
 export async function listConversations(
   viewerId: string,
@@ -69,15 +78,18 @@ export async function listConversations(
     created_at: string | Date;
     unread: number;
   }>(sql`
-    with partners as (
-      select case when requester_id = ${viewerId}::uuid then addressee_id else requester_id end as id
+    with contacts as (
+      select case when requester_id = ${viewerId}::uuid then addressee_id else requester_id end as id,
+        true as is_friend
       from ${friendships}
       where accepted_at is not null
         and (requester_id = ${viewerId}::uuid or addressee_id = ${viewerId}::uuid)
       union
-      select recipient_id from ${messages} where sender_id = ${viewerId}::uuid
+      select recipient_id, false from ${messages} where sender_id = ${viewerId}::uuid
       union
-      select sender_id from ${messages} where recipient_id = ${viewerId}::uuid
+      select sender_id, false from ${messages} where recipient_id = ${viewerId}::uuid
+    ), partners as (
+      select id, bool_or(is_friend) as is_friend from contacts group by id
     )
     select u.name, u.username, u.avatar_url,
       last.id as message_id, last.sender_id, last.body, last.created_at,
@@ -87,15 +99,18 @@ export async function listConversations(
       ) as unread
     from partners p
     join ${users} u on u.id = p.id
+    left join ${conversationClears} c on c.user_id = ${viewerId}::uuid and c.other_id = u.id
     left join lateral (
       select m.id, m.sender_id, m.body, m.created_at
       from ${messages} m
       where least(m.sender_id, m.recipient_id) = least(u.id, ${viewerId}::uuid)
         and greatest(m.sender_id, m.recipient_id) = greatest(u.id, ${viewerId}::uuid)
+        and m.id > coalesce(c.last_message_id, 0)
       order by m.id desc
       limit 1
     ) last on true
     where ${noBlockBetween(sql`u.id`, sql`${viewerId}::uuid`)}
+      and (p.is_friend or last.id is not null)
     order by last.id desc nulls last, lower(u.name), u.username
   `);
 
@@ -139,6 +154,7 @@ export async function getMessageThread(
       .where(
         and(
           betweenUsers(viewerId, other.id),
+          gt(messages.id, clearedThrough(viewerId, other.id)),
           before === undefined ? undefined : lt(messages.id, before),
         ),
       )
@@ -203,6 +219,52 @@ export async function markThreadRead(
         isNull(messages.readAt),
       ),
     );
+}
+
+/**
+ * Hides the messages up to `through` from the viewer only. The other person
+ * keeps them, and anything newer that the viewer has not seen yet stays.
+ */
+export async function clearThread(
+  viewerId: string,
+  username: string,
+  through: number,
+): Promise<void> {
+  const other = await findOtherUser(viewerId, username);
+  await db.transaction(async (tx) => {
+    const [row] = await tx
+      .select({ lastMessageId: max(messages.id) })
+      .from(messages)
+      .where(and(betweenUsers(viewerId, other.id), lte(messages.id, through)));
+    if (!row?.lastMessageId) {
+      return;
+    }
+
+    await tx
+      .insert(conversationClears)
+      .values({
+        userId: viewerId,
+        otherId: other.id,
+        lastMessageId: row.lastMessageId,
+      })
+      .onConflictDoUpdate({
+        target: [conversationClears.userId, conversationClears.otherId],
+        set: {
+          lastMessageId: sql`greatest(${conversationClears.lastMessageId}, excluded.last_message_id)`,
+        },
+      });
+    await tx
+      .update(messages)
+      .set({ readAt: new Date() })
+      .where(
+        and(
+          eq(messages.recipientId, viewerId),
+          eq(messages.senderId, other.id),
+          isNull(messages.readAt),
+          lte(messages.id, row.lastMessageId),
+        ),
+      );
+  });
 }
 
 export async function countUnreadMessages(viewerId: string): Promise<number> {

@@ -18,10 +18,11 @@ export const sendMessageSchema = z.object({
     ),
 });
 
-/** `before`: id of the oldest message already shown. */
-export const messageCursorSchema = z.coerce
+export const messageIdSchema = z.coerce
   .number()
   .int()
   .positive()
-  .max(Number.MAX_SAFE_INTEGER)
-  .optional();
+  .max(Number.MAX_SAFE_INTEGER);
+
+/** `before`: id of the oldest message already shown. */
+export const messageCursorSchema = messageIdSchema.optional();

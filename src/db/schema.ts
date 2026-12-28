@@ -297,6 +297,24 @@ export const messages = pgTable(
   ]
 );
 
+/** `userId` no longer sees the messages with `otherId` up to this one. */
+export const conversationClears = pgTable(
+  'conversation_clears',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    otherId: uuid('other_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    lastMessageId: bigint('last_message_id', { mode: 'number' }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.otherId] }),
+    index('conversation_clears_other_idx').on(table.otherId),
+  ]
+);
+
 /** `blockerId` does not want any contact with `blockedId`. */
 export const blocks = pgTable(
   'blocks',

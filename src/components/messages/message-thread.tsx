@@ -11,7 +11,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from 'react';
-import { mergeLatestPage } from '@/components/messages/merge-thread';
+import { dropCleared, mergeLatestPage } from '@/components/messages/merge-thread';
 import { usePolling } from '@/components/messages/use-polling';
 import { useI18n } from '@/components/providers/preferences-provider';
 import { UserSafetyDialog } from '@/components/shared/user-safety-dialog';
@@ -49,12 +49,15 @@ export function MessageThread({
   const [hasSendFailed, setHasSendFailed] = useState(false);
   const [isLoadingOlder, setIsLoadingOlder] = useState(false);
   const lastReadIdRef = useRef(0);
+  const clearedIdRef = useRef(0);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   const load = useCallback(
     async (signal?: AbortSignal) => {
       try {
-        const latest = await requestJson<MessageThreadDTO>(url, { signal });
+        const page = await requestJson<MessageThreadDTO>(url, { signal });
+        // This page may have been on its way when the conversation was cleared.
+        const latest = dropCleared(page, clearedIdRef.current);
         setThread((current) => mergeLatestPage(current, latest));
         setHasLoadFailed(false);
 
@@ -108,6 +111,14 @@ export function MessageThread({
     } finally {
       setIsLoadingOlder(false);
     }
+  }
+
+  async function clear(through: number) {
+    await requestJson(`${url}?through=${through}`, { method: 'DELETE' });
+    clearedIdRef.current = through;
+    setThread((current) => current && dropCleared(current, through));
+    refreshUnreadMessages();
+    onChanged();
   }
 
   async function send() {
@@ -229,6 +240,10 @@ export function MessageThread({
         {thread ? (
           <UserSafetyDialog
             username={thread.user.username}
+            isChat
+            onClearChat={
+              newestId === undefined ? undefined : () => clear(newestId)
+            }
             onBlocked={() => {
               refreshUnreadMessages();
               onChanged();

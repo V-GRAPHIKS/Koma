@@ -7,6 +7,7 @@ import {
   rateLimitExceededResponse,
 } from '@/lib/security/rate-limit';
 import { verifyTurnstileToken } from '@/lib/security/turnstile';
+import { canReceiveEmail } from '@/lib/support/email-domain';
 import { saveSupportMessage } from '@/lib/support/support.service';
 import { supportMessageSchema } from '@/lib/validation/support';
 
@@ -25,12 +26,12 @@ export async function POST(request: NextRequest) {
   }
 
   const clientIp = getClientIp(request.headers);
-  const rateLimit = checkRateLimit(
-    `support:${clientIp}`,
-    RATE_LIMIT_PRESETS.support,
+  const attempts = checkRateLimit(
+    `support-attempts:${clientIp}`,
+    RATE_LIMIT_PRESETS.supportAttempts,
   );
-  if (!rateLimit.allowed) {
-    return rateLimitExceededResponse(rateLimit);
+  if (!attempts.allowed) {
+    return rateLimitExceededResponse(attempts);
   }
 
   const verification = await verifyTurnstileToken(
@@ -43,6 +44,20 @@ export async function POST(request: NextRequest) {
       'VALIDATION_ERROR',
       'Verificação de segurança Turnstile inválida ou em falta.',
     );
+  }
+
+  if (!(await canReceiveEmail(parsed.data.email))) {
+    return jsonError(400, 'VALIDATION_ERROR', 'Email inválido.', {
+      email: ['Este email não consegue receber mensagens.'],
+    });
+  }
+
+  const rateLimit = checkRateLimit(
+    `support:${clientIp}`,
+    RATE_LIMIT_PRESETS.support,
+  );
+  if (!rateLimit.allowed) {
+    return rateLimitExceededResponse(rateLimit);
   }
 
   try {

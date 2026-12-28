@@ -7,7 +7,7 @@ import { useDialogScroll } from '@/components/shared/use-dialog-scroll';
 import { REPORT_REASONS, type ReportReason } from '@/lib/report-reasons';
 import { MAX_REPORT_DETAILS_LENGTH } from '@/lib/validation/support';
 
-type Step = 'menu' | 'report' | 'block' | 'sent';
+type Step = 'menu' | 'clear' | 'report' | 'block' | 'sent';
 
 const BUTTON_CLASSES =
   'inline-flex h-11 items-center justify-center rounded-xl px-4 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright disabled:cursor-wait disabled:opacity-60';
@@ -16,15 +16,24 @@ const SECONDARY_CLASSES =
 const DANGER_CLASSES =
   'border border-status-dropped/50 bg-status-dropped-soft text-status-dropped hover:bg-status-dropped hover:text-canvas';
 
-/** Three-dot button to report or block someone. Needs a signed-in viewer. */
+/**
+ * Three-dot button to report or block someone, and to clear the conversation
+ * when there is one. Needs a signed-in viewer.
+ */
 export function UserSafetyDialog({
   username,
   isBlocked = false,
+  isChat = false,
   onBlocked,
+  onClearChat,
 }: {
   username: string;
   isBlocked?: boolean;
+  /** Opened from a conversation, which has more options than a profile. */
+  isChat?: boolean;
   onBlocked: () => void;
+  /** Left out when there is nothing to clear. */
+  onClearChat?: () => Promise<void>;
 }) {
   const { t } = useI18n();
   const copy = t.safety;
@@ -71,6 +80,12 @@ export function UserSafetyDialog({
       onBlocked();
     });
 
+  const clearChat = () =>
+    run(async () => {
+      await onClearChat?.();
+      dialogRef.current?.close();
+    });
+
   function report(event: FormEvent) {
     event.preventDefault();
     void run(async () => {
@@ -90,11 +105,14 @@ export function UserSafetyDialog({
   }
 
   const title = {
-    menu: copy.title,
+    menu: isChat ? copy.chatTitle : copy.title,
+    clear: copy.clearTitle,
     report: `${copy.reportTitle} @${username}`,
     block: `${copy.blockTitle} @${username}`,
     sent: copy.sentTitle,
   }[step];
+
+  const openLabel = isChat ? copy.chatTitle : copy.open;
 
   const error = hasFailed ? (
     <p role="alert" className="text-sm font-medium text-status-dropped">
@@ -120,8 +138,8 @@ export function UserSafetyDialog({
       <button
         type="button"
         onClick={open}
-        aria-label={copy.open}
-        title={copy.open}
+        aria-label={openLabel}
+        title={openLabel}
         aria-haspopup="dialog"
         className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface text-ink transition hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright"
       >
@@ -169,10 +187,39 @@ export function UserSafetyDialog({
 
           {step === 'menu' ? (
             <div className="space-y-3">
+              {onClearChat
+                ? renderOption('clear', copy.clear, copy.clearHint)
+                : null}
               {renderOption('report', copy.report, copy.reportHint)}
               {isBlocked
                 ? null
                 : renderOption('block', copy.block, copy.blockHint)}
+            </div>
+          ) : null}
+
+          {step === 'clear' ? (
+            <div className="space-y-5">
+              <p className="text-base leading-relaxed text-ink-secondary">
+                {copy.clearWarning}
+              </p>
+              {error}
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => goTo('menu')}
+                  className={`${BUTTON_CLASSES} ${SECONDARY_CLASSES}`}
+                >
+                  {copy.cancel}
+                </button>
+                <button
+                  type="button"
+                  disabled={isSaving}
+                  onClick={() => void clearChat()}
+                  className={`${BUTTON_CLASSES} ${DANGER_CLASSES}`}
+                >
+                  {copy.clearConfirm}
+                </button>
+              </div>
             </div>
           ) : null}
 

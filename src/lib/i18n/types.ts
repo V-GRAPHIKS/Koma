@@ -586,6 +586,7 @@ export interface Dictionary {
     intro: string;
     emailLabel: string;
     emailHint: string;
+    emailInvalid: string;
     emailPlaceholder: string;
     messageLabel: string;
     messagePlaceholder: string;
@@ -617,6 +618,12 @@ export interface Dictionary {
     block: string;
     blockHint: string;
     blockTitle: string;
+    chatTitle: string;
+    clear: string;
+    clearHint: string;
+    clearTitle: string;
+    clearWarning: string;
+    clearConfirm: string;
     blockConfirm: string;
     reportTitle: string;
     reasonLabel: string;
