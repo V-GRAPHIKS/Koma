@@ -184,6 +184,8 @@ export const mediaItems = pgTable(
     releaseYear: smallint('release_year'),
     /** Pages, for a book. */
     totalEpisodes: integer('total_episodes'),
+    /** Books only: it goes on the spine. */
+    author: text('author'),
     updatedAt: timestamp('updated_at', { withTimezone: true })
       .defaultNow()
       .notNull()

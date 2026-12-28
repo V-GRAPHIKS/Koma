@@ -56,6 +56,7 @@ describe('entries.service', () => {
           posterUrl: 'https://image.tmdb.org/t/p/w500/bb.jpg',
           releaseYear: 2008,
           totalEpisodes: 62,
+          author: null,
         },
       });
 
@@ -76,6 +77,7 @@ describe('entries.service', () => {
           posterUrl: 'https://image.tmdb.org/t/p/w500/bb.jpg',
           releaseYear: 2008,
           totalEpisodes: 62,
+          author: null,
         },
       });
     });
@@ -230,6 +232,7 @@ describe('entries.service', () => {
       const result = await createUserEntry('user-uuid-1', forged);
 
       const trusted = {
+        author: null,
         title: 'Breaking Bad',
         posterUrl: 'https://image.tmdb.org/t/p/w500/bb.jpg',
         releaseYear: 2008,
