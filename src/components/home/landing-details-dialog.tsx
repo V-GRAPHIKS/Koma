@@ -56,7 +56,10 @@ export function LandingDetailsDialog({
             transition={SPRING_MODAL}
             className="velvet-surface flex h-[92dvh] w-full min-w-0 max-w-4xl flex-col overflow-hidden rounded-t-3xl border-line-strong text-ink shadow-2xl sm:h-[calc(100dvh-3rem)] sm:rounded-3xl"
           >
+            {/* The key starts each title at the top, even when it opens while
+                the previous one is still animating out. */}
             <LandingMediaDetails
+              key={`${item.source}:${item.type}:${item.externalId}`}
               item={item}
               onClose={onClose}
               onLibraryChange={onLibraryChange}
