@@ -2,7 +2,7 @@
 
 **Live Demo:** [https://koma-list.vercel.app/](https://koma-list.vercel.app/)
 
-**Koma** é um estúdio web *full-stack* widescreen para acompanhamento visual unificado de **filmes**, **séries de TV** e **anime** numa única biblioteca editorial — combinando pesquisa paralela em **TMDB** e **AniList**, atualizações otimistas serializadas, *virtual scrolling* poster-first (2:3), tema escuro **Velvet Cinema**, idioma instantâneo **PT / EN** e perfis públicos partilháveis com estatísticas agregadas em SQL e cartões OpenGraph dinâmicos.
+**Koma** é um estúdio web *full-stack* widescreen para acompanhamento visual unificado de **filmes**, **séries de TV** e **anime** numa única biblioteca editorial — combinando pesquisa paralela em **TMDB** e **AniList**, atualizações otimistas serializadas, *virtual scrolling* poster-first (2:3), tema escuro **Velvet Cinema**, idioma instantâneo **PT / EN**, amigos com mensagens privadas e perfis públicos partilháveis com estatísticas agregadas em SQL e cartões OpenGraph dinâmicos.
 
 ---
 
@@ -10,23 +10,26 @@
 
 - **Catálogo Unificado (TMDB + AniList):** Pesquisa simultânea em REST (TMDB) e GraphQL (AniList) executada exclusivamente no servidor, com normalização num contrato único (`UnifiedMediaItem`) e deduplicação automática.
 - **Cache Relacional Seletiva (`media_items`):** Persistência em PostgreSQL apenas das obras adicionadas pelos utilizadores, com hidratação automática de `totalEpisodes` em séries TMDB e chave composta `(source, external_id, type)`.
-- **Tracking Instantâneo e Sem Race Conditions:** Fila sequencial de mutações otimistas por entrada (`PATCH /api/entries/[id]`) apoiada no último estado confirmado pelo servidor, com transição automática para `completed` ao atingir o último episódio e rollback seguro em caso de falha.
+- **Tracking Instantâneo e Sem Race Conditions:** Fila sequencial de mutações otimistas por entrada (`PATCH /api/entries/[id]`) apoiada no último estado confirmado pelo servidor, com transição automática para `completed` ao atingir o último episódio e rollback seguro em caso de falha. No modal, escolher «Concluído» preenche todas as temporadas, e voltar atrás repõe o progresso anterior.
 - **Modal de Detalhe, Notas e Reviews:** Edição acessível de estado, progresso por episódio, classificação `1–10` e críticas/apontamentos até 2000 caracteres.
-- **Temporadas de Séries de TV (TMDB):** No `EntryDetailModal`, o progresso de uma série TMDB é apresentado e editado por **temporada e episódio**, mantendo-se guardado como um único contador cumulativo (sem alterações ao esquema). Os dados vêm de `GET /api/media/tv-seasons/[externalId]` (validação Zod do ID numérico, *rate limit* por IP, cache `'use cache'` de dias e `Cache-Control` público longo); se o TMDB não responder, a rota devolve uma lista vazia com `no-store` e o modal mantém o controlo de episódios simples.
+- **Temporadas de Séries de TV (TMDB):** No `EntryDetailModal`, o progresso de uma série TMDB é apresentado e editado por **temporada e episódio**, mantendo-se guardado como um único contador cumulativo (sem alterações ao esquema). Os dados vêm de `GET /api/media/tv-seasons/[externalId]` (validação Zod do ID numérico, *rate limit* por IP, cache `'use cache'` de dias e `Cache-Control` público longo); se o TMDB não responder, a rota devolve uma lista vazia com `no-store` e o modal mantém o controlo de episódios simples. Numa série abandonada, o que foi visto fica a verde e o que ficou por ver a laranja.
 - **Identidade Visual "Velvet Cinema" & Marca Koma (apenas tema escuro):** Sistema de tokens semânticos CSS em Tailwind v4 com tema escuro *Velvet Cinema* (`#080705`, `#40434E`, carmesim/vinho `#912F40` / `#702632`, `#FFFFFA` e dourado `#EAB34B`), animações cinematográficas com `framer-motion`, logótipo SVG personalizado (`KomaLogo`), tipografia `Bricolage Grotesque` + `Geist` e script anti-FOUC no `<head>`.
 - **Vitrine Cinematográfica & Hero Rotativo de 5 Tendências (TMDB + AniList):** Serviço server-side `src/lib/showcase/showcase-media.ts` com `'use cache'`: `getShowcaseMedia()` (`cacheLife('days')`) carrega capas e *backdrops* oficiais da vitrine e do painel de autenticação, enquanto `getHeroShowcasePool()` (`cacheLife('hours')`) compõe um pool curado de filmes, séries e anime em tendência (TMDB + AniList, validação Zod e allowlist `image.tmdb.org` / `s4.anilist.co`), alimentando o Hero Stage rotativo de 5 destaques (rotação por lote ao recarregar, a cada 5 minutos ou manualmente via `↻`) com fallback automático para os SVGs/gradientes *Velvet Cinema*. Cada destaque traz sinopse em PT e EN e acompanha o idioma selecionado.
 - **Interface Bilingue Instantânea (`PT | EN`):** Dicionários tipados estritos (`src/lib/i18n/`) com troca em tempo real em toda a aplicação mantendo URLs limpas (`/`, `/library`, `/u/[username]`) e paridade de chaves validada por testes unitários. As sinopses seguem o idioma ativo: em PT usam a tradução do TMDB (pt-PT, com recurso a pt-BR), incluindo para anime, já que o AniList só as publica em inglês (`src/lib/media/portuguese-synopsis.ts`). Se uma ficha não tiver tradução, mostra o texto inglês com a indicação correspondente.
-- **Estúdio Widescreen Poster-First, `<AccountMenu />` Global & Virtual Scrolling:** Workspace `/library` com barra lateral (*rail*) em desktop, barra de navegação inferior (*mobile bottom nav*) em ecrãs pequenos, menu global `<AccountMenu />` unificado em `/`, `/library` e `/u/[username]` (atalhos para Biblioteca, Perfil Público, cópia de link, Definições e Terminar Sessão), cartões *poster-first* limpos (2:3) e alternador de vista **Galeria (até 6 colunas)** e **Compacto (até 4 colunas)** via `@tanstack/react-virtual` + `ResizeObserver`.
-- **Spotlight `⌘K` com Recomendações Rotativas, Filtragem & Nota Média em Tempo Real na `/library`:** Pesquisa global em modal Spotlight (`⌘K` / `Ctrl+K`) que, no estado vazio, apresenta lotes rotativos de 6 tendências em cache (`getSpotlightRecommendations()` sobre `getHeroShowcasePool()`) filtráveis por formato e com botão de atualização; contadores reais por estado, formato e nota média (`scoreSum` / `ratedCount`) calculados em PostgreSQL com atualização otimista instantânea e rollback seguro, atalho `/` para filtro local, pedidos canceláveis (`AbortController`) em `GET /api/entries` e paginação determinística por cursor.
-- **Pesquisa e Fichas na Landing Page:** Barra de pesquisa no menu da página inicial (`Ctrl+K` / `⌘K`), consultável sem conta, para filmes, séries e anime: ano, duração, sinopse, géneros, nota, trailer (YouTube, carregado só ao reproduzir), elenco ou personagens com vozes e galeria de imagens. Com sessão iniciada, a ficha permite adicionar a obra à biblioteca ou removê-la (com confirmação se já tiver nota, crítica ou progresso); não permite avaliar. As capas da Biblioteca Unificada abrem a mesma ficha. Antes de escrever mostra 6 recomendados (filmes, séries e anime), de um conjunto de até 30 tendências, que mudam a cada reload.
+- **Estúdio Widescreen Poster-First, `<AccountMenu />` Global & Virtual Scrolling:** Workspace `/library` com barra lateral (*rail*) em desktop, barra de navegação inferior (*mobile bottom nav*) em ecrãs pequenos, menu global `<AccountMenu />` unificado em `/`, `/library`, `/messages` e `/u/[username]` (atalhos para Biblioteca, Perfil Público, Mensagens, Amigos, cópia de link, Definições e Terminar Sessão), cartões *poster-first* limpos (2:3) e alternador de vista **Galeria (até 7 colunas)** e **Compacto (até 4 colunas)** via `@tanstack/react-virtual` + `ResizeObserver`.
+- **Spotlight `⌘K` com Recomendações Rotativas, Filtragem & Nota Média em Tempo Real na `/library`:** Pesquisa global em modal Spotlight (`⌘K` / `Ctrl+K`) que, no estado vazio, apresenta lotes rotativos de 6 tendências em cache (`getSpotlightRecommendations()` sobre `getHeroShowcasePool()`) filtráveis por formato e com botão de atualização; contadores reais por estado, formato e nota média (`scoreSum` / `ratedCount`) calculados em PostgreSQL com atualização otimista instantânea e rollback seguro, atalho `/` para filtro local, pedidos canceláveis (`AbortController`) em `GET /api/entries` e paginação determinística por cursor. Com a biblioteca vazia, sugere 7 títulos populares que se abrem ou adicionam com um clique e mudam a cada reload.
+- **Pesquisa e Fichas na Landing Page:** Barra de pesquisa no menu da página inicial (`Ctrl+K` / `⌘K`), consultável sem conta, para filmes, séries e anime: ano, duração, sinopse, géneros, nota, trailer (YouTube, carregado só ao reproduzir), elenco ou personagens com vozes e galeria de imagens. Com sessão iniciada, a ficha permite adicionar a obra à biblioteca ou removê-la (com confirmação se já tiver nota, crítica ou progresso); não permite avaliar. As capas da Biblioteca Unificada abrem a mesma ficha. Antes de escrever mostra 6 recomendados (filmes, séries e anime), de um conjunto de até 30 tendências, que mudam a cada reload. A secção «Como funciona» explica o site em seis passos, com um exemplo interativo de progresso, estado e nota.
+- **Amigos (`/library?friends=1`):** Pedidos de amizade a partir do perfil, com aceitar, recusar, cancelar e remover numa lista própria da biblioteca.
+- **Mensagens Privadas (`/messages`):** Conversas de texto entre amigos (até 1000 caracteres por mensagem), com mensagens por ler e opção de limpar a conversa só para quem a limpa. A seta, ou um clique fora da caixa, volta à página anterior. As mensagens novas chegam por *polling*, que abranda sem atividade.
+- **Avisos no Menu da Conta (`GET /api/notifications`):** Contador com as mensagens por ler e os pedidos de amizade por responder, verificado a cada minuto enquanto o separador está visível.
 - **Centro de Definições em 3 Abas (Perfil, Segurança & Portabilidade de Dados):**
-  - **Perfil (`PATCH /api/profile`):** Edição de nome, foto de perfil, foto de capa (JPG/PNG do dispositivo, reduzidas a JPEG no browser e guardadas em PostgreSQL, ou 8 imagens prontas de cada em `public/`; contas sem foto Google começam com uma imagem aleatória) e biografia curta (`bio` até 160 caracteres) com pré-visualização ao vivo e zero exposição de `email`.
+  - **Perfil (`PATCH /api/profile`):** Edição de nome, foto de perfil, foto de capa (JPG/PNG do dispositivo, reduzidas a JPEG no browser e guardadas em PostgreSQL, ou 8 imagens prontas de cada em `public/`; contas sem foto do Google ou do Discord começam com uma imagem aleatória) e biografia curta (`bio` até 160 caracteres) com pré-visualização ao vivo e zero exposição de `email`.
   - **Username e privacidade:** `@username` alterável uma vez a cada 30 dias; com «Perfil privado» só os amigos veem a biblioteca, notas, críticas e estatísticas (`403` em `GET /api/users/[username]`).
   - **Bloquear e denunciar:** No perfil ou na conversa, o menu «⋯» permite denunciar (com motivo) ou bloquear. Um bloqueio termina a amizade, esconde os dois na pesquisa e impede a pessoa bloqueada de ver o perfil e de enviar pedidos ou mensagens. As denúncias e as mensagens de `/support` ficam na base de dados e seguem por email.
-  - **Segurança:** Alteração de palavra-passe (com revogação automática de outras sessões) e **Eliminação Definitiva de Conta** protegida por confirmação de palavra-passe — ou, em contas **Google-only** (sem palavra-passe local), cartão informativo dedicado e confirmação explícita por `@username`.
+  - **Segurança:** Alteração de palavra-passe (com revogação automática de outras sessões) e **Eliminação Definitiva de Conta** protegida por confirmação de palavra-passe — ou, em contas só com **Google** ou **Discord** (sem palavra-passe local), cartão informativo dedicado e confirmação explícita por `@username`.
   - **Dados & Exportação (`GET /api/entries/export`):** Download direto em **JSON** e **CSV RFC 4180 (UTF-8 BOM)** com neutralização de *CSV Formula Injection* (`=`, `+`, `-`, `@`, `\t`, `\r`).
 - **Ciclo Completo de Autenticação & Proteção de Produção:** Entrada com **Google** ou **Discord** (OAuth, só com email confirmado) e geração automática de `username` único a partir do nome; email e palavra-passe só quando há SMTP configurado (ou em desenvolvimento) e *account linking* seguro para emails correspondentes; recuperação de palavra-passe (`/forgot-password` e `/reset-password`) e confirmação de email no registo, com envio por **SMTP** (Gmail gratuito, sem dependências nem domínio próprio; opcional), input com botão Mostrar/Ocultar e medidor de força de 4 segmentos, **Cloudflare Turnstile CAPTCHA** opcional (tema escuro, adaptado a PT/EN), *sliding-window rate limiting* por rota/IP/utilizador (`429 TOO_MANY_REQUESTS`), *security headers* HTTP globais e *health check* (`GET /api/health`).
-- **Perfis Públicos (`/u/[username]`) com Bio & Destaques Top 4:** Cabeçalho editorial com biografia, faixa curada **Destaques / Top Highlights** (top 4 obras com `score >= 8`), KPIs SQL, histograma `1–10`, guarda de concorrência em paginação (`AbortController`), favicon (`src/app/icon.tsx`), Apple Touch Icon (`src/app/apple-icon.tsx`), cartões OpenGraph `1200x630`, `robots.txt`, `sitemap.xml` e páginas legais bilingues (`/privacy` e `/terms`).
+- **Perfis Públicos (`/u/[username]`) com Bio & Destaques Top 6:** Cabeçalho editorial com biografia, faixa curada **Destaques / Top Highlights** (top 6 obras com `score >= 8`), KPIs SQL, histograma `1–10`, guarda de concorrência em paginação (`AbortController`), favicon (`src/app/icon.tsx`), Apple Touch Icon (`src/app/apple-icon.tsx`), cartões OpenGraph `1200x630`, `robots.txt`, `sitemap.xml` e páginas legais bilingues (`/privacy` e `/terms`).
 
 ---
 
@@ -62,15 +65,15 @@ src/
 │   │   ├── reports/            # POST /api/reports/[username] (denunciar)
 │   │   ├── support/            # POST /api/support (contacto, sem conta)
 │   │   ├── health/             # GET /api/health (SELECT 1 + latência PostgreSQL)
-│   │   ├── messages/           # GET /api/messages (conversas), GET/POST/PATCH /api/messages/[username] (ler, enviar, marcar como lidas)
-│   │   ├── unread-messages/    # GET /api/unread-messages (total por ler)
+│   │   ├── messages/           # GET /api/messages (conversas), GET/POST/PATCH/DELETE /api/messages/[username] (ler, enviar, marcar como lidas, limpar)
+│   │   ├── notifications/      # GET /api/notifications (mensagens por ler e pedidos de amizade)
 │   │   ├── media/tv-seasons/   # GET /api/media/tv-seasons/[externalId] (temporadas TMDB em cache)
 │   │   ├── media/details/      # GET /api/media/details/[type]/[externalId] (ficha completa TMDB/AniList em cache)
 │   │   ├── profile/            # PATCH /api/profile (nome, imagens prontas e bio até 160 chars), PUT /api/profile/images/[kind] (foto ou capa)
 │   │   ├── images/[id]/        # GET /api/images/[id] (fotos carregadas pelos utilizadores)
 │   │   ├── search/             # GET /api/search (TMDB + AniList com rate limit)
 │   │   ├── users/              # GET /api/users?q= (pesquisa de utilizadores por nome ou @username)
-│   │   └── users/[username]/   # GET /api/users/[username] (perfil, stats, top 4 highlights e entradas)
+│   │   └── users/[username]/   # GET /api/users/[username] (perfil, stats, top 6 highlights e entradas)
 │   ├── error.tsx & not-found.tsx # Páginas globais editoriais + PT/EN
 │   ├── forgot-password/        # Pedido seguro de recuperação de palavra-passe
 │   ├── reset-password/         # Redefinição de palavra-passe com Suspense + validação de token
@@ -79,19 +82,24 @@ src/
 │   ├── icon.tsx & apple-icon.tsx # Favicon 64x64 e Apple Touch Icon 180x180 da marca Koma via next/og
 │   ├── opengraph-image.tsx     # Cartão OpenGraph 1200x630 da página inicial
 │   ├── library/                # Estúdio autenticado widescreen (rail desktop, bottom nav mobile, Ctrl+K, 3 abas)
-│   ├── login/ & register/      # Autenticação split-screen com Google OAuth opcional, capas reais, toggle de password e Turnstile
-│   └── u/[username]/           # Perfil público com bio, Destaques Top 4, not-found.tsx & opengraph-image.tsx
+│   ├── login/ & register/      # Autenticação split-screen com Google e Discord, capas reais, toggle de password e Turnstile
+│   ├── messages/               # Conversas privadas entre amigos
+│   ├── support/                # Contacto de suporte, sem conta
+│   └── u/[username]/           # Perfil público com bio, Destaques Top 6, not-found.tsx & opengraph-image.tsx
 ├── components/
-│   ├── auth/                   # AuthVisualPanel, GoogleAuthButton, PasswordInput, TurnstileWidget e formulários split-screen
-│   ├── home/                   # LandingView cinematográfica (Hero rotativo de 5 tendências, showcase grid, ranked highlights e rodapé legal)
+│   ├── auth/                   # AuthVisualPanel, SocialAuthButtons (Google e Discord), PasswordInput, TurnstileWidget e formulários split-screen
+│   ├── home/                   # LandingView cinematográfica (Hero rotativo de 5 tendências, pesquisa, capas com ficha, «Como funciona» e rodapé legal)
 │   ├── legal/                  # LegalDocumentView bilingue para Privacidade e Termos
-│   ├── library/                # Workspace (rail + mobile bottom nav), Spotlight ⌘K com recomendações rotativas, cartões e modais animados
-│   ├── profile/                # Header com bio, ProfileHighlightsStrip (Top 4), Stats e biblioteca pública
+│   ├── library/                # Workspace (rail + mobile bottom nav), Spotlight ⌘K com recomendações rotativas, amigos, cartões e modais animados
+│   ├── messages/               # Lista de conversas, conversa aberta e polling
+│   ├── profile/                # Header com bio, ProfileHighlightsStrip (Top 6), Stats e biblioteca pública
 │   ├── providers/              # PreferencesProvider (idioma PT/EN hydration-safe)
-│   └── shared/                 # AccountMenu, KomaLogo (SVG + wordmark), motion-primitives (framer-motion), VirtualizedMediaGrid & LocaleControls
+│   ├── support/                # Formulário de suporte
+│   └── shared/                 # AccountMenu, avisos, KomaLogo (SVG + wordmark), motion-primitives (framer-motion), VirtualizedMediaGrid & LocaleControls
 ├── db/                         # Cliente postgres.js pooled, schema Drizzle e migrações SQL incrementais
 ├── lib/                        # Adaptadores, showcase cacheado (TMDB/AniList), auth + username, segurança, email, serviços e Zod v4
-│   └── media/                  # tv-seasons.ts (mapeamento temporada/episódio) e tv-seasons.service.ts (cache)
+│   ├── media/                  # Fichas completas, sinopses em português e temporadas/episódios (em cache)
+│   └── users/                  # Perfis, amigos, mensagens, bloqueios e imagens de perfil
 └── types/                      # Contratos TypeScript partilhados (DTOs e erros de API)
 ```
 
