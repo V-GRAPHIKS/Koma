@@ -137,6 +137,7 @@ export async function GET(request: NextRequest) {
           posterUrl: mediaItems.posterUrl,
           releaseYear: mediaItems.releaseYear,
           totalEpisodes: mediaItems.totalEpisodes,
+          author: mediaItems.author,
         },
       })
       .from(userEntries)
