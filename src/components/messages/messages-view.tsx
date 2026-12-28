@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { goToPreviousPage } from '@/components/messages/leave-messages';
 import { MessageThread } from '@/components/messages/message-thread';
 import { usePolling } from '@/components/messages/use-polling';
 import { useI18n } from '@/components/providers/preferences-provider';
@@ -19,6 +20,8 @@ const POLL_MS = 15_000;
 
 export function MessagesView({ user }: { user: AccountMenuUser }) {
   const { t } = useI18n();
+  const router = useRouter();
+  const pressedOutsideRef = useRef(false);
   const selected = useSearchParams().get('with');
   const [conversations, setConversations] = useState<ConversationDTO[] | null>(
     null,
@@ -47,6 +50,12 @@ export function MessagesView({ user }: { user: AccountMenuUser }) {
     markActive();
   }, [newestId, markActive]);
 
+  function leave() {
+    if (!goToPreviousPage()) {
+      router.push('/library');
+    }
+  }
+
   return (
     <div className="flex h-dvh min-w-0 flex-col bg-canvas text-ink">
       <header className="velvet-glass relative z-30 shrink-0 border-b border-line">
@@ -65,18 +74,57 @@ export function MessagesView({ user }: { user: AccountMenuUser }) {
         </div>
       </header>
 
-      <main className="mx-auto flex min-h-0 w-full min-w-0 max-w-[1280px] flex-1 md:p-6">
-        <div className="velvet-surface flex min-h-0 w-full min-w-0 overflow-hidden border-line-strong max-md:rounded-none max-md:border-0 md:rounded-3xl">
+      {/* Clicking around the box leaves, like the arrow. The press must start
+          there too, so selecting text and letting go outside does nothing. */}
+      <main
+        onPointerDown={(event) => {
+          pressedOutsideRef.current = event.target === event.currentTarget;
+        }}
+        onClick={(event) => {
+          if (
+            pressedOutsideRef.current &&
+            event.target === event.currentTarget
+          ) {
+            leave();
+          }
+        }}
+        className="flex min-h-0 w-full min-w-0 flex-1 justify-center md:cursor-pointer md:p-6"
+      >
+        <div className="velvet-surface flex min-h-0 w-full min-w-0 max-w-[1232px] cursor-auto overflow-hidden border-line-strong max-md:rounded-none max-md:border-0 md:rounded-3xl">
           <aside
             className={`min-h-0 w-full min-w-0 flex-col md:flex md:w-80 md:shrink-0 md:border-r md:border-line ${
               selected ? 'hidden' : 'flex'
             }`}
           >
             <div className="border-b border-line px-4 py-4">
-              <h1 className="font-display text-lg font-extrabold tracking-tight text-ink">
-                {t.messages.title}
-              </h1>
-              <p className="mt-1 text-sm leading-relaxed text-ink-muted">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={leave}
+                  aria-label={t.messages.leave}
+                  title={t.messages.leave}
+                  className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-line-strong bg-surface text-ink transition hover:border-accent-bright/70 hover:bg-elevated"
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    className="h-4 w-4"
+                  >
+                    <path
+                      d="M13 8H3m4.5-4.5L3 8l4.5 4.5"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </button>
+                <h1 className="min-w-0 truncate font-display text-lg font-extrabold tracking-tight text-ink">
+                  {t.messages.title}
+                </h1>
+              </div>
+              <p className="mt-2.5 text-sm leading-relaxed text-ink-muted">
                 {t.messages.privacyNote}
               </p>
             </div>
@@ -173,6 +221,7 @@ export function MessagesView({ user }: { user: AccountMenuUser }) {
             <MessageThread
               key={selected.toLowerCase()}
               username={selected}
+              viewerUsername={user.username}
               onChanged={refresh}
             />
           ) : (

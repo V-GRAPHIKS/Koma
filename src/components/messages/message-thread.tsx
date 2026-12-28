@@ -22,6 +22,9 @@ import type { MessageDTO, MessageThreadDTO } from '@/types/media';
 
 const POLL_MS = 4_000;
 
+/** Unsent texts, kept while the site is open so leaving does not lose them. */
+const drafts = new Map<string, string>();
+
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, init);
   if (!response.ok) {
@@ -33,9 +36,11 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
 /** One conversation. Mount it with the username as key. */
 export function MessageThread({
   username,
+  viewerUsername,
   onChanged,
 }: {
   username: string;
+  viewerUsername: string;
   /** Something was sent or read: the list of conversations is outdated. */
   onChanged: () => void;
 }) {
@@ -44,13 +49,22 @@ export function MessageThread({
   const url = `/api/messages/${encodeURIComponent(username)}`;
   const [thread, setThread] = useState<MessageThreadDTO | null>(null);
   const [hasLoadFailed, setHasLoadFailed] = useState(false);
-  const [draft, setDraft] = useState('');
+  const draftKey = `${viewerUsername}:${username}`.toLowerCase();
+  const [draft, setDraft] = useState(() => drafts.get(draftKey) ?? '');
   const [isSending, setIsSending] = useState(false);
   const [hasSendFailed, setHasSendFailed] = useState(false);
   const [isLoadingOlder, setIsLoadingOlder] = useState(false);
   const lastReadIdRef = useRef(0);
   const clearedIdRef = useRef(0);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (draft) {
+      drafts.set(draftKey, draft);
+    } else {
+      drafts.delete(draftKey);
+    }
+  }, [draft, draftKey]);
 
   const load = useCallback(
     async (signal?: AbortSignal) => {

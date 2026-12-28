@@ -687,6 +687,7 @@ export interface Dictionary {
     sendError: string;
     retry: string;
     back: string;
+    leave: string;
     youPrefix: string;
     unreadAria: string;
     today: string;
