@@ -1,3 +1,6 @@
+/** Where a game first came out; `multi` when it was several at once. */
+export type GamePlatform = 'playstation' | 'pc' | 'multi';
+
 export interface GameItem {
   /** Steam app id. */
   id: string;

@@ -361,6 +361,8 @@ export function BookStage({
       isCurrent = false;
       stage
         .getAnimations({ subtree: true })
+        // Those from the style sheets, as the disc of a game, start only once.
+        .filter((animation) => !(animation instanceof CSSAnimation))
         .forEach((animation) => animation.cancel());
     };
     // The stage is keyed by book: it opens once.

@@ -1,3 +1,5 @@
+import type { GamePlatform } from '@/types/games';
+
 export type Locale = 'pt' | 'en';
 
 export interface HeroSlideCopy {
@@ -133,6 +135,8 @@ export interface Dictionary {
     summary: string;
     summaryLoading: string;
     noSummary: string;
+    platform: string;
+    platforms: Record<GamePlatform, string>;
     discHint: string;
     discAriaPrefix: string;
     noMedia: string;

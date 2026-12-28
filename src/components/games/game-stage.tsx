@@ -3,6 +3,7 @@
 import { useCallback, useState } from 'react';
 import { BookStage } from '@/components/books/book-stage';
 import { useI18n } from '@/components/providers/preferences-provider';
+import { getGamePlatform } from '@/lib/games/platforms';
 import type { GameDetails, GameItem } from '@/types/games';
 import { GameCaseFront } from './game-case-front';
 import { GameTrailer } from './game-trailer';
@@ -30,7 +31,12 @@ function Leaflet({
     },
     { label: t.games.age, value: details?.pegi ? `PEGI ${details.pegi}` : null },
   ].filter((score) => score.value);
+  const platform = getGamePlatform(game.id);
   const facts = [
+    {
+      label: t.games.platform,
+      value: platform ? t.games.platforms[platform] : null,
+    },
     { label: t.games.released, value: game.releaseYear },
     { label: t.games.studio, value: game.studio },
     { label: t.games.genre, value: details?.genres.join(', ') },
