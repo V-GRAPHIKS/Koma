@@ -30,6 +30,8 @@ const LEAF_GAP = 0.18;
 const LEAF_DELAY_MS = 90;
 const EASE = 'cubic-bezier(.3,.8,.25,1)';
 const TURN_EASE = 'cubic-bezier(.45,.05,.25,1)';
+/** The cover starts to open while the book is still settling into place. */
+const TURN_START = 0.62;
 const FRONT =
   'translate3d(0,0,0) scale3d(1,1,1) rotateX(0deg) rotateY(0deg)';
 
@@ -98,6 +100,16 @@ function play(
   }).finished;
 }
 
+/**
+ * Shows the book without an animation: one on its opacity, even finished,
+ * flattens the book and its pages turn without any depth.
+ */
+function showModel(model: HTMLElement | null) {
+  if (model) {
+    model.style.opacity = '1';
+  }
+}
+
 /** Where the closed book must be to match its spine on the shelf. */
 function shelfTransform(rect: DOMRect, layout: StageLayout, lift = 0): string {
   const scale = rect.height / layout.height;
@@ -112,6 +124,23 @@ function coverTransform(rect: DOMRect, layout: StageLayout): string {
   const x = rect.left + rect.width / 2 - window.innerWidth / 2;
   const y = rect.top + rect.height / 2 - window.innerHeight / 2;
   return `translate3d(${x}px,${y}px,${(-layout.thickness * scale) / 2}px) scale3d(${scale},${scale},${scale}) rotateX(0deg) rotateY(0deg)`;
+}
+
+/** Where the middle of the book lies: open, its spine is centred on screen. */
+function restX(layout: StageLayout): number {
+  return layout.isSpread ? layout.width / 2 : 0;
+}
+
+function restTransform(layout: StageLayout): string {
+  return layout.isSpread
+    ? `translate3d(${restX(layout)}px,0,${-layout.thickness / 2}px) scale3d(1,1,1) rotateX(0deg) rotateY(0deg)`
+    : FRONT;
+}
+
+/** A point between the place the book was picked from and where it rests. */
+function pathX(rect: DOMRect, layout: StageLayout, progress: number): number {
+  const from = rect.left + rect.width / 2 - window.innerWidth / 2;
+  return from + (restX(layout) - from) * progress;
 }
 
 /** Closes the open book and runs `after` once it is back in its place. */
@@ -155,40 +184,44 @@ export function BookStage({
   const phaseRef = useRef<'opening' | 'open' | 'closing'>('opening');
   const { isSpread, width, height, thickness, spine } = layout;
 
-  const turnPages = useCallback(async (isOpening: boolean, duration: number) => {
+  const turnPages = useCallback(async (isOpening: boolean, duration: number, delay = 0) => {
     const stage = stageRef.current;
     if (!stage) {
       return;
     }
-    const { width: w, thickness: depth } = layoutRef.current;
-    const sheets = stage.querySelectorAll('.book-3d-cover, .book-3d-leaf');
+    const { thickness: depth } = layoutRef.current;
+    // The cover comes last in the document, but it is the first to open.
+    const sheets = [
+      ...stage.querySelectorAll('.book-3d-cover'),
+      ...stage.querySelectorAll('.book-3d-leaf'),
+    ];
     const total = sheets.length - 1;
-    const angles = isOpening ? [0, -180] : [-180, 0];
-    const opened = `translate3d(${w / 2}px,0,${-depth / 2}px) scale3d(1,1,1) rotateX(0deg) rotateY(0deg)`;
-    await Promise.all([
-      ...Array.from(sheets, (sheet, index) =>
-        play(
+    await Promise.all(
+      sheets.map((sheet, index) => {
+        const transform = (angle: number) =>
+          `translateZ(${depth / 2 - index * LEAF_GAP}px) rotateY(${angle}deg)`;
+        // The blank leaves fade as they land, to uncover the page on the left.
+        // Never the cover: animating its opacity would flatten its two sides.
+        const frame = (angle: number, opacity: number): Keyframe =>
+          index === 0
+            ? { transform: transform(angle) }
+            : { transform: transform(angle), opacity };
+        const closed = frame(0, 1);
+        const landing = frame(-108, 1);
+        const turned = frame(-180, 0);
+        return play(
           sheet,
-          angles.map((angle) => ({
-            transform: `translateZ(${depth / 2 - index * LEAF_GAP}px) rotateY(${angle}deg)`,
-          })),
+          isOpening
+            ? [closed, { ...landing, offset: 0.6 }, turned]
+            : [turned, { ...landing, offset: 0.4 }, closed],
           Math.max(1, duration - LEAF_DELAY_MS * total),
           TURN_EASE,
           duration > 1
-            ? LEAF_DELAY_MS * (isOpening ? index : total - index)
+            ? delay + LEAF_DELAY_MS * (isOpening ? index : total - index)
             : 0,
-        ),
-      ),
-      play(
-        stage.querySelector('.book-3d'),
-        (isOpening ? [FRONT, opened] : [opened, FRONT]).map((transform) => ({
-          transform,
-          opacity: 1,
-        })),
-        duration,
-        TURN_EASE,
-      ),
-    ]);
+        );
+      }),
+    );
   }, []);
 
   useEffect(() => {
@@ -197,37 +230,50 @@ export function BookStage({
       return;
     }
     let isCurrent = true;
-    const find = (selector: string) => stage.querySelector(selector);
+    const find = (selector: string) =>
+      stage.querySelector<HTMLElement>(selector);
     const current = layoutRef.current;
     const model = find('.book-3d');
     const rect = findOrigin(book, origin)?.getBoundingClientRect();
 
+    const rest = restTransform(current);
+    const turnAfter = (flight: number) =>
+      current.isSpread
+        ? turnPages(true, 1050, flight * TURN_START)
+        : Promise.resolve();
+
     async function openBook() {
+      showModel(model);
       void play(find('.book-stage-veil'), [{ opacity: 0 }, { opacity: 1 }], 520);
+      if (!rect) {
+        // The whole stage, not the book: see `showModel`.
+        play(stage, [{ opacity: 0 }, { opacity: 1 }], 300).catch(() => {});
+      }
       if (rect && origin === 'cover') {
-        await play(
-          model,
-          [
-            { transform: coverTransform(rect, current), opacity: 1 },
-            {
-              transform:
-                'translate3d(0,-10px,60px) scale3d(1,1,1) rotateX(2deg) rotateY(-14deg)',
-              opacity: 1,
-              offset: 0.7,
-            },
-            { transform: FRONT, opacity: 1 },
-          ],
-          820,
-          'cubic-bezier(.4,.05,.25,1)',
-        );
+        await Promise.all([
+          play(
+            model,
+            [
+              { transform: coverTransform(rect, current) },
+              {
+                transform: `translate3d(${pathX(rect, current, 0.7)}px,-10px,60px) scale3d(1,1,1) rotateX(2deg) rotateY(-14deg)`,
+                offset: 0.7,
+              },
+              { transform: rest },
+            ],
+            820,
+            'cubic-bezier(.4,.05,.25,1)',
+          ),
+          turnAfter(820),
+        ]);
       } else if (rect) {
         const start = shelfTransform(rect, current);
         const lifted = shelfTransform(rect, current, rect.height * 0.1);
         await play(
           model,
           [
-            { transform: start, opacity: 1 },
-            { transform: lifted, opacity: 1 },
+            { transform: start },
+            { transform: lifted },
           ],
           240,
           'ease-out',
@@ -235,47 +281,45 @@ export function BookStage({
         if (!isCurrent) {
           return;
         }
-        await play(
-          model,
-          [
-            { transform: lifted, opacity: 1 },
-            {
-              transform:
-                'translate3d(0,-10px,-160px) scale3d(.9,.9,.9) rotateX(5deg) rotateY(58deg)',
-              opacity: 1,
-              offset: 0.45,
-            },
-            {
-              transform:
-                'translate3d(0,0,40px) scale3d(1,1,1) rotateX(2deg) rotateY(-9deg)',
-              opacity: 1,
-              offset: 0.82,
-            },
-            { transform: FRONT, opacity: 1 },
-          ],
-          1050,
-          'cubic-bezier(.4,.05,.25,1)',
-        );
+        await Promise.all([
+          play(
+            model,
+            [
+              { transform: lifted },
+              {
+                transform: `translate3d(${pathX(rect, current, 0.6)}px,-10px,-160px) scale3d(.9,.9,.9) rotateX(5deg) rotateY(58deg)`,
+                offset: 0.45,
+              },
+              {
+                transform: `translate3d(${pathX(rect, current, 0.94)}px,0,40px) scale3d(1,1,1) rotateX(2deg) rotateY(-9deg)`,
+                offset: 0.82,
+              },
+              { transform: rest },
+            ],
+            1050,
+            'cubic-bezier(.4,.05,.25,1)',
+          ),
+          turnAfter(1050),
+        ]);
       } else {
-        await play(
-          model,
-          [
-            {
-              transform:
-                'translate3d(0,60px,0) scale3d(.9,.9,.9) rotateX(6deg) rotateY(62deg)',
-              opacity: 0,
-            },
-            { transform: FRONT, opacity: 1 },
-          ],
-          760,
-        );
+        await Promise.all([
+          play(
+            model,
+            [
+              {
+                transform: `translate3d(${restX(current)}px,60px,0) scale3d(.9,.9,.9) rotateX(6deg) rotateY(62deg)`,
+              },
+              { transform: rest },
+            ],
+            760,
+          ),
+          turnAfter(760),
+        ]);
       }
       if (!isCurrent) {
         return;
       }
-      if (current.isSpread) {
-        await turnPages(true, 1050);
-      } else {
+      if (!current.isSpread) {
         await Promise.all([
           play(model, [{ opacity: 1 }, { opacity: 0 }], 250, EASE, 260),
           play(
@@ -337,6 +381,7 @@ export function BookStage({
         const target = findOrigin(book, origin);
         target?.scrollIntoView({ block: 'nearest' });
         const rect = target?.getBoundingClientRect();
+        const rest = restTransform(current);
         void play(
           stage.querySelector('.book-stage-veil'),
           [{ opacity: 1 }, { opacity: 0 }],
@@ -346,19 +391,17 @@ export function BookStage({
           model,
           rect && origin === 'cover'
             ? [
-                { transform: FRONT, opacity: 1 },
-                { transform: coverTransform(rect, current), opacity: 1 },
+                { transform: rest },
+                { transform: coverTransform(rect, current) },
               ]
             : rect
             ? [
-                { transform: FRONT, opacity: 1 },
+                { transform: rest },
                 {
-                  transform:
-                    'translate3d(0,0,-120px) scale3d(.9,.9,.9) rotateX(3deg) rotateY(50deg)',
-                  opacity: 1,
+                  transform: `translate3d(${pathX(rect, current, 0.6)}px,0,-120px) scale3d(.9,.9,.9) rotateX(3deg) rotateY(50deg)`,
                   offset: 0.4,
                 },
-                { transform: shelfTransform(rect, current), opacity: 1 },
+                { transform: shelfTransform(rect, current) },
               ]
             : [{ opacity: 1 }, { opacity: 0 }],
           rect ? 700 : 260,
@@ -398,6 +441,10 @@ export function BookStage({
     }
     const stage = stageRef.current;
     if (layout.isSpread) {
+      const model = stage?.querySelector('.book-3d') ?? null;
+      const rest = { transform: restTransform(layout) };
+      model?.getAnimations().forEach((animation) => animation.cancel());
+      play(model, [rest, rest], 1).catch(() => {});
       void turnPages(true, 1).catch(() => {});
     } else if (stage) {
       play(stage.querySelector('.book-3d'), [{ opacity: 0 }, { opacity: 0 }], 1).catch(
