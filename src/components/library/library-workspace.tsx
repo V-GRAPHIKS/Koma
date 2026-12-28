@@ -57,6 +57,7 @@ import {
   type EditableUserProfile,
 } from './profile-settings-modal';
 import type { RemoveMediaResult } from './remove-saved-button';
+import { ClearLibraryButton } from './clear-library-button';
 import { FriendsPanel, useFriends } from './friends-panel';
 import { getLibraryVersion } from '@/lib/library-changes';
 
@@ -267,7 +268,11 @@ function applyOptimisticPatch(
       progress: nextProgress,
       score: nextScore,
       review: nextReview,
-      updatedAt: new Date().toISOString(),
+      isFavorite: patch.isFavorite ?? entry.isFavorite,
+      // Like the server: starring a title does not count as an update.
+      updatedAt: Object.keys(patch).some((field) => field !== 'isFavorite')
+        ? new Date().toISOString()
+        : entry.updatedAt,
     },
   };
 }
@@ -1471,6 +1476,17 @@ export function LibraryWorkspace({
     ],
   );
 
+  /** Throws on failure. A full reload then starts every count from zero. */
+  const handleClearLibrary = useCallback(async () => {
+    // A change still being saved must not reach the server after the clearing.
+    await Promise.allSettled(patchQueuesRef.current.values());
+    const response = await fetch('/api/entries/all', { method: 'DELETE' });
+    if (!response.ok) {
+      throw new Error(`Clearing failed with HTTP ${response.status}.`);
+    }
+    window.location.reload();
+  }, []);
+
   async function handleSignOut(): Promise<boolean> {
     try {
       await authClient.signOut();
@@ -1902,6 +1918,14 @@ export function LibraryWorkspace({
                   </>
                 ) : null}
               </div>
+
+              {hasAnyEntries ? (
+                <ClearLibraryButton
+                  variant="sidebar"
+                  total={statusCounts.all}
+                  onClear={handleClearLibrary}
+                />
+              ) : null}
             </div>
           </div>
         </aside>
@@ -2039,6 +2063,12 @@ export function LibraryWorkspace({
                         <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent-bright" />
                         {t.library.updating}
                       </span>
+                    ) : hasAnyEntries ? (
+                      <ClearLibraryButton
+                        variant="toolbar"
+                        total={statusCounts.all}
+                        onClear={handleClearLibrary}
+                      />
                     ) : null}
                   </div>
 

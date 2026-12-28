@@ -44,6 +44,7 @@ describe('entries.service', () => {
           progress: 5,
           score: 8,
           review: 'Muito bom.',
+          favoritedAt: new Date('2026-01-20T09:00:00.000Z'),
           updatedAt,
         },
         media: {
@@ -64,6 +65,7 @@ describe('entries.service', () => {
         progress: 5,
         score: 8,
         review: 'Muito bom.',
+        isFavorite: true,
         updatedAt: '2026-01-15T12:30:00.000Z',
         media: {
           id: 'media-1',

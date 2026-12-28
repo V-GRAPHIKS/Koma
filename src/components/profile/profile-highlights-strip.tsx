@@ -11,8 +11,13 @@ import { PosterImage } from '@/components/shared/poster-image';
 import type { MediaType, UserEntryDTO } from '@/types/media';
 
 interface ProfileHighlightsStripProps {
+  /** The favourites the user chose, first chosen first. */
   highlights: UserEntryDTO[];
+  isOwnProfile: boolean;
 }
+
+/** One row on the widest screens; the rest waits for "Show all". */
+const COLLAPSED_COUNT = 6;
 
 const FORMAT_DOT_CLASSES: Record<MediaType, string> = {
   movie: 'bg-format-movie',
@@ -22,12 +27,14 @@ const FORMAT_DOT_CLASSES: Record<MediaType, string> = {
 
 export function ProfileHighlightsStrip({
   highlights,
+  isOwnProfile,
 }: ProfileHighlightsStripProps) {
   const { t } = useI18n();
   const [selectedHighlight, setSelectedHighlight] =
     useState<UserEntryDTO | null>(null);
+  const [isExpanded, setIsExpanded] = useState(false);
 
-  if (highlights.length === 0) {
+  if (highlights.length === 0 && !isOwnProfile) {
     return null;
   }
 
@@ -57,9 +64,9 @@ export function ProfileHighlightsStrip({
         staggerChildren={0.08}
         className="grid min-w-0 grid-cols-[repeat(2,minmax(0,1fr))] gap-3.5 sm:gap-5 lg:grid-cols-[repeat(4,minmax(0,1fr))] xl:grid-cols-[repeat(6,minmax(0,1fr))]"
       >
-        {highlights.slice(0, 6).map((entry, index) => {
+        {(isExpanded ? highlights : highlights.slice(0, COLLAPSED_COUNT)).map((entry, index) => {
           const rank = index + 1;
-          const rankLabel = `#0${rank}`;
+          const rankLabel = `#${String(rank).padStart(2, '0')}`;
           const isTopOne = rank === 1;
           const hasReview = Boolean(
             entry.review && entry.review.trim().length > 0,
@@ -70,7 +77,9 @@ export function ProfileHighlightsStrip({
               key={entry.id}
               y={18}
               // The last two only complete the wider row.
-              className={index < 4 ? 'min-w-0' : 'hidden min-w-0 xl:block'}
+              className={
+                isExpanded || index < 4 ? 'min-w-0' : 'hidden min-w-0 xl:block'
+              }
             >
               <button
                 type="button"
@@ -152,6 +161,27 @@ export function ProfileHighlightsStrip({
           );
         })}
       </CinemaStagger>
+
+      {highlights.length === 0 ? (
+        <p className="text-sm leading-relaxed text-ink-secondary">
+          {t.publicProfile.highlights.emptyOwnHint}
+        </p>
+      ) : null}
+
+      {highlights.length > 4 ? (
+        <button
+          type="button"
+          aria-expanded={isExpanded}
+          onClick={() => setIsExpanded((current) => !current)}
+          className={`inline-flex h-11 w-full items-center justify-center rounded-xl border border-line-strong bg-surface px-4 text-xs font-semibold leading-none text-ink shadow-xs transition hover:border-accent-bright/70 hover:bg-elevated sm:w-auto ${
+            highlights.length <= COLLAPSED_COUNT ? 'xl:hidden' : ''
+          }`}
+        >
+          {isExpanded
+            ? t.publicProfile.highlights.showLess
+            : `${t.publicProfile.highlights.showAll} (${highlights.length})`}
+        </button>
+      ) : null}
 
       <EntryDetailModal
         entry={selectedHighlight}

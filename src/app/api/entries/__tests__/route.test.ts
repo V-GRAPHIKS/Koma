@@ -61,6 +61,7 @@ const sampleEntry: UserEntryDTO = {
   progress: 4,
   score: 9,
   review: 'Excelente.',
+  isFavorite: false,
   updatedAt: '2026-03-01T12:00:00.000Z',
   media: {
     id: '44444444-4444-4444-8444-444444444444',

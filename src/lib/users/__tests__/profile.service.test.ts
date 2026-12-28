@@ -263,7 +263,7 @@ describe('profile.service', () => {
   });
 
   describe('getUserProfileHighlights', () => {
-    it('returns top rated serialized entries up to limit', async () => {
+    it('returns the favourites the user chose, whatever their score', async () => {
       const updatedAt = new Date('2026-04-01T12:00:00.000Z');
       selectMock.mockImplementationOnce(() => ({
         from: () => ({
@@ -276,8 +276,9 @@ describe('profile.service', () => {
                       id: 'entry-1',
                       status: 'completed',
                       progress: 28,
-                      score: 10,
+                      score: null,
                       review: 'Obra luminosa.',
+                      favoritedAt: updatedAt,
                       updatedAt,
                     },
                     media: {
@@ -298,9 +299,9 @@ describe('profile.service', () => {
         }),
       }));
 
-      const highlights = await getUserProfileHighlights('user-uuid-1', 4);
+      const highlights = await getUserProfileHighlights('user-uuid-1');
       expect(highlights).toHaveLength(1);
-      expect(highlights[0]?.score).toBe(10);
+      expect(highlights[0]?.isFavorite).toBe(true);
       expect(highlights[0]?.media.title).toBe('Sousou no Frieren');
     });
   });

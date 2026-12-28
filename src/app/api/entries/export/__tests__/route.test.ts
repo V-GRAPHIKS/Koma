@@ -180,7 +180,7 @@ describe('GET /api/entries/export', () => {
     );
 
     expect(csvText).toContain(
-      'title,type,source,external_id,release_year,status,progress,total_episodes,score,review,updated_at\r\n',
+      'title,type,source,external_id,release_year,status,progress,total_episodes,score,review,favorite,updated_at\r\n',
     );
     expect(csvText).toContain("'+cmd|calc");
     expect(csvText).toContain(

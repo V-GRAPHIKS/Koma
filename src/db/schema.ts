@@ -207,6 +207,8 @@ export const userEntries = pgTable(
     progress: integer('progress').notNull().default(0),
     score: smallint('score'),
     review: text('review'),
+    /** When it became a favourite, which is also the order on the profile. */
+    favoritedAt: timestamp('favorited_at', { withTimezone: true }),
     updatedAt: timestamp('updated_at', { withTimezone: true })
       .defaultNow()
       .notNull()

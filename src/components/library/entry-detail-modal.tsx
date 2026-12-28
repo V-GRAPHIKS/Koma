@@ -451,6 +451,35 @@ function EntryDetailModalContent({
             ) : null}
           </div>
 
+          {/* Saved at once: it does not wait for "Save changes". */}
+          {!readOnly && onSave ? (
+            <button
+              type="button"
+              aria-pressed={entry.isFavorite}
+              onClick={() => onSave(entry.id, { isFavorite: !entry.isFavorite })}
+              className={`ml-auto inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold leading-none whitespace-nowrap shadow-xs backdrop-blur-md transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                entry.isFavorite
+                  ? 'border-gold/60 bg-gold/15 text-gold hover:border-gold'
+                  : 'border-line-strong bg-surface/95 text-ink hover:border-accent-bright/60 hover:bg-elevated'
+              }`}
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 16 16"
+                fill={entry.isFavorite ? 'currentColor' : 'none'}
+                className="h-4 w-4 shrink-0"
+              >
+                <path
+                  d="M8 1.9l1.9 3.8 4.2.6-3 3 .7 4.2L8 11.5l-3.8 2 .7-4.2-3-3 4.2-.6L8 1.9z"
+                  stroke="currentColor"
+                  strokeWidth="1.4"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              {t.detailModal.favorite}
+            </button>
+          ) : null}
+
           <button
             ref={closeButtonRef}
             type="button"

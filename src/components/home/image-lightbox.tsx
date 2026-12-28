@@ -4,22 +4,19 @@ import { motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useI18n } from '@/components/providers/preferences-provider';
+import { toLargeImage } from '@/lib/large-image';
 
-/** TMDB serves the same picture in several widths; the gallery uses w780. */
-function toLargeImage(src: string): string {
-  return src.startsWith('https://image.tmdb.org/')
-    ? src.replace('/w780/', '/w1280/')
-    : src;
-}
-
-/** One picture over the open dialog. Mount it to open, unmount it to close. */
+/** One picture over the page. Mount it to open, unmount it to close. */
 export function ImageLightbox({
   src,
   alt,
+  isSquare = false,
   onClose,
 }: {
   src: string;
   alt: string;
+  /** Profile photos: always the same large square, however small the file. */
+  isSquare?: boolean;
   onClose: () => void;
 }) {
   const { t } = useI18n();
@@ -74,7 +71,11 @@ export function ImageLightbox({
     >
       <div
         className={`relative cursor-default overflow-hidden rounded-2xl border border-line-strong bg-elevated shadow-2xl ${
-          isLoaded ? '' : 'velvet-shimmer aspect-video w-full max-w-4xl'
+          isSquare
+            ? `aspect-square w-[min(100%,calc(100dvh-1.5rem),32rem)] ${isLoaded ? '' : 'velvet-shimmer'}`
+            : isLoaded
+              ? ''
+              : 'velvet-shimmer aspect-video w-full max-w-4xl'
         }`}
       >
         {/* Straight from the source: optimizing a one-off view is a waste. */}
@@ -82,6 +83,7 @@ export function ImageLightbox({
         <img
           src={currentSrc}
           alt={alt}
+          referrerPolicy="no-referrer"
           onLoad={() => setIsLoaded(true)}
           onError={() => {
             if (currentSrc === src) {
@@ -91,9 +93,11 @@ export function ImageLightbox({
             }
           }}
           className={
-            isLoaded
-              ? 'block h-auto max-h-[calc(100dvh-1.5rem)] w-auto max-w-full sm:max-h-[calc(100dvh-4rem)]'
-              : 'absolute inset-0 opacity-0'
+            !isLoaded
+              ? 'absolute inset-0 opacity-0'
+              : isSquare
+                ? 'block h-full w-full object-cover'
+                : 'block h-auto max-h-[calc(100dvh-1.5rem)] w-auto max-w-full sm:max-h-[calc(100dvh-4rem)]'
           }
         />
         <button
