@@ -49,6 +49,8 @@ describe('sign-in methods', () => {
 
   it('previews the production page only outside production', () => {
     vi.stubEnv('PREVIEW_SOCIAL_SIGN_IN', 'true');
+    vi.stubEnv('PREVIEW_ACCOUNT_EMAIL', 'demo@koma.test');
+    vi.stubEnv('PREVIEW_ACCOUNT_PASSWORD', 'made-up');
     expect(getSignInMethods()).toEqual({
       google: false,
       discord: false,
@@ -60,6 +62,7 @@ describe('sign-in methods', () => {
       google: true,
       discord: true,
       password: false,
+      previewAccount: { email: 'demo@koma.test', password: 'made-up' },
     });
   });
 

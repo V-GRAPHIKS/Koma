@@ -4,6 +4,8 @@ export interface SignInMethods {
   google: boolean;
   discord: boolean;
   password: boolean;
+  /** Preview only: the made-up local account behind every button. */
+  previewAccount?: { email: string; password: string };
 }
 
 function readCredentials(provider: 'GOOGLE' | 'DISCORD') {
@@ -21,8 +23,8 @@ export function isPasswordAuthEnabled(): boolean {
 }
 
 /**
- * Shows the sign-in pages as they look in production, without its keys. It only
- * changes what is on screen: the buttons do not sign in. Never in production.
+ * Shows the sign-in pages as they look in production, without its keys. The
+ * buttons enter a made-up account of the local database. Never in production.
  */
 function isSignInPreview(): boolean {
   return (
@@ -33,7 +35,14 @@ function isSignInPreview(): boolean {
 
 export function getSignInMethods(): SignInMethods {
   if (isSignInPreview()) {
-    return { google: true, discord: true, password: false };
+    const email = process.env.PREVIEW_ACCOUNT_EMAIL?.trim();
+    const password = process.env.PREVIEW_ACCOUNT_PASSWORD;
+    return {
+      google: true,
+      discord: true,
+      password: false,
+      ...(email && password ? { previewAccount: { email, password } } : {}),
+    };
   }
   return {
     google: readCredentials('GOOGLE') !== null,
