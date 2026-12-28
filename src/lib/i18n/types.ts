@@ -137,7 +137,8 @@ export interface Dictionary {
     noSummary: string;
     platform: string;
     platforms: Record<GamePlatform, string>;
-    discHint: string;
+    watchTrailer: string;
+    viewPictures: string;
     discAriaPrefix: string;
     noMedia: string;
     trailer: string;

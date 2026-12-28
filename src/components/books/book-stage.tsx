@@ -32,8 +32,11 @@ const EASE = 'cubic-bezier(.3,.8,.25,1)';
 const TURN_EASE = 'cubic-bezier(.45,.05,.25,1)';
 /** The cover starts to open while the book is still settling into place. */
 const TURN_START = 0.62;
-/** A game case is slim, whatever the game, and has no pages to turn. */
-const CASE_THICKNESS = 24;
+/** A game case is always as thick for its width, and has no pages to turn. */
+const CASE_DEPTH = 0.1;
+/** How far a case turns in the air, enough to show its spine. */
+const CASE_TILT = 'rotateX(7deg) rotateY(38deg)';
+const CASE_HOVER_TILT = 26;
 const CASE_TURN_MS = 850;
 const FRONT =
   'translate3d(0,0,0) scale3d(1,1,1) rotateX(0deg) rotateY(0deg)';
@@ -41,6 +44,8 @@ const FRONT =
 interface StageLayout {
   /** Two open pages; phones get a single sheet instead. */
   isSpread: boolean;
+  /** Two halves joined at the spine, instead of a thin cover on a block. */
+  isCase: boolean;
   width: number;
   height: number;
   thickness: number;
@@ -71,9 +76,10 @@ function measureLayout(
     : getSpineSize(toSpineBook(book), viewWidth);
   return {
     isSpread,
+    isCase,
     width,
     height,
-    thickness: isCase ? CASE_THICKNESS : (spine.width * height) / spine.height,
+    thickness: isCase ? width * CASE_DEPTH : (spine.width * height) / spine.height,
     spine,
   };
 }
@@ -126,11 +132,16 @@ function shelfTransform(rect: DOMRect, layout: StageLayout, lift = 0): string {
 }
 
 /** Where the closed book must be to match its cover on display. */
-function coverTransform(rect: DOMRect, layout: StageLayout): string {
+function coverTransform(rect: DOMRect, layout: StageLayout, tilt = 0): string {
   const scale = rect.height / layout.height;
   const x = rect.left + rect.width / 2 - window.innerWidth / 2;
   const y = rect.top + rect.height / 2 - window.innerHeight / 2;
-  return `translate3d(${x}px,${y}px,${(-layout.thickness * scale) / 2}px) scale3d(${scale},${scale},${scale}) rotateX(0deg) rotateY(0deg)`;
+  return `translate3d(${x}px,${y}px,${(-layout.thickness * scale) / 2}px) scale3d(${scale},${scale},${scale}) rotateX(0deg) rotateY(${tilt}deg)`;
+}
+
+/** The height at which the front turns: a case opens around its middle. */
+function hingeZ(layout: StageLayout): number {
+  return layout.isCase ? 0 : layout.thickness / 2;
 }
 
 /** Where the middle of the book lies: open, its spine is centred on screen. */
@@ -140,7 +151,7 @@ function restX(layout: StageLayout): number {
 
 function restTransform(layout: StageLayout): string {
   return layout.isSpread
-    ? `translate3d(${restX(layout)}px,0,${-layout.thickness / 2}px) scale3d(1,1,1) rotateX(0deg) rotateY(0deg)`
+    ? `translate3d(${restX(layout)}px,0,${-hingeZ(layout)}px) scale3d(1,1,1) rotateX(0deg) rotateY(0deg)`
     : FRONT;
 }
 
@@ -148,6 +159,26 @@ function restTransform(layout: StageLayout): string {
 function pathX(rect: DOMRect, layout: StageLayout, progress: number): number {
   const from = rect.left + rect.width / 2 - window.innerWidth / 2;
   return from + (restX(layout) - from) * progress;
+}
+
+/** The four plastic walls of one half of a case, with its half of the spine. */
+function CaseEdges({
+  half,
+  spine,
+}: {
+  half: 'lid' | 'base';
+  spine: ReactNode;
+}) {
+  return (
+    <div className="case-edges" data-half={half} aria-hidden="true">
+      <div className="case-edge case-edge-top" />
+      <div className="case-edge case-edge-bottom" />
+      <div className="case-edge case-edge-fore" />
+      <div className="case-edge case-edge-spine">
+        <div className="case-edge-print">{spine}</div>
+      </div>
+    </div>
+  );
 }
 
 /** Closes the open book and runs `after` once it is back in its place. */
@@ -170,6 +201,7 @@ export function BookStage({
   left,
   right,
   caseFront,
+  caseSpine,
   onClosed,
 }: {
   book: ShelfBook;
@@ -178,8 +210,9 @@ export function BookStage({
   readShare?: number;
   left: ReactNode;
   right: ReactNode;
-  /** The front of a game case: opens a case instead of a book. */
+  /** What is printed on a game case: opens a case instead of a book. */
   caseFront?: ReactNode;
+  caseSpine?: ReactNode;
   onClosed: () => void;
 }) {
   const { t } = useI18n();
@@ -202,7 +235,7 @@ export function BookStage({
     if (!stage) {
       return;
     }
-    const { thickness: depth } = layoutRef.current;
+    const hinge = hingeZ(layoutRef.current);
     // The cover comes last in the document, but it is the first to open.
     const sheets = [
       ...stage.querySelectorAll('.book-3d-cover'),
@@ -212,7 +245,7 @@ export function BookStage({
     await Promise.all(
       sheets.map((sheet, index) => {
         const transform = (angle: number) =>
-          `translateZ(${depth / 2 - index * LEAF_GAP}px) rotateY(${angle}deg)`;
+          `translateZ(${hinge - index * LEAF_GAP}px) rotateY(${angle}deg)`;
         // The blank leaves fade as they land, to uncover the page on the left.
         // Never the cover: animating its opacity would flatten its two sides.
         const frame = (angle: number, opacity: number): Keyframe =>
@@ -247,7 +280,11 @@ export function BookStage({
       stage.querySelector<HTMLElement>(selector);
     const current = layoutRef.current;
     const model = find('.book-3d');
-    const rect = findOrigin(book, origin)?.getBoundingClientRect();
+    const source = findOrigin(book, origin);
+    const rect = source?.getBoundingClientRect();
+    // A case under the cursor is already turned on the page.
+    const startTilt =
+      isCase && source?.matches(':hover') ? CASE_HOVER_TILT : 0;
 
     const rest = restTransform(current);
     const turnAfter = (flight: number) =>
@@ -267,17 +304,17 @@ export function BookStage({
           play(
             model,
             [
-              { transform: coverTransform(rect, current) },
+              { transform: coverTransform(rect, current, startTilt) },
               {
-                transform: `translate3d(${pathX(rect, current, 0.7)}px,-10px,60px) scale3d(1,1,1) rotateX(2deg) rotateY(-14deg)`,
+                transform: `translate3d(${pathX(rect, current, 0.7)}px,-10px,60px) scale3d(1,1,1) ${isCase ? CASE_TILT : 'rotateX(2deg) rotateY(-14deg)'}`,
                 offset: 0.7,
               },
               { transform: rest },
             ],
-            820,
+            isCase ? 1100 : 820,
             'cubic-bezier(.4,.05,.25,1)',
           ),
-          turnAfter(820),
+          turnAfter(isCase ? 1100 : 820),
         ]);
       } else if (rect) {
         const start = shelfTransform(rect, current);
@@ -407,6 +444,14 @@ export function BookStage({
           rect && origin === 'cover'
             ? [
                 { transform: rest },
+                ...(current.isCase
+                  ? [
+                      {
+                        transform: `translate3d(${pathX(rect, current, 0.6)}px,0,0) scale3d(.8,.8,.8) ${CASE_TILT}`,
+                        offset: 0.4,
+                      },
+                    ]
+                  : []),
                 { transform: coverTransform(rect, current) },
               ]
             : rect
@@ -502,20 +547,24 @@ export function BookStage({
       <div className="book-stage-veil" />
       <div className="book-3d">
         <div className="book-3d-side book-3d-rear" />
-        <div className="book-3d-side book-3d-fore" />
-        <div className="book-3d-side book-3d-top" />
-        <div className="book-3d-side book-3d-spine">
-          {isCase ? null : (
-            <div
-              style={{
-                transform: `scale(${height / spine.height})`,
-                transformOrigin: '0 0',
-              }}
-            >
-              <SpineFace book={book} size={spine} />
+        {isCase ? (
+          <CaseEdges half="base" spine={caseSpine} />
+        ) : (
+          <>
+            <div className="book-3d-side book-3d-fore" />
+            <div className="book-3d-side book-3d-top" />
+            <div className="book-3d-side book-3d-spine">
+              <div
+                style={{
+                  transform: `scale(${height / spine.height})`,
+                  transformOrigin: '0 0',
+                }}
+              >
+                <SpineFace book={book} size={spine} />
+              </div>
             </div>
-          )}
-        </div>
+          </>
+        )}
         <div className="book-3d-side book-3d-right">
           {isSpread ? (
             <>
@@ -548,7 +597,10 @@ export function BookStage({
             ) : null}
           </div>
           {isCase ? (
-            <div className="book-3d-front">{caseFront}</div>
+            <>
+              <div className="book-3d-front">{caseFront}</div>
+              <CaseEdges half="lid" spine={caseSpine} />
+            </>
           ) : (
             <BookCover
               book={book}

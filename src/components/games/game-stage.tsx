@@ -1,13 +1,13 @@
-'use client';
+"use client";
 
-import { useCallback, useState } from 'react';
-import { BookStage } from '@/components/books/book-stage';
-import { useI18n } from '@/components/providers/preferences-provider';
-import { getGamePlatform } from '@/lib/games/platforms';
-import type { GameDetails, GameItem } from '@/types/games';
-import { GameCaseFront } from './game-case-front';
-import { GameTrailer } from './game-trailer';
-import { useGameDetails } from './use-game-details';
+import { useCallback, useState } from "react";
+import { BookStage } from "@/components/books/book-stage";
+import { useI18n } from "@/components/providers/preferences-provider";
+import { getGamePlatform } from "@/lib/games/platforms";
+import type { GameDetails, GameItem } from "@/types/games";
+import { GameCaseFront, GameCaseSpine } from "./game-case-front";
+import { GameTrailer } from "./game-trailer";
+import { useGameDetails } from "./use-game-details";
 
 /** The paper that comes on the left side of the case. */
 function Leaflet({
@@ -29,7 +29,10 @@ function Leaflet({
       label: t.games.players,
       value: game.positiveShare ? `${game.positiveShare}%` : null,
     },
-    { label: t.games.age, value: details?.pegi ? `PEGI ${details.pegi}` : null },
+    {
+      label: t.games.age,
+      value: details?.pegi ? `PEGI ${details.pegi}` : null,
+    },
   ].filter((score) => score.value);
   const platform = getGamePlatform(game.id);
   const facts = [
@@ -39,12 +42,14 @@ function Leaflet({
     },
     { label: t.games.released, value: game.releaseYear },
     { label: t.games.studio, value: game.studio },
-    { label: t.games.genre, value: details?.genres.join(', ') },
+    { label: t.games.genre, value: details?.genres.join(", ") },
   ].filter((fact) => fact.value);
   const picture = details?.images[0]?.thumbnailUrl;
 
   return (
     <article className="game-leaflet">
+      <span aria-hidden="true" className="game-clip" data-side="left" />
+      <span aria-hidden="true" className="game-clip" data-side="right" />
       <div className="game-leaflet-picture">
         {picture ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -112,29 +117,40 @@ export function GameStage({
         }}
         origin="cover"
         caseFront={<GameCaseFront game={game} />}
+        caseSpine={<GameCaseSpine game={game} />}
         onClosed={onClosed}
-        left={
-          <Leaflet game={game} details={details} isLoading={isLoading} />
-        }
+        left={<Leaflet game={game} details={details} isLoading={isLoading} />}
         right={
           <div className="game-tray">
-            <button
-              type="button"
-              className="game-disc"
-              disabled={!hasMedia}
-              onClick={() => setIsPlaying(true)}
-              aria-label={`${t.games.discAriaPrefix} ${game.title}`}
-            >
-              <span
-                className="game-disc-face"
-                style={{ backgroundImage: `url("${game.coverUrl}")` }}
-              />
-              <span className="game-disc-shine" />
-              <span className="game-disc-hub" />
-            </button>
-            <p className="game-tray-hint">
-              {isLoading || hasMedia ? t.games.discHint : t.games.noMedia}
-            </p>
+            <div className="game-well">
+              <button
+                type="button"
+                className="game-disc"
+                disabled={!hasMedia}
+                onClick={() => setIsPlaying(true)}
+                aria-label={`${t.games.discAriaPrefix} ${game.title}`}
+              >
+                <span
+                  className="game-disc-face"
+                  style={{ backgroundImage: `url("${game.coverUrl}")` }}
+                />
+                <span className="game-disc-shine" />
+                <span className="game-disc-hub" />
+                {hasMedia ? (
+                  <span className="game-disc-play">
+                    <svg viewBox="0 0 12 12" fill="currentColor">
+                      <path d="M2.5 1.2v9.6L10.8 6z" />
+                    </svg>
+                    {details?.trailer
+                      ? t.games.watchTrailer
+                      : t.games.viewPictures}
+                  </span>
+                ) : null}
+              </button>
+            </div>
+            {isLoading || hasMedia ? null : (
+              <p className="game-tray-hint">{t.games.noMedia}</p>
+            )}
           </div>
         }
       />

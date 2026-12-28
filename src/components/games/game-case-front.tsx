@@ -1,6 +1,6 @@
-import Image from 'next/image';
-import { getGamePlatform } from '@/lib/games/platforms';
-import type { GameItem } from '@/types/games';
+import Image from "next/image";
+import { getGamePlatform } from "@/lib/games/platforms";
+import type { GameItem, GamePlatform } from "@/types/games";
 
 function PlayStationSymbol() {
   return (
@@ -25,6 +25,32 @@ function ComputerSymbol() {
   );
 }
 
+function PlatformSymbol({ platform }: { platform: GamePlatform | null }) {
+  return platform === "playstation" ? (
+    <PlayStationSymbol />
+  ) : platform === "pc" ? (
+    <ComputerSymbol />
+  ) : null;
+}
+
+/** The printed spine of a case, read from top to bottom. */
+export function GameCaseSpine({ game }: { game: GameItem }) {
+  const platform = getGamePlatform(game.id);
+
+  return (
+    <span
+      aria-hidden="true"
+      className="game-case-spine"
+      data-platform={platform ?? undefined}
+    >
+      <span className="game-case-spine-top">
+        <PlatformSymbol platform={platform} />
+      </span>
+      <span className="game-case-spine-title">{game.title}</span>
+    </span>
+  );
+}
+
 /**
  * The printed front of a case, the same on display and when it opens. Its
  * colour and symbol tell the platform the game was first made for.
@@ -39,13 +65,10 @@ export function GameCaseFront({ game }: { game: GameItem }) {
       data-platform={platform ?? undefined}
     >
       <span className="game-case-band">
-        {platform === 'playstation' ? (
+        {platform === "playstation" || platform === "pc" ? (
           <span className="game-case-brand">
-            <PlayStationSymbol /> PlayStation
-          </span>
-        ) : platform === 'pc' ? (
-          <span className="game-case-brand">
-            <ComputerSymbol /> PC
+            <PlatformSymbol platform={platform} />
+            {platform === "pc" ? "PC" : "PlayStation"}
           </span>
         ) : (
           <>
@@ -63,7 +86,7 @@ export function GameCaseFront({ game }: { game: GameItem }) {
           className="object-cover"
         />
       </span>
-      {platform === 'multi' ? (
+      {platform === "multi" ? (
         <span className="game-case-tag">Multiplatform</span>
       ) : null}
     </span>
