@@ -1,6 +1,11 @@
 import { cacheLife } from 'next/cache';
 import type { GameDetails, GameItem } from '@/types/games';
-import { fetchGameDetails, fetchGames, fetchMostPlayedIds } from './steam';
+import {
+  fetchGameDetails,
+  fetchGames,
+  fetchGameSearch,
+  fetchMostPlayedIds,
+} from './steam';
 
 /**
  * Games that marked the PS4, by Steam app id. The year is the original one:
@@ -42,6 +47,11 @@ function logFailure(scope: string, error: unknown): void {
   );
 }
 
+function withOriginalYear(game: GameItem): GameItem {
+  const releaseYear = PS4_CLASSICS.get(Number(game.id)) ?? game.releaseYear;
+  return { ...game, releaseYear };
+}
+
 export async function getClassicGames(): Promise<GameItem[]> {
   'use cache';
 
@@ -49,10 +59,7 @@ export async function getClassicGames(): Promise<GameItem[]> {
     const games = await fetchGames([...PS4_CLASSICS.keys()]);
     if (games.length > 0) {
       cacheLife('days');
-      return games.map((game) => ({
-        ...game,
-        releaseYear: PS4_CLASSICS.get(Number(game.id)) ?? game.releaseYear,
-      }));
+      return games.map(withOriginalYear);
     }
   } catch (error) {
     logFailure('getClassicGames', error);
@@ -79,6 +86,14 @@ export async function getMostPlayedGames(): Promise<GameItem[]> {
   }
   cacheLife(RETRY_SOON);
   return [];
+}
+
+/** Failures throw, so they are never cached. */
+export async function searchGames(query: string): Promise<GameItem[]> {
+  'use cache';
+
+  cacheLife('hours');
+  return (await fetchGameSearch(query)).map(withOriginalYear);
 }
 
 /** Failures throw, so they are never cached. */

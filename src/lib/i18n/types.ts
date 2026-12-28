@@ -119,6 +119,9 @@ export interface Dictionary {
     books: string;
   };
   games: {
+    searchPlaceholder: string;
+    searchAria: string;
+    searchHint: string;
     classicsTitle: string;
     classicsSubtitle: string;
     popularTitle: string;

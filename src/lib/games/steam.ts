@@ -3,6 +3,8 @@ import type { GameDetails, GameItem } from '@/types/games';
 
 const ITEMS_URL =
   'https://api.steampowered.com/IStoreBrowseService/GetItems/v1';
+const SEARCH_URL =
+  'https://api.steampowered.com/IStoreQueryService/SearchSuggestions/v1';
 const MOST_PLAYED_URL =
   'https://api.steampowered.com/ISteamChartsService/GetMostPlayedGames/v1';
 const DETAILS_URL = 'https://store.steampowered.com/api/appdetails';
@@ -10,6 +12,16 @@ const ASSETS_URL = 'https://shared.akamai.steamstatic.com/store_item_assets/';
 const TIMEOUT_MS = 8000;
 const GAME_TYPE = 0;
 const MAX_IMAGES = 14;
+const MAX_FOUND = 24;
+const ITEM_OPTIONS = {
+  context: { language: 'english', country_code: 'PT' },
+  data_request: {
+    include_assets: true,
+    include_basic_info: true,
+    include_release: true,
+    include_reviews: true,
+  },
+};
 /** Steam's own labels for adult-only and frequent sexual content. */
 const HIDDEN_DESCRIPTORS = [3, 4];
 
@@ -106,32 +118,34 @@ export function toGameItem(value: unknown): GameItem | null {
   };
 }
 
+async function fetchItems(url: string, input: object): Promise<GameItem[]> {
+  const query = encodeURIComponent(
+    JSON.stringify({ ...ITEM_OPTIONS, ...input }),
+  );
+  const { response } = itemsSchema.parse(
+    await fetchJson(`${url}?input_json=${query}`),
+  );
+  return response.store_items.map(toGameItem).filter((game) => game !== null);
+}
+
 /** In the order asked for, without the ones that Steam does not show. */
 export async function fetchGames(ids: readonly number[]): Promise<GameItem[]> {
-  const input = {
+  const items = await fetchItems(ITEMS_URL, {
     ids: ids.map((appid) => ({ appid })),
-    context: { language: 'english', country_code: 'PT' },
-    data_request: {
-      include_assets: true,
-      include_basic_info: true,
-      include_release: true,
-      include_reviews: true,
-    },
-  };
-  const { response } = itemsSchema.parse(
-    await fetchJson(
-      `${ITEMS_URL}?input_json=${encodeURIComponent(JSON.stringify(input))}`,
-    ),
-  );
-  const games = new Map(
-    response.store_items
-      .map(toGameItem)
-      .filter((game) => game !== null)
-      .map((game) => [game.id, game]),
-  );
+  });
+  const games = new Map(items.map((game) => [game.id, game]));
   return ids
     .map((id) => games.get(String(id)))
     .filter((game) => game !== undefined);
+}
+
+/** Only games: no soundtracks, extra content or software. */
+export async function fetchGameSearch(query: string): Promise<GameItem[]> {
+  return fetchItems(SEARCH_URL, {
+    search_term: query,
+    max_results: MAX_FOUND,
+    filters: { type_filters: { include_games: true } },
+  });
 }
 
 export async function fetchMostPlayedIds(): Promise<number[]> {

@@ -1,13 +1,13 @@
-"use client";
+'use client';
 
-import { useCallback, useState } from "react";
-import { BookStage } from "@/components/books/book-stage";
-import { useI18n } from "@/components/providers/preferences-provider";
-import { getGamePlatform } from "@/lib/games/platforms";
-import type { GameDetails, GameItem } from "@/types/games";
-import { GameCaseFront, GameCaseSpine } from "./game-case-front";
-import { GameTrailer } from "./game-trailer";
-import { useGameDetails } from "./use-game-details";
+import { useCallback, useState } from 'react';
+import { BookStage } from '@/components/books/book-stage';
+import { useI18n } from '@/components/providers/preferences-provider';
+import { getGamePlatform } from '@/lib/games/platforms';
+import type { GameDetails, GameItem } from '@/types/games';
+import { GameCaseFront, GameCaseSpine } from './game-case-front';
+import { GameTrailer } from './game-trailer';
+import { useGameDetails } from './use-game-details';
 
 /** The paper that comes on the left side of the case. */
 function Leaflet({
@@ -42,7 +42,7 @@ function Leaflet({
     },
     { label: t.games.released, value: game.releaseYear },
     { label: t.games.studio, value: game.studio },
-    { label: t.games.genre, value: details?.genres.join(", ") },
+    { label: t.games.genre, value: details?.genres.join(', ') },
   ].filter((fact) => fact.value);
   const picture = details?.images[0]?.thumbnailUrl;
 

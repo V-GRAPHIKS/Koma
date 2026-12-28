@@ -85,6 +85,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
       books: 'Livros',
     },
     games: {
+      searchPlaceholder: 'Pesquisar jogos…',
+      searchAria: 'Pesquisa de jogos',
+      searchHint: 'Escreve pelo menos 2 caracteres e escolhe um jogo para abrir a caixa.',
       classicsTitle: 'Os grandes da PS4',
       classicsSubtitle: 'Escolhe uma caixa para abrir o jogo.',
       popularTitle: 'Mais jogados agora',
@@ -1145,6 +1148,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
       books: 'Books',
     },
     games: {
+      searchPlaceholder: 'Search games…',
+      searchAria: 'Game search',
+      searchHint: 'Type at least 2 characters and pick a game to open its case.',
       classicsTitle: 'PS4 greats',
       classicsSubtitle: 'Pick a case to open the game.',
       popularTitle: 'Most played now',

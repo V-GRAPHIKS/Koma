@@ -1,6 +1,6 @@
-import Image from "next/image";
-import { getGamePlatform } from "@/lib/games/platforms";
-import type { GameItem, GamePlatform } from "@/types/games";
+import Image from 'next/image';
+import { getGamePlatform } from '@/lib/games/platforms';
+import type { GameItem, GamePlatform } from '@/types/games';
 
 function PlayStationSymbol() {
   return (
@@ -26,9 +26,9 @@ function ComputerSymbol() {
 }
 
 function PlatformSymbol({ platform }: { platform: GamePlatform | null }) {
-  return platform === "playstation" ? (
+  return platform === 'playstation' ? (
     <PlayStationSymbol />
-  ) : platform === "pc" ? (
+  ) : platform === 'pc' ? (
     <ComputerSymbol />
   ) : null;
 }
@@ -65,10 +65,10 @@ export function GameCaseFront({ game }: { game: GameItem }) {
       data-platform={platform ?? undefined}
     >
       <span className="game-case-band">
-        {platform === "playstation" || platform === "pc" ? (
+        {platform === 'playstation' || platform === 'pc' ? (
           <span className="game-case-brand">
             <PlatformSymbol platform={platform} />
-            {platform === "pc" ? "PC" : "PlayStation"}
+            {platform === 'pc' ? 'PC' : 'PlayStation'}
           </span>
         ) : (
           <>
@@ -86,7 +86,7 @@ export function GameCaseFront({ game }: { game: GameItem }) {
           className="object-cover"
         />
       </span>
-      {platform === "multi" ? (
+      {platform === 'multi' ? (
         <span className="game-case-tag">Multiplatform</span>
       ) : null}
     </span>

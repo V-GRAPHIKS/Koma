@@ -1,16 +1,15 @@
-"use client";
+'use client';
 
-import { useCallback, useState, type ReactNode } from "react";
-import { DisplayCarousel } from "@/components/books/display-carousel";
-import { LandingSearch } from "@/components/home/landing-search";
-import { useI18n } from "@/components/providers/preferences-provider";
-import { SiteFooter } from "@/components/shared/site-footer";
-import { SiteHeader } from "@/components/shared/site-header";
-import type { GameItem } from "@/types/games";
-import type { UnifiedMediaItem } from "@/types/media";
-import { GameCaseFront, GameCaseSpine } from "./game-case-front";
-import { GameStage } from "./game-stage";
-import "./games.css";
+import { useCallback, useState, type ReactNode } from 'react';
+import { DisplayCarousel } from '@/components/books/display-carousel';
+import { LandingSearch } from '@/components/home/landing-search';
+import { useI18n } from '@/components/providers/preferences-provider';
+import { SiteFooter } from '@/components/shared/site-footer';
+import { SiteHeader } from '@/components/shared/site-header';
+import type { GameItem } from '@/types/games';
+import { GameCaseFront, GameCaseSpine } from './game-case-front';
+import { GameStage } from './game-stage';
+import './games.css';
 
 function GameRow({
   title,
@@ -67,7 +66,7 @@ function GameRow({
                   {game.title}
                 </strong>
                 <span className="block truncate text-xs text-ink-secondary">
-                  {[game.studio, game.releaseYear].filter(Boolean).join(" · ")}
+                  {[game.studio, game.releaseYear].filter(Boolean).join(' · ')}
                 </span>
               </span>
             </button>
@@ -81,12 +80,10 @@ function GameRow({
 export function GamesView({
   classicGames,
   popularGames,
-  searchRecommendations,
   headerNavSlot,
 }: {
   classicGames: GameItem[];
   popularGames: GameItem[];
-  searchRecommendations: UnifiedMediaItem[];
   headerNavSlot: ReactNode;
 }) {
   const { t } = useI18n();
@@ -98,7 +95,13 @@ export function GamesView({
     <div className="relative flex min-h-screen w-full min-w-0 flex-1 flex-col overflow-x-clip bg-canvas text-ink">
       <SiteHeader
         section="games"
-        search={<LandingSearch recommendations={searchRecommendations} />}
+        search={
+          <LandingSearch
+            section="games"
+            recommendations={[...classicGames, ...popularGames]}
+            onOpenGame={setOpened}
+          />
+        }
         navSlot={headerNavSlot}
       />
       <main className="mx-auto w-full min-w-0 max-w-[1800px] flex-1 px-2.5 pb-16 pt-8 sm:px-6 sm:pt-10 lg:px-10">

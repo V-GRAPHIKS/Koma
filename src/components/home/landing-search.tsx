@@ -17,19 +17,41 @@ import {
   UserSearchResults,
   useUserSearch,
 } from '@/components/shared/user-search-results';
+import { getGamePlatform } from '@/lib/games/platforms';
+import type { GameItem } from '@/types/games';
 import type { MediaType, UnifiedMediaItem } from '@/types/media';
 
 type SearchFilter = 'all' | MediaType;
+type SearchItem = UnifiedMediaItem | GameItem;
+
+/** Each tab of the site only searches what belongs to it. */
+type LandingSearchProps = { className?: string } & (
+  | {
+      section?: 'entertainment' | 'books';
+      recommendations?: UnifiedMediaItem[];
+      onOpenGame?: never;
+    }
+  | {
+      section: 'games';
+      recommendations?: GameItem[];
+      onOpenGame: (game: GameItem) => void;
+    }
+);
 
 interface SearchOutcome {
   /** `filter:query` that produced this outcome. */
   key: string;
-  items: UnifiedMediaItem[];
+  items: SearchItem[];
   failed: boolean;
 }
 
 const SEARCH_DEBOUNCE_MS = 300;
 const RECOMMENDATION_SET_SIZE = 6;
+const GAME_BADGE_STYLE = 'border-line-strong bg-elevated text-ink-secondary';
+
+function isGame(item: SearchItem): item is GameItem {
+  return 'coverUrl' in item;
+}
 
 function SearchIcon({ className }: { className: string }) {
   return (
@@ -51,29 +73,37 @@ function SearchIcon({ className }: { className: string }) {
 }
 
 /**
- * Catalog search for the landing page: information about movies, series and
- * anime, with a shortcut to save a title to the library.
+ * Catalog search in the header. Movies, series, anime and books show their
+ * information, with a shortcut to save them; a game opens its case.
  */
 export function LandingSearch({
+  section = 'entertainment',
   recommendations = [],
-  initialFilter = 'all',
-  placeholder,
+  onOpenGame,
   className = '',
-}: {
-  recommendations?: UnifiedMediaItem[];
-  /** Format the search starts with, such as books on the books page. */
-  initialFilter?: SearchFilter;
-  placeholder?: string;
-  className?: string;
-}) {
+}: LandingSearchProps) {
   const { t } = useI18n();
+  const copy =
+    section === 'entertainment'
+      ? {
+          placeholder: t.landing.search.triggerPlaceholder,
+          aria: t.landing.search.dialogAria,
+          hint: t.landing.search.hint,
+        }
+      : {
+          placeholder: t[section].searchPlaceholder,
+          aria: t[section].searchAria,
+          hint: t[section].searchHint,
+        };
   const setIndex = useReloadRotation(
     'koma:landing-search-set',
     Math.ceil(recommendations.length / RECOMMENDATION_SET_SIZE),
   );
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<SearchFilter>(initialFilter);
+  const [filter, setFilter] = useState<SearchFilter>(
+    section === 'books' ? 'book' : 'all',
+  );
   const [outcome, setOutcome] = useState<SearchOutcome | null>(null);
   const [selected, setSelected] = useState<UnifiedMediaItem | null>(null);
 
@@ -86,13 +116,15 @@ export function LandingSearch({
   const current = outcome && outcome.key === requestKey ? outcome : null;
   const isSearching = requestKey !== null && current === null;
 
-  const foundUsers = useUserSearch(query, isOpen && filter === 'all');
+  const foundUsers = useUserSearch(
+    query,
+    isOpen && section === 'entertainment' && filter === 'all',
+  );
 
   // A new set of six on each page load, following the active format filter.
-  const candidates =
-    filter === 'all'
-      ? recommendations
-      : recommendations.filter((item) => item.type === filter);
+  const candidates = (recommendations as SearchItem[]).filter(
+    (item) => isGame(item) || filter === 'all' || item.type === filter,
+  );
   const recommended = Array.from(
     { length: Math.min(RECOMMENDATION_SET_SIZE, candidates.length) },
     (_, offset) =>
@@ -106,7 +138,6 @@ export function LandingSearch({
     { value: 'movie', label: t.common.formats.movies },
     { value: 'tv', label: t.common.formats.tvPlural },
     { value: 'anime', label: t.common.formats.anime },
-    { value: 'book', label: t.common.formats.books },
   ];
 
   const close = useCallback(() => {
@@ -156,19 +187,21 @@ export function LandingSearch({
     const controller = new AbortController();
     const timeoutId = setTimeout(async () => {
       try {
-        const params = new URLSearchParams({
-          q: trimmed,
-          type: filter,
-          limit: '18',
-        });
-        const response = await fetch(`/api/search?${params.toString()}`, {
+        const params = new URLSearchParams(
+          section === 'games'
+            ? { q: trimmed }
+            : { q: trimmed, type: filter, limit: '18' },
+        );
+        const endpoint =
+          section === 'games' ? '/api/games/search' : '/api/search';
+        const response = await fetch(`${endpoint}?${params.toString()}`, {
           signal: controller.signal,
         });
         if (!response.ok) {
           throw new Error(`Search failed with HTTP ${response.status}.`);
         }
 
-        const data = (await response.json()) as { items: UnifiedMediaItem[] };
+        const data = (await response.json()) as { items: SearchItem[] };
         setOutcome({ key: requestKey, items: data.items, failed: false });
       } catch {
         if (!controller.signal.aborted) {
@@ -181,11 +214,33 @@ export function LandingSearch({
       clearTimeout(timeoutId);
       controller.abort();
     };
-  }, [filter, isOpen, outcome?.key, requestKey, trimmed]);
+  }, [filter, isOpen, outcome?.key, requestKey, section, trimmed]);
+
+  const choose = (item: SearchItem) => {
+    if (isGame(item)) {
+      close();
+      onOpenGame?.(item);
+    } else {
+      setSelected(item);
+    }
+  };
+
+  const getBadge = (item: SearchItem) => {
+    if (!isGame(item)) {
+      return {
+        label: t.common.formats[item.type],
+        style: MEDIA_TYPE_BADGE_STYLES[item.type],
+      };
+    }
+    const platform = getGamePlatform(item.id);
+    return platform
+      ? { label: t.games.platforms[platform], style: GAME_BADGE_STYLE }
+      : null;
+  };
 
   // `fill` is the 3x2 recommendations layout: from `sm` up the posters stretch
   // to use the whole height of the dialog.
-  const renderGrid = (items: UnifiedMediaItem[], fill = false) => (
+  const renderGrid = (items: SearchItem[], fill = false) => (
     <ul
       className={`grid grid-cols-3 gap-3 ${
         fill
@@ -193,56 +248,65 @@ export function LandingSearch({
           : 'sm:grid-cols-4'
       }`}
     >
-      {items.map((item) => (
-        <li
-          key={`${item.source}:${item.type}:${item.externalId}`}
-          className={fill ? 'min-w-0 sm:min-h-0' : 'min-w-0'}
-        >
-          <button
-            type="button"
-            onClick={() => setSelected(item)}
-            className={`group flex w-full min-w-0 flex-col gap-1.5 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright ${fill ? 'sm:h-full' : ''}`}
+      {items.map((item) => {
+        const badge = getBadge(item);
+        return (
+          <li
+            key={
+              isGame(item)
+                ? item.id
+                : `${item.source}:${item.type}:${item.externalId}`
+            }
+            className={fill ? 'min-w-0 sm:min-h-0' : 'min-w-0'}
           >
-            <span
-              className={`relative block aspect-[2/3] w-full overflow-hidden rounded-xl border border-line bg-elevated transition group-hover:border-accent-bright/70 ${fill ? 'sm:aspect-auto sm:min-h-0 sm:flex-1' : ''}`}
+            <button
+              type="button"
+              onClick={() => choose(item)}
+              className={`group flex w-full min-w-0 flex-col gap-1.5 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright ${fill ? 'sm:h-full' : ''}`}
             >
-              <PosterImage
-                src={item.posterUrl}
-                alt=""
-                fill
-                sizes={
-                  fill
-                    ? '(min-width: 640px) 260px, 30vw'
-                    : '(min-width: 640px) 160px, 30vw'
-                }
-                className="object-cover transition duration-300 group-hover:scale-105"
-                fallback={
-                  <span className="flex h-full items-center justify-center px-2 text-center text-xs font-semibold uppercase text-ink-muted">
-                    {t.library.search.noPoster}
-                  </span>
-                }
-              />
-            </span>
-            <span
-              className={`line-clamp-2 break-words text-xs font-semibold leading-snug text-ink ${fill ? 'sm:line-clamp-1' : ''}`}
-            >
-              {item.title}
-            </span>
-            <span className="flex flex-wrap items-center gap-1.5">
               <span
-                className={`inline-flex h-4 items-center rounded border px-1 text-xs font-semibold ${MEDIA_TYPE_BADGE_STYLES[item.type]}`}
+                className={`relative block aspect-[2/3] w-full overflow-hidden rounded-xl border border-line bg-elevated transition group-hover:border-accent-bright/70 ${fill ? 'sm:aspect-auto sm:min-h-0 sm:flex-1' : ''}`}
               >
-                {t.common.formats[item.type]}
+                <PosterImage
+                  src={isGame(item) ? item.coverUrl : item.posterUrl}
+                  alt=""
+                  fill
+                  sizes={
+                    fill
+                      ? '(min-width: 640px) 260px, 30vw'
+                      : '(min-width: 640px) 160px, 30vw'
+                  }
+                  className="object-cover transition duration-300 group-hover:scale-105"
+                  fallback={
+                    <span className="flex h-full items-center justify-center px-2 text-center text-xs font-semibold uppercase text-ink-muted">
+                      {t.library.search.noPoster}
+                    </span>
+                  }
+                />
               </span>
-              {item.releaseYear ? (
-                <span className="text-xs tabular-nums text-ink-muted">
-                  {item.releaseYear}
-                </span>
-              ) : null}
-            </span>
-          </button>
-        </li>
-      ))}
+              <span
+                className={`line-clamp-2 break-words text-xs font-semibold leading-snug text-ink ${fill ? 'sm:line-clamp-1' : ''}`}
+              >
+                {item.title}
+              </span>
+              <span className="flex flex-wrap items-center gap-1.5">
+                {badge ? (
+                  <span
+                    className={`inline-flex h-4 items-center rounded border px-1 text-xs font-semibold ${badge.style}`}
+                  >
+                    {badge.label}
+                  </span>
+                ) : null}
+                {item.releaseYear ? (
+                  <span className="text-xs tabular-nums text-ink-muted">
+                    {item.releaseYear}
+                  </span>
+                ) : null}
+              </span>
+            </button>
+          </li>
+        );
+      })}
     </ul>
   );
 
@@ -257,9 +321,7 @@ export function LandingSearch({
           className="group flex h-10 w-full min-w-0 items-center gap-2.5 rounded-full border border-line-strong bg-surface px-3.5 text-left text-xs text-ink-secondary shadow-xs transition hover:border-accent-bright/70 hover:bg-elevated/60 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 sm:text-sm"
         >
           <SearchIcon className="h-4 w-4 shrink-0 transition group-hover:text-accent-bright" />
-          <span className="min-w-0 flex-1 truncate">
-            {placeholder ?? t.landing.search.triggerPlaceholder}
-          </span>
+          <span className="min-w-0 flex-1 truncate">{copy.placeholder}</span>
           <kbd
             aria-hidden="true"
             className="hidden h-6 shrink-0 items-center rounded-full border border-line-strong bg-elevated px-2 text-xs font-semibold lg:inline-flex"
@@ -291,7 +353,7 @@ export function LandingSearch({
                     ref={panelRef}
                     role="dialog"
                     aria-modal="true"
-                    aria-label={t.landing.search.dialogAria}
+                    aria-label={copy.aria}
                     initial={{ opacity: 0, y: 20, scale: 0.98 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 14, scale: 0.98 }}
@@ -327,10 +389,8 @@ export function LandingSearch({
                               maxLength={100}
                               value={query}
                               onChange={(event) => setQuery(event.target.value)}
-                              placeholder={
-                                placeholder ?? t.landing.search.triggerPlaceholder
-                              }
-                              aria-label={t.landing.search.dialogAria}
+                              placeholder={copy.placeholder}
+                              aria-label={copy.aria}
                               className="h-12 w-full min-w-0 rounded-2xl border border-line-strong bg-canvas pl-10 pr-3 text-sm font-medium text-ink placeholder:text-ink-muted transition focus:border-accent-bright focus:outline-none sm:text-base"
                             />
                           </div>
@@ -344,27 +404,29 @@ export function LandingSearch({
                           </button>
                         </div>
 
-                        <div
-                          role="group"
-                          aria-label={t.library.search.typeGroupAria}
-                          className="no-scrollbar mt-3 flex h-9 w-full max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-line bg-canvas p-1 sm:w-fit"
-                        >
-                          {filterOptions.map((option) => (
-                            <button
-                              key={option.value}
-                              type="button"
-                              aria-pressed={filter === option.value}
-                              onClick={() => setFilter(option.value)}
-                              className={`inline-flex h-full flex-1 shrink-0 items-center justify-center rounded-lg px-3 text-xs font-semibold whitespace-nowrap transition sm:flex-none ${
-                                filter === option.value
-                                  ? 'bg-accent text-accent-ink'
-                                  : 'text-ink-secondary hover:text-ink'
-                              }`}
-                            >
-                              {option.label}
-                            </button>
-                          ))}
-                        </div>
+                        {section === 'entertainment' ? (
+                          <div
+                            role="group"
+                            aria-label={t.library.search.typeGroupAria}
+                            className="no-scrollbar mt-3 flex h-9 w-full max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-line bg-canvas p-1 sm:w-fit"
+                          >
+                            {filterOptions.map((option) => (
+                              <button
+                                key={option.value}
+                                type="button"
+                                aria-pressed={filter === option.value}
+                                onClick={() => setFilter(option.value)}
+                                className={`inline-flex h-full flex-1 shrink-0 items-center justify-center rounded-lg px-3 text-xs font-semibold whitespace-nowrap transition sm:flex-none ${
+                                  filter === option.value
+                                    ? 'bg-accent text-accent-ink'
+                                    : 'text-ink-secondary hover:text-ink'
+                                }`}
+                              >
+                                {option.label}
+                              </button>
+                            ))}
+                          </div>
+                        ) : null}
                       </div>
 
                       <div
@@ -408,7 +470,7 @@ export function LandingSearch({
                             </h3>
                             {renderGrid(recommended, true)}
                             <p className="mt-4 border-t border-line pt-3 text-center text-sm leading-relaxed text-ink-muted">
-                              {t.landing.search.hint}
+                              {copy.hint}
                             </p>
                           </div>
                         ) : foundUsers.length > 0 ? null : (
@@ -420,7 +482,7 @@ export function LandingSearch({
                             <p className="mt-3 max-w-md break-words text-sm leading-relaxed text-ink-secondary">
                               {current
                                 ? `${t.library.search.noResultsPrefix} “${trimmed}”${t.library.search.noResultsSuffix}`
-                                : t.landing.search.hint}
+                                : copy.hint}
                             </p>
                           </div>
                         )}

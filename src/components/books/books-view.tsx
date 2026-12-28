@@ -131,8 +131,7 @@ export function BooksView({
         section="books"
         search={
           <LandingSearch
-            initialFilter="book"
-            placeholder={t.books.searchPlaceholder}
+            section="books"
             recommendations={[...newBooks, ...shelfBooks]}
           />
         }

@@ -16,6 +16,14 @@ const IDS: Record<GamePlatform, readonly number[]> = {
     1687950, // Persona 5 Royal
     524220, // NieR: Automata
     1462040, // Final Fantasy VII Remake
+    2322010, // God of War Ragnarök
+    1888930, // The Last of Us Part I
+    2531310, // The Last of Us Part II
+    1817190, // Marvel's Spider-Man: Miles Morales
+    2651280, // Marvel's Spider-Man 2
+    2420110, // Horizon Forbidden West
+    1649240, // Returnal
+    1895880, // Ratchet & Clank: Rift Apart
   ],
   pc: [
     730, // Counter-Strike 2
