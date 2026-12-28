@@ -55,6 +55,27 @@ const STATUS_DOT_CLASSES: Record<EntryStatus, string> = {
   dropped: 'bg-status-abandoned',
 };
 
+/** Solid gold, so it is not mistaken for the score next to it. */
+function FavoriteMark({ className }: { className: string }) {
+  const { t } = useI18n();
+  return (
+    <span
+      role="img"
+      aria-label={t.detailModal.favorite}
+      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-[#EAB34B] text-[#16120A] ${className}`}
+    >
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 16 16"
+        fill="currentColor"
+        className="h-3.5 w-3.5"
+      >
+        <path d="M8 1.9l1.9 3.8 4.2.6-3 3 .7 4.2L8 11.5l-3.8 2 .7-4.2-3-3 4.2-.6L8 1.9z" />
+      </svg>
+    </span>
+  );
+}
+
 export function EntryCard({
   entry,
   variant = 'gallery',
@@ -68,6 +89,8 @@ export function EntryCard({
   const canDecrement = entry.progress > 0;
   const canIncrement = maxEpisodes === null || entry.progress < maxEpisodes;
   const hasReview = Boolean(entry.review && entry.review.trim().length > 0);
+  // Only in the owner's library: the profile has a section for favourites.
+  const showsFavorite = entry.isFavorite && !readOnly;
   const isCompleted = entry.status === 'completed';
   // A film is either seen or not: no episode count to show.
   const isMovie = media.type === 'movie';
@@ -281,6 +304,8 @@ export function EntryCard({
                 </span>
               )
             ) : null}
+
+            {showsFavorite ? <FavoriteMark className="h-6 w-6 shadow-md" /> : null}
           </div>
 
           {/* Editable Quick Controls */}
@@ -540,6 +565,7 @@ export function EntryCard({
               {t.library.card.reviewBadge}
             </span>
           ) : null}
+          {showsFavorite ? <FavoriteMark className="h-5 w-5" /> : null}
         </div>
 
         {isMovie ? null : (
