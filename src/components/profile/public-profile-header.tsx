@@ -3,8 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { ImageLightbox } from '@/components/home/image-lightbox';
+import { useEffect, useRef, useState } from 'react';
 import {
   computeUserInitials,
   ProfileSettingsModal,
@@ -15,10 +14,10 @@ import {
   AccountMenu,
   type AccountMenuUser,
 } from '@/components/shared/account-menu';
+import { EnlargeableAvatar } from '@/components/shared/enlargeable-avatar';
 import { KomaLogo } from '@/components/shared/koma-logo';
 import { CinemaReveal } from '@/components/shared/motion-primitives';
 import { LocaleControls } from '@/components/shared/locale-controls';
-import { useDialogScroll } from '@/components/shared/use-dialog-scroll';
 import type { FriendshipStatus, PublicUserProfileDTO } from '@/types/media';
 
 interface PublicProfileHeaderProps {
@@ -42,9 +41,6 @@ export function PublicProfileHeader({
   const [copied, setCopied] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
-  const [isPhotoOpen, setIsPhotoOpen] = useState(false);
-  const closePhoto = useCallback(() => setIsPhotoOpen(false), []);
-  useDialogScroll(isPhotoOpen);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -209,22 +205,13 @@ export function PublicProfileHeader({
                 {/* Editorial Framed Avatar */}
                 <div className="relative w-fit shrink-0 rounded-[22px] bg-gradient-to-br from-accent-bright/60 via-gold/40 to-line-strong p-[2px] shadow-xl">
                   {profile.avatarUrl && failedAvatarUrl !== profile.avatarUrl ? (
-                    <button
-                      type="button"
-                      onClick={() => setIsPhotoOpen(true)}
-                      aria-label={`${t.publicProfile.openPhotoAria} ${profile.name}`}
-                      aria-haspopup="dialog"
-                      className="block cursor-zoom-in rounded-[20px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={profile.avatarUrl}
-                        alt=""
-                        referrerPolicy="no-referrer"
-                        onError={() => setFailedAvatarUrl(profile.avatarUrl)}
-                        className="h-20 w-20 rounded-[20px] bg-surface object-cover sm:h-24 sm:w-24"
-                      />
-                    </button>
+                    <EnlargeableAvatar
+                      src={profile.avatarUrl}
+                      name={profile.name}
+                      onError={() => setFailedAvatarUrl(profile.avatarUrl)}
+                      buttonClassName="rounded-[20px]"
+                      imageClassName="h-20 w-20 rounded-[20px] bg-surface object-cover sm:h-24 sm:w-24"
+                    />
                   ) : (
                     <div className="flex h-20 w-20 items-center justify-center rounded-[20px] bg-surface font-display text-2xl font-extrabold tracking-tight text-accent-bright sm:h-24 sm:w-24 sm:text-3xl">
                       {initials}
@@ -385,15 +372,6 @@ export function PublicProfileHeader({
           </div>
         </CinemaReveal>
       </section>
-
-      {isPhotoOpen && profile.avatarUrl ? (
-        <ImageLightbox
-          src={profile.avatarUrl}
-          alt={profile.name}
-          isSquare
-          onClose={closePhoto}
-        />
-      ) : null}
 
       {isOwnProfile ? (
         <ProfileSettingsModal

@@ -20,6 +20,7 @@ import { LandingDetailsDialog } from '@/components/home/landing-details-dialog';
 import { useReloadRotationIndex } from '@/components/home/use-reload-rotation';
 import { useI18n } from '@/components/providers/preferences-provider';
 import { AccountMenu } from '@/components/shared/account-menu';
+import { EnlargeableAvatar } from '@/components/shared/enlargeable-avatar';
 import { KomaLogo } from '@/components/shared/koma-logo';
 import {
   EmptyStateArt,
@@ -1610,13 +1611,12 @@ export function LibraryWorkspace({
               <div className="velvet-surface space-y-3 rounded-2xl p-3.5">
                 <div className="flex min-w-0 items-center gap-3">
                   {hasAvatarImage && profileUser.avatarUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
+                    <EnlargeableAvatar
                       src={profileUser.avatarUrl}
-                      alt={profileUser.name}
-                      referrerPolicy="no-referrer"
+                      name={profileUser.name}
                       onError={() => setFailedAvatarUrl(profileUser.avatarUrl)}
-                      className="h-11 w-11 shrink-0 rounded-xl border border-line-strong object-cover shadow-xs"
+                      buttonClassName="shrink-0 rounded-xl"
+                      imageClassName="h-11 w-11 rounded-xl border border-line-strong object-cover shadow-xs"
                     />
                   ) : (
                     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-accent/35 bg-accent-soft font-display text-sm font-bold text-accent-bright">
