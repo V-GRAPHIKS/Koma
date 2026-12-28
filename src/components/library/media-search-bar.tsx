@@ -3,7 +3,10 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import Image from 'next/image';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { LibraryChangeHandler } from '@/components/home/landing-library-button';
+import {
+  ADD_BUTTON_COLORS,
+  type LibraryChangeHandler,
+} from '@/components/home/landing-library-button';
 import { LandingMediaDetails } from '@/components/home/landing-media-details';
 import { MEDIA_TYPE_BADGE_STYLES } from '@/components/library/entry-card';
 import {
@@ -369,7 +372,7 @@ export function MediaSearchBar({
         onClick={() =>
           handleAddFromCard(item, mediaKey, keepInRecommendationsBatch)
         }
-        className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl bg-accent px-2.5 text-xs font-semibold leading-none whitespace-nowrap text-accent-ink shadow-xs transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60 sm:px-3"
+        className={`inline-flex h-9 shrink-0 items-center justify-center rounded-xl px-2.5 text-xs font-semibold leading-none whitespace-nowrap shadow-xs transition disabled:cursor-not-allowed disabled:opacity-60 sm:px-3 ${ADD_BUTTON_COLORS}`}
       >
         {isAdding ? t.library.search.saving : t.library.search.add}
       </motion.button>

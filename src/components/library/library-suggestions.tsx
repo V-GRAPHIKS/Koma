@@ -100,7 +100,7 @@ export function LibrarySuggestions({
               disabled={isAdding}
               onClick={() => onAdd(item)}
               aria-label={`${t.library.search.add}: ${item.title}`}
-              className="inline-flex h-11 w-full items-center justify-center rounded-xl border border-line-strong bg-elevated text-sm font-semibold text-ink transition hover:border-accent-bright/60 hover:bg-subtle disabled:cursor-wait disabled:opacity-60"
+              className="inline-flex h-11 w-full items-center justify-center rounded-xl border border-line-strong bg-elevated text-sm font-semibold text-ink transition not-disabled:hover:border-accent-bright not-disabled:hover:bg-accent disabled:cursor-wait disabled:opacity-60"
             >
               {isAdding ? t.library.search.saving : t.library.search.add}
             </button>

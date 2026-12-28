@@ -17,7 +17,9 @@ type LibraryState =
 
 const BASE_CLASSES =
   'inline-flex min-h-10 items-center justify-center rounded-xl px-3.5 py-1.5 text-center text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright disabled:cursor-wait disabled:opacity-60';
-const PRIMARY_CLASSES = 'bg-accent text-accent-ink hover:bg-accent-hover';
+/** Colours of every filled "+ Add" button. */
+export const ADD_BUTTON_COLORS =
+  'bg-accent text-accent-ink not-disabled:hover:bg-accent-bright/80 not-disabled:hover:ring-1 not-disabled:hover:ring-accent-bright';
 
 export type LibraryChangeHandler = (
   change: 'added' | 'removed',
@@ -170,7 +172,7 @@ export function LandingLibraryButton({
   if (library.status === 'guest') {
     return (
       <div className="space-y-1.5">
-        <Link href="/login" className={`${BASE_CLASSES} ${PRIMARY_CLASSES}`}>
+        <Link href="/login" className={`${BASE_CLASSES} ${ADD_BUTTON_COLORS}`}>
           {t.library.search.add}
         </Link>
         <p className="text-xs text-ink-muted">
@@ -201,7 +203,7 @@ export function LandingLibraryButton({
             ? 'border border-status-dropped/50 bg-status-dropped-soft text-status-dropped'
             : entry
               ? 'border border-status-completed/40 bg-status-completed-soft text-status-completed enabled:hover:border-status-completed enabled:hover:bg-status-completed/30'
-              : PRIMARY_CLASSES
+              : ADD_BUTTON_COLORS
         }`}
       >
         {label}
