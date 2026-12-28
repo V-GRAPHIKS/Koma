@@ -14,6 +14,7 @@ import { LocaleControls } from '@/components/shared/locale-controls';
 import { SiteFooterLinks } from '@/components/shared/site-footer-links';
 import { authClient } from '@/lib/auth-client';
 import type { SignInMethods } from '@/lib/auth/sign-in-methods';
+import { getRequestError } from '@/lib/i18n/request-error';
 import type { AuthWallPoster } from '@/lib/showcase/showcase-media';
 import { AuthVisualPanel } from './auth-visual-panel';
 import { ConfirmEmailNotice } from './confirm-email-notice';
@@ -31,28 +32,6 @@ function subscribeNoop() {
 
 function readSearch(): string {
   return window.location.search;
-}
-
-function extractAuthClientErrorMessage(
-  error: { message?: string | undefined } & Record<string, unknown>,
-  fallback: string,
-): string {
-  if (typeof error.message === 'string' && error.message.trim().length > 0) {
-    return error.message;
-  }
-
-  const nestedError = error.error;
-  if (
-    nestedError &&
-    typeof nestedError === 'object' &&
-    'message' in nestedError &&
-    typeof nestedError.message === 'string' &&
-    nestedError.message.trim().length > 0
-  ) {
-    return nestedError.message;
-  }
-
-  return fallback;
 }
 
 interface LoginFormProps {
@@ -125,9 +104,10 @@ export function LoginForm({ posters, methods }: LoginFormProps) {
         setErrorMessage(
           result.error.code === 'INVALID_EMAIL_OR_PASSWORD'
             ? t.auth.login.invalidCredentials
-            : extractAuthClientErrorMessage(
-                result.error,
+            : getRequestError(
+                result.error.status,
                 t.auth.login.genericError,
+                t,
               ),
         );
         setTurnstileResetKey((prev) => prev + 1);

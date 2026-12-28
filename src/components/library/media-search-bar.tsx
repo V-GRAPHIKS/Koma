@@ -24,6 +24,7 @@ import {
   UserSearchResults,
   useUserSearch,
 } from '@/components/shared/user-search-results';
+import { getRequestError } from '@/lib/i18n/request-error';
 import type { MediaType, UnifiedMediaItem } from '@/types/media';
 
 type SearchFilterType = 'all' | MediaType;
@@ -526,18 +527,13 @@ export function MediaSearchBar({
         });
 
         if (!response.ok) {
-          let message = t.library.search.searchFailed;
-          try {
-            const errorBody = (await response.json()) as {
-              error?: { message?: string };
-            };
-            if (errorBody.error?.message) {
-              message = errorBody.error.message;
-            }
-          } catch {
-            // Keep fallback message
-          }
-          setSearchError(message);
+          setSearchError(
+            getRequestError(
+              response.status,
+              t.library.search.searchFailed,
+              t,
+            ),
+          );
           setResults([]);
           setHasSearched(true);
           return;
@@ -568,8 +564,7 @@ export function MediaSearchBar({
     open,
     query,
     searchType,
-    t.library.search.networkError,
-    t.library.search.searchFailed,
+    t,
   ]);
 
   return (

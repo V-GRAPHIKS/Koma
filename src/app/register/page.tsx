@@ -7,13 +7,14 @@ import {
   getSignInMethods,
   type SignInMethods,
 } from '@/lib/auth/sign-in-methods';
+import { dictionaries } from '@/lib/i18n/dictionaries';
 import {
   getAuthWallPosters,
   type AuthWallPoster,
 } from '@/lib/showcase/showcase-media';
 
 export const metadata: Metadata = {
-  title: 'Criar conta — Koma',
+  title: dictionaries.pt.pageTitles.register,
   description: 'Cria uma conta grátis para guardares filmes, séries e anime.',
 };
 

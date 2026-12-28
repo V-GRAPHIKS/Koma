@@ -9,6 +9,7 @@ import { CinemaReveal } from '@/components/shared/motion-primitives';
 import { LocaleControls } from '@/components/shared/locale-controls';
 import { SiteFooterLinks } from '@/components/shared/site-footer-links';
 import { authClient } from '@/lib/auth-client';
+import { getRequestError } from '@/lib/i18n/request-error';
 import type { AuthWallPoster } from '@/lib/showcase/showcase-media';
 import { AuthVisualPanel } from './auth-visual-panel';
 import { PasswordInput } from './password-input';
@@ -54,13 +55,12 @@ export function ResetPasswordForm({ posters }: ResetPasswordFormProps) {
       });
 
       if (result.error) {
-        const nested = (
-          result.error as { error?: { message?: string } }
-        ).error;
         setErrorMessage(
-          result.error.message ||
-            nested?.message ||
+          getRequestError(
+            result.error.status,
             t.auth.resetPassword.genericError,
+            t,
+          ),
         );
         return;
       }

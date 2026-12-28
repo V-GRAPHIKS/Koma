@@ -16,6 +16,7 @@ import {
 } from '@/components/shared/motion-primitives';
 import { useDialogScroll } from '@/components/shared/use-dialog-scroll';
 import { authClient } from '@/lib/auth-client';
+import { getRequestError } from '@/lib/i18n/request-error';
 import {
   isUploadedImageUrl,
   type ProfileImageKind,
@@ -63,21 +64,6 @@ export function computeUserInitials(name: string, username: string): string {
   }
 
   return username.slice(0, 2).toUpperCase();
-}
-
-async function readApiError(
-  response: Response,
-  fallback: string,
-): Promise<string> {
-  try {
-    const body = (await response.json()) as Partial<ApiErrorResponse>;
-    const firstFieldError = body.error?.details
-      ? Object.values(body.error.details)[0]?.[0]
-      : undefined;
-    return firstFieldError || body.error?.message || fallback;
-  } catch {
-    return fallback;
-  }
 }
 
 function extractFilenameFromDisposition(
@@ -256,7 +242,11 @@ function ProfileSettingsModalContent({
       body: choice.file,
     });
     if (!response.ok) {
-      return readApiError(response, t.profileModal.saveFailed);
+      return getRequestError(
+        response.status,
+        t.profileModal.saveFailed,
+        t,
+      );
     }
     const { url } = (await response.json()) as { url: string };
     onUploaded({ url, file: null });
@@ -290,7 +280,11 @@ function ProfileSettingsModalContent({
       }
       return t.profileModal.saveFailed;
     }
-    return readApiError(response, t.profileModal.saveFailed);
+    return getRequestError(
+        response.status,
+        t.profileModal.saveFailed,
+        t,
+      );
   }
 
   async function handleProfileSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -394,13 +388,12 @@ function ProfileSettingsModalContent({
       });
 
       if (result.error) {
-        const nested = (
-          result.error as { error?: { message?: string } }
-        ).error;
         setPasswordError(
-          result.error.message ||
-            nested?.message ||
+          getRequestError(
+            result.error.status,
             t.profileModal.security.passwordUpdateFailed,
+            t,
+          ),
         );
         return;
       }
@@ -465,7 +458,11 @@ function ProfileSettingsModalContent({
         }
 
         setDeleteError(
-          rawMessage || t.profileModal.security.deleteAccountFailed,
+          getRequestError(
+            result.error.status,
+            t.profileModal.security.deleteAccountFailed,
+            t,
+          ),
         );
         return;
       }
@@ -494,16 +491,13 @@ function ProfileSettingsModalContent({
       });
 
       if (!response.ok) {
-        let message = t.profileModal.dataTab.exportFailed;
-        try {
-          const body = (await response.json()) as Partial<ApiErrorResponse>;
-          if (body.error?.message) {
-            message = body.error.message;
-          }
-        } catch {
-          // Ignore non-JSON error body
-        }
-        setExportError(message);
+        setExportError(
+          getRequestError(
+            response.status,
+            t.profileModal.dataTab.exportFailed,
+            t,
+          ),
+        );
         return;
       }
 

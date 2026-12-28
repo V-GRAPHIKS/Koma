@@ -4,6 +4,7 @@ import { Suspense } from 'react';
 import { LibraryWorkspace } from '@/components/library/library-workspace';
 import { getSessionFromHeaders, userHasCredentialPassword } from '@/lib/auth';
 import { listUserEntries } from '@/lib/entries/entries.service';
+import { dictionaries } from '@/lib/i18n/dictionaries';
 import { getSpotlightRecommendations } from '@/lib/showcase/showcase-media';
 import {
   findPublicUserByUsername,
@@ -12,7 +13,7 @@ import {
 import type { EntryStatus, MediaType } from '@/types/media';
 
 export const metadata: Metadata = {
-  title: 'A minha biblioteca — Koma',
+  title: dictionaries.pt.pageTitles.library,
   description: 'Os teus filmes, séries e anime no Koma.',
 };
 

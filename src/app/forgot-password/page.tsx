@@ -4,13 +4,14 @@ import { Suspense } from 'react';
 import { ForgotPasswordForm } from '@/components/auth/forgot-password-form';
 import { getSessionFromHeaders } from '@/lib/auth';
 import { isPasswordAuthEnabled } from '@/lib/auth/sign-in-methods';
+import { dictionaries } from '@/lib/i18n/dictionaries';
 import {
   getAuthWallPosters,
   type AuthWallPoster,
 } from '@/lib/showcase/showcase-media';
 
 export const metadata: Metadata = {
-  title: 'Recuperar palavra-passe — Koma',
+  title: dictionaries.pt.pageTitles.forgotPassword,
   description: 'Recebe um link para escolheres uma nova palavra-passe.',
 };
 

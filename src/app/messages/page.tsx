@@ -3,9 +3,10 @@ import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { MessagesView } from '@/components/messages/messages-view';
 import { getSessionFromHeaders } from '@/lib/auth';
+import { dictionaries } from '@/lib/i18n/dictionaries';
 
 export const metadata: Metadata = {
-  title: 'Mensagens — Koma',
+  title: dictionaries.pt.pageTitles.messages,
   robots: { index: false },
 };
 

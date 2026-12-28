@@ -33,8 +33,8 @@ import {
   type MediaGridViewMode,
 } from '@/components/shared/virtualized-media-grid';
 import { authClient } from '@/lib/auth-client';
+import { getRequestError } from '@/lib/i18n/request-error';
 import type {
-  ApiErrorResponse,
   EntryStatus,
   MediaType,
   UnifiedMediaItem,
@@ -216,21 +216,6 @@ function extractEntryMediaKey(entry: UserEntryDTO): string {
     entry.media.externalId,
     entry.media.type,
   );
-}
-
-async function extractErrorMessage(
-  response: Response,
-  fallback: string,
-): Promise<string> {
-  try {
-    const body = (await response.json()) as Partial<ApiErrorResponse>;
-    if (body.error?.message) {
-      return body.error.message;
-    }
-  } catch {
-    // Ignore non-JSON error body
-  }
-  return fallback;
 }
 
 function applyOptimisticPatch(
@@ -707,9 +692,10 @@ export function LibraryWorkspace({
         });
 
         if (!response.ok) {
-          const message = await extractErrorMessage(
-            response,
+          const message = getRequestError(
+            response.status,
             t.library.messages.filterFailed,
+            t,
           );
           showErrorToast(message);
           return;
@@ -764,8 +750,7 @@ export function LibraryWorkspace({
     buildQueryString,
     registerKnownMediaKeys,
     showErrorToast,
-    t.library.messages.filterFailed,
-    t.library.messages.filterNetworkError,
+    t,
   ]);
 
   const handleCopyPublicUrl = useCallback(async () => {
@@ -839,9 +824,10 @@ export function LibraryWorkspace({
         }
 
         if (!response.ok) {
-          const message = await extractErrorMessage(
-            response,
+          const message = getRequestError(
+            response.status,
             t.library.messages.loadMoreFailed,
+            t,
           );
           showErrorToast(message);
           return;
@@ -895,8 +881,7 @@ export function LibraryWorkspace({
     nextCursor,
     registerKnownMediaKeys,
     showErrorToast,
-    t.library.messages.loadMoreFailed,
-    t.library.messages.loadMoreNetworkError,
+    t,
   ]);
 
   const applyCreatedEntry = useCallback(
@@ -971,9 +956,12 @@ export function LibraryWorkspace({
             ...prev,
             [item.type]: Math.max(0, prev[item.type] - 1),
           }));
-          const message = await extractErrorMessage(
-            response,
-            t.library.messages.addFailed,
+          const message = getRequestError(
+            response.status,
+            response.status === 409
+              ? t.library.messages.alreadyAdded
+              : t.library.messages.addFailed,
+            t,
           );
           showErrorToast(message);
           return;
@@ -1025,8 +1013,7 @@ export function LibraryWorkspace({
     [
       applyCreatedEntry,
       showErrorToast,
-      t.library.messages.addFailed,
-      t.library.messages.addNetworkError,
+      t,
     ],
   );
 
@@ -1141,9 +1128,10 @@ export function LibraryWorkspace({
             });
 
             if (!response.ok) {
-              const message = await extractErrorMessage(
-                response,
+              const message = getRequestError(
+                response.status,
                 t.library.messages.updateFailed,
+                t,
               );
               const remaining =
                 (pendingMutationsCountRef.current.get(entryId) ?? 1) - 1;
@@ -1208,13 +1196,10 @@ export function LibraryWorkspace({
     },
     [
       showErrorToast,
-      t.library.messages.maxProgressPrefix,
-      t.library.messages.maxProgressSuffix,
-      t.library.messages.updateFailed,
-      t.library.messages.updateRollbackNetworkError,
       transitionWatchedCount,
       transitionScoreSummary,
       transitionStatusCount,
+      t,
     ],
   );
 
@@ -1438,9 +1423,10 @@ export function LibraryWorkspace({
             });
 
             if (!response.ok) {
-              const message = await extractErrorMessage(
-                response,
+              const message = getRequestError(
+                response.status,
                 t.library.messages.deleteFailed,
+                t,
               );
               rollbackDelete();
               showErrorToast(message);
@@ -1463,8 +1449,7 @@ export function LibraryWorkspace({
       registerKnownMediaKeys,
       selectedEntryId,
       showErrorToast,
-      t.library.messages.deleteFailed,
-      t.library.messages.deleteRollbackNetworkError,
+      t,
     ],
   );
 

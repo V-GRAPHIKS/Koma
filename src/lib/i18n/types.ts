@@ -37,10 +37,26 @@ export interface LegalSectionCopy {
 }
 
 export interface Dictionary {
+  /** Browser tab, per page. */
+  pageTitles: {
+    home: string;
+    login: string;
+    register: string;
+    forgotPassword: string;
+    resetPassword: string;
+    library: string;
+    messages: string;
+    support: string;
+    privacy: string;
+    terms: string;
+    profile: string;
+    profileNotFound: string;
+  };
   common: {
     languageSwitchLabel: string;
     closeNotification: string;
     escapeKey: string;
+    tooManyRequests: string;
     formats: {
       all: string;
       allShort: string;
@@ -396,6 +412,7 @@ export interface Dictionary {
       filterNetworkError: string;
       addFailed: string;
       addNetworkError: string;
+      alreadyAdded: string;
       updateFailed: string;
       updateRollbackNetworkError: string;
       deleteFailed: string;
@@ -444,6 +461,7 @@ export interface Dictionary {
       expandList: string;
       collapseList: string;
       noEpisode: string;
+      mark: string;
       markThrough: string;
       watched: string;
       unmarkFrom: string;
@@ -727,6 +745,7 @@ export interface Dictionary {
       goToLibrary: string;
       title: string;
       descriptionBefore: string;
+      addressExample: string;
       descriptionAfter: string;
       backHome: string;
       createAccount: string;

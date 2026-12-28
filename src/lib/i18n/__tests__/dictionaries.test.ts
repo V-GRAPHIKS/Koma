@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dictionaries, getIntlLocale } from '../dictionaries';
+import { translatePageTitle } from '../page-titles';
 
 function collectLeafPaths(
   node: unknown,
@@ -57,11 +58,11 @@ describe('i18n dictionaries', () => {
     expect(dictionaries.pt.profileModal.tabs.security).toBe('Segurança');
     expect(dictionaries.en.profileModal.tabs.data).toBe('Data');
     expect(dictionaries.pt.publicProfile.highlights.title).toBe('Os favoritos');
-    expect(dictionaries.en.publicProfile.highlights.title).toBe('Favourites');
+    expect(dictionaries.en.publicProfile.highlights.title).toBe('Favorites');
     expect(
       dictionaries.pt.legal.terms.sections.some((section) =>
         section.body.includes(
-          'This product uses the TMDB API but is not endorsed or certified by TMDB',
+          'Este produto usa a API do TMDB, mas não é aprovado nem certificado pelo TMDB',
         ),
       ),
     ).toBe(true);
@@ -72,5 +73,27 @@ describe('i18n dictionaries', () => {
         ),
       ),
     ).toBe(true);
+  });
+
+  it('never mixes languages in the Portuguese texts', () => {
+    const mixed = collectLeafPaths(dictionaries.pt).filter(({ value }) =>
+      /\b(the|this|your|with|and|username)\b/i.test(String(value)),
+    );
+    // Titles of works keep their original name.
+    expect(
+      mixed.filter(({ path }) => !/\.(title|id)$/.test(path)),
+    ).toEqual([]);
+  });
+
+  it('translates the tab titles both ways and leaves other titles alone', () => {
+    expect(translatePageTitle('Koma — Biblioteca unificada', 'en')).toBe(
+      'Koma — Unified library',
+    );
+    expect(translatePageTitle('Sign in — Koma', 'pt')).toBe(
+      'Iniciar sessão — Koma',
+    );
+    expect(translatePageTitle('Rui (@rui) — Koma', 'en')).toBe(
+      'Rui (@rui) — Koma',
+    );
   });
 });

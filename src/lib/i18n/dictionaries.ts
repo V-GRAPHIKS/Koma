@@ -7,10 +7,25 @@ export function getIntlLocale(locale: Locale): string {
 
 export const dictionaries: Record<Locale, Dictionary> = {
   pt: {
+    pageTitles: {
+      home: 'Koma — Biblioteca unificada',
+      login: 'Iniciar sessão — Koma',
+      register: 'Criar conta — Koma',
+      forgotPassword: 'Recuperar palavra-passe — Koma',
+      resetPassword: 'Nova palavra-passe — Koma',
+      library: 'A minha biblioteca — Koma',
+      messages: 'Mensagens — Koma',
+      support: 'Suporte — Koma',
+      privacy: 'Política de Privacidade — Koma',
+      terms: 'Termos de Utilização — Koma',
+      profile: 'Perfil — Koma',
+      profileNotFound: 'Perfil não encontrado — Koma',
+    },
     common: {
       languageSwitchLabel: 'PT / EN: mudar para inglês',
       closeNotification: 'Fechar notificação',
       escapeKey: 'Esc',
+      tooManyRequests: 'Demasiados pedidos. Espera um pouco e tenta novamente.',
       formats: {
         all: 'Todos os formatos',
         allShort: 'Todos',
@@ -105,7 +120,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       heroShowcase: {
         previousSlideAria: 'Título anterior em destaque',
         nextSlideAria: 'Próximo título em destaque',
-        refreshBatchAria: 'Novas 5 recomendações',
+        refreshBatchAria: 'Mostrar outras 5 recomendações',
         selectSlideAriaPrefix: 'Ver destaque',
         featuredLabel: 'Em destaque',
         slides: [
@@ -125,7 +140,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
             year: '2024',
             score: '9.2',
             synopsis:
-              'Paul Atreides une-se aos Fremen em Arrakis numa ópera visual de escala monumental, destino e poder.',
+              'Paul Atreides une-se aos Fremen em Arrakis, numa história monumental sobre destino e poder.',
           },
           {
             id: 'severance',
@@ -134,7 +149,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
             year: '2025',
             score: '9.1',
             synopsis:
-              'Memórias cirurgicamente divididas entre trabalho e vida pessoal num thriller arquitetónico de precisão cirúrgica.',
+              'Funcionários com as memórias do trabalho separadas das da vida pessoal, num thriller frio e inquietante.',
           },
         ],
       },
@@ -437,6 +452,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         filterNetworkError: 'Erro de ligação ao filtrar a biblioteca.',
         addFailed: 'Não foi possível adicionar o título à biblioteca.',
         addNetworkError: 'Erro de ligação ao adicionar o título.',
+        alreadyAdded: 'Este título já está na tua biblioteca.',
         updateFailed: 'Não foi possível guardar a alteração.',
         updateRollbackNetworkError:
           'Erro de ligação. A alteração não foi guardada.',
@@ -457,7 +473,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       updatedOn: 'Atualizado a',
       statusLabel: 'Estado',
       progressLabel: 'Progresso de episódios',
-      maxLabel: 'Máx',
+      maxLabel: 'Máx.',
       completeButton: 'Concluir',
       scoreLabel: 'Nota',
       clearScore: 'Limpar nota',
@@ -487,7 +503,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
         expandList: 'Mostrar todas',
         collapseList: 'Recolher',
         noEpisode: 'Nenhum',
-        markThrough: 'Marcar até aqui',
+        mark: 'Marcar',
+        markThrough: 'Marcar como vista até aqui',
         watched: 'Vista',
         unmarkFrom: 'Desmarcar a partir daqui',
         completedSeasonAriaPrefix: 'Temporada concluída:',
@@ -559,15 +576,15 @@ export const dictionaries: Record<Locale, Dictionary> = {
       bio: {
         label: 'Biografia (opcional)',
         placeholder:
-          'Ex: Cinema asiático, séries sci-fi e temporadas de anime em curso…',
-        hint: 'Até 160 caracteres. Visível no cabeçalho do teu perfil público /u/username.',
+          'ex.: cinema asiático, séries de ficção científica e anime da temporada…',
+        hint: 'Até 160 caracteres. Aparece no topo do teu perfil.',
         previewEmpty: 'Sem biografia definida.',
         tooLongError: 'A biografia não pode exceder 160 caracteres.',
       },
       security: {
         changePasswordTitle: 'Alterar palavra-passe',
         changePasswordSubtitle:
-          'Define uma nova palavra-passe e revoga automaticamente outras sessões ativas.',
+          'Define uma nova palavra-passe e termina as outras sessões ativas.',
         currentPasswordLabel: 'Palavra-passe atual',
         currentPasswordPlaceholder: 'A tua palavra-passe atual',
         newPasswordLabel: 'Nova palavra-passe',
@@ -600,12 +617,12 @@ export const dictionaries: Record<Locale, Dictionary> = {
         externalLoginTitle: 'Entras sem palavra-passe do Koma',
         externalLoginDescription:
           'Esta conta usa o Google ou o Discord. A palavra-passe e a segurança gerem-se diretamente lá.',
-        deleteUsernameLabel: 'Confirma o teu username público',
+        deleteUsernameLabel: 'Confirma o teu nome de utilizador',
         deleteUsernameHintPrefix: 'Escreve',
         deleteUsernameHintSuffix: 'para confirmar a eliminação permanente.',
-        deleteUsernamePlaceholder: 'ex: username ou @username',
+        deleteUsernamePlaceholder: 'ex.: maria_silva ou @maria_silva',
         deleteUsernameMismatch:
-          'O username introduzido não coincide com a tua conta.',
+          'O nome de utilizador introduzido não coincide com a tua conta.',
         deleteSessionExpiredError:
           'A tua sessão já não é recente. Termina sessão e volta a entrar antes de eliminar a conta.',
       },
@@ -642,7 +659,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       outgoingTitle: 'Pedidos enviados',
       listTitle: 'Os teus amigos',
       emptyTitle: 'Ainda não tens amigos aqui',
-      emptyHint: 'Pesquisa uma pessoa pelo nome ou @username, abre o perfil dela e carrega em “Adicionar amigo”.',
+      emptyHint: 'Pesquisa uma pessoa pelo nome ou pelo @, abre o perfil dela e carrega em «Adicionar amigo».',
       emptyCta: 'Pesquisar pessoas',
       loadError: 'Não foi possível carregar os teus amigos.',
       actionError: 'Não foi possível atualizar a amizade. Tenta novamente.',
@@ -806,6 +823,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         goToLibrary: 'Abrir a minha biblioteca',
         title: 'Este perfil não existe',
         descriptionBefore: 'Confirma se o endereço',
+        addressExample: '/u/nome',
         descriptionAfter:
           'está bem escrito. A pessoa também pode ter mudado de nome de utilizador.',
         backHome: 'Voltar ao início',
@@ -835,7 +853,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       tocTitle: 'Secções',
       tocToggleAria: 'Mostrar ou ocultar índice de secções',
       privacy: {
-        badge: 'Privacidade & Segurança',
+        badge: 'Privacidade e segurança',
         title: 'Política de Privacidade',
         intro:
           'Recolhemos apenas o que é preciso para teres conta e biblioteca no Koma. Não há publicidade e não vendemos dados.',
@@ -883,7 +901,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         ],
       },
       terms: {
-        badge: 'Termos & Atribuições',
+        badge: 'Termos e atribuições',
         title: 'Termos de Utilização',
         intro: 'Ao criares uma conta ou usares o Koma, aceitas estas regras.',
         sections: [
@@ -905,7 +923,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
           {
             title: '4. TMDB e AniList',
             body:
-              'Títulos, datas, capas e episódios vêm do TMDB e do AniList. Este produto usa a API do TMDB, mas não é aprovado nem certificado pelo TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.',
+              'Títulos, datas, capas e episódios vêm do TMDB e do AniList. Este produto usa a API do TMDB, mas não é aprovado nem certificado pelo TMDB.',
           },
           {
             title: '5. Disponibilidade',
@@ -922,10 +940,25 @@ export const dictionaries: Record<Locale, Dictionary> = {
     },
   },
   en: {
+    pageTitles: {
+      home: 'Koma — Unified library',
+      login: 'Sign in — Koma',
+      register: 'Create account — Koma',
+      forgotPassword: 'Reset your password — Koma',
+      resetPassword: 'New password — Koma',
+      library: 'My library — Koma',
+      messages: 'Messages — Koma',
+      support: 'Support — Koma',
+      privacy: 'Privacy Policy — Koma',
+      terms: 'Terms of Use — Koma',
+      profile: 'Profile — Koma',
+      profileNotFound: 'Profile not found — Koma',
+    },
     common: {
       languageSwitchLabel: 'PT / EN: switch to Portuguese',
       closeNotification: 'Dismiss notification',
       escapeKey: 'Esc',
+      tooManyRequests: 'Too many requests. Wait a moment and try again.',
       formats: {
         all: 'All formats',
         allShort: 'All',
@@ -993,7 +1026,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         back: 'Back to results',
         libraryRemove: '✓ In library · Remove',
         libraryConfirmRemove: 'Confirm removal',
-        libraryRemoveWarning: 'You will lose the rating, review and progress.',
+        libraryRemoveWarning: 'You will lose the score, review and progress.',
         libraryLoginHint: 'Sign in to save it.',
         libraryFailed: 'Could not update the library.',
         synopsis: 'Synopsis',
@@ -1020,7 +1053,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       heroShowcase: {
         previousSlideAria: 'Previous featured title',
         nextSlideAria: 'Next featured title',
-        refreshBatchAria: 'Next 5 recommendations',
+        refreshBatchAria: 'Show 5 other recommendations',
         selectSlideAriaPrefix: 'View featured title',
         featuredLabel: 'Featured',
         slides: [
@@ -1040,7 +1073,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
             year: '2024',
             score: '9.2',
             synopsis:
-              'Paul Atreides unites with the Fremen across Arrakis in a monumental visual opera of prophecy, desert, and power.',
+              'Paul Atreides unites with the Fremen on Arrakis in a monumental story of prophecy and power.',
           },
           {
             id: 'severance',
@@ -1049,7 +1082,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
             year: '2025',
             score: '9.1',
             synopsis:
-              'Memories surgically split between office corridors and private life in a razor-sharp architectural thriller.',
+              'Office workers whose work memories are split from their private lives, in a cold and unsettling thriller.',
           },
         ],
       },
@@ -1147,7 +1180,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       legal: {
         agreementPrefix: 'By continuing, you agree to the',
         termsLink: 'Terms of Use',
-        agreementConjunction: 'and',
+        agreementConjunction: 'and the',
         privacyLink: 'Privacy Policy',
         agreementSuffix: 'of Koma.',
       },
@@ -1279,12 +1312,12 @@ export const dictionaries: Record<Locale, Dictionary> = {
       filtersReset: 'Reset filters',
       search: {
         placeholder:
-          'Search movies, TV series, anime, or users…',
-        triggerPlaceholder: 'Search movies, TV series, anime, or users…',
+          'Search movies, TV series, anime or users…',
+        triggerPlaceholder: 'Search movies, TV series, anime or users…',
         spotlightTitle: 'Search',
         emptyTitle: 'Search for a movie, series or anime',
         emptyHint:
-          'Type at least 2 characters to search movies, TV series, or anime and add them straight to your library.',
+          'Type at least 2 characters to search movies, TV series or anime and add them straight to your library.',
         quickTipsLabel: 'Quick suggestions',
         recommendationsTitle: 'Suggestions for you',
         recommendationsRefresh: 'More suggestions',
@@ -1303,7 +1336,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         saved: 'Saved',
         remove: 'Remove',
         removing: 'Removing…',
-        confirmRemove: 'Remove anyway?',
+        confirmRemove: 'Really remove?',
         saving: 'Saving…',
         add: '+ Add',
         addActionShort: '+ Add',
@@ -1316,7 +1349,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         readNoteAriaPrefix: 'Read review for',
         viewDetailsAriaPrefix: 'View details and edit',
         openDetailsAriaPrefix: 'Open details for',
-        detailsTooltip: 'Edit score, review, or progress',
+        detailsTooltip: 'Edit score, review or progress',
         details: 'Details',
         edit: 'Edit',
         hasReviewTooltip: 'Has a written review',
@@ -1348,6 +1381,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         filterNetworkError: 'Connection error while filtering library.',
         addFailed: 'Could not add title to your library.',
         addNetworkError: 'Connection error while adding title.',
+        alreadyAdded: 'This title is already in your library.',
         updateFailed: 'Could not save changes.',
         updateRollbackNetworkError:
           'Connection error. The change was not saved.',
@@ -1368,7 +1402,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       updatedOn: 'Updated',
       statusLabel: 'Status',
       progressLabel: 'Episode progress',
-      maxLabel: 'Max',
+      maxLabel: 'Max.',
       completeButton: 'Complete',
       scoreLabel: 'Score',
       clearScore: 'Clear score',
@@ -1398,7 +1432,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
         expandList: 'Show all',
         collapseList: 'Collapse',
         noEpisode: 'None',
-        markThrough: 'Mark up to here',
+        mark: 'Mark',
+        markThrough: 'Mark as watched up to here',
         watched: 'Watched',
         unmarkFrom: 'Unmark from here on',
         completedSeasonAriaPrefix: 'Season completed:',
@@ -1414,7 +1449,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       dataTitle: 'Your data',
       dataSubtitle: 'Take your library with you as JSON or CSV.',
       closeAria: 'Close profile settings',
-      visibleAt: 'Public at',
+      visibleAt: 'Visible at',
       nameLabel: 'Name',
       namePlaceholder: 'Your name',
       images: {
@@ -1452,8 +1487,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
       },
       publicUrlNotePrefix: 'Your address on Koma is',
       publicUrlNoteSuffix: 'Your email is never shown.',
-      nameEmptyError: 'Display name cannot be empty.',
-      nameTooLongError: 'Display name cannot exceed 80 characters.',
+      nameEmptyError: 'Name cannot be empty.',
+      nameTooLongError: 'Name cannot exceed 80 characters.',
       saveFailed: 'Could not save profile changes.',
       networkError: 'Connection error while updating profile.',
       cancel: 'Cancel',
@@ -1468,8 +1503,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
       bio: {
         label: 'Bio (optional)',
         placeholder:
-          'e.g. World cinema, prestige sci-fi series, and seasonal anime…',
-        hint: 'Up to 160 characters. Displayed in the header of your public /u/username profile.',
+          'e.g. Asian cinema, sci-fi series and seasonal anime…',
+        hint: 'Up to 160 characters. Shown at the top of your profile.',
         previewEmpty: 'No bio set yet.',
         tooLongError: 'Bio cannot exceed 160 characters.',
       },
@@ -1497,7 +1532,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
           'Could not change password. Please verify your current password.',
         dangerZoneTitle: 'Delete account',
         dangerZoneDescription:
-          'Permanently delete your account, active sessions, and every saved entry, rating, and review. This action is irreversible.',
+          'Permanently delete your account, active sessions and every saved title, score and review. This cannot be undone.',
         deletePasswordLabel: 'Confirm your current password',
         deletePasswordPlaceholder: 'Enter your current password',
         deleteAccountButton: 'Permanently delete account',
@@ -1509,10 +1544,10 @@ export const dictionaries: Record<Locale, Dictionary> = {
         externalLoginTitle: 'You sign in without a Koma password',
         externalLoginDescription:
           'This account uses Google or Discord. You manage its password and security there.',
-        deleteUsernameLabel: 'Confirm your public username',
+        deleteUsernameLabel: 'Confirm your username',
         deleteUsernameHintPrefix: 'Type',
         deleteUsernameHintSuffix: 'to confirm permanent deletion.',
-        deleteUsernamePlaceholder: 'e.g. username or @username',
+        deleteUsernamePlaceholder: 'e.g. mary_smith or @mary_smith',
         deleteUsernameMismatch:
           'The username entered does not match your account.',
         deleteSessionExpiredError:
@@ -1550,7 +1585,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       outgoingTitle: 'Requests sent',
       listTitle: 'Your friends',
       emptyTitle: 'You have no friends here yet',
-      emptyHint: 'Search for someone by name or @username, open their profile and press “Add friend”.',
+      emptyHint: 'Search for someone by name or @, open their profile and press “Add friend”.',
       emptyCta: 'Search people',
       loadError: 'Could not load your friends.',
       actionError: 'Could not update the friendship. Please try again.',
@@ -1668,7 +1703,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       copyLink: 'Copy link',
       copied: '✓ Copied!',
       highlights: {
-        title: 'Favourites',
+        title: 'Favorites',
         subtitle: 'The highest-rated titles',
         openAriaPrefix: 'Open highlight details for',
         noPoster: 'No cover',
@@ -1714,6 +1749,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         goToLibrary: 'Open my library',
         title: 'This profile does not exist',
         descriptionBefore: 'Check whether the address',
+        addressExample: '/u/name',
         descriptionAfter:
           'is spelled correctly. The person may also have changed their username.',
         backHome: 'Back to home',
@@ -1742,7 +1778,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       tocTitle: 'Contents',
       tocToggleAria: 'Toggle document contents',
       privacy: {
-        badge: 'Privacy & Security',
+        badge: 'Privacy and security',
         title: 'Privacy Policy',
         intro:
           'We only collect what is needed for you to have an account and a library on Koma. There are no ads and we do not sell data.',
@@ -1755,7 +1791,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
           {
             title: '2. Email',
             body:
-              'We only use your email to recognise your account when you sign in. Your email never appears on your profile, in search or in the files you export.',
+              'We only use your email to recognize your account when you sign in. Your email never appears on your profile, in search or in the files you export.',
           },
           {
             title: '3. What others see',
@@ -1790,7 +1826,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         ],
       },
       terms: {
-        badge: 'Terms & Attributions',
+        badge: 'Terms and attributions',
         title: 'Terms of Use',
         intro: 'By creating an account or using Koma, you accept these rules.',
         sections: [

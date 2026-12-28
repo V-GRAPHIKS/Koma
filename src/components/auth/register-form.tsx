@@ -10,6 +10,7 @@ import { LocaleControls } from '@/components/shared/locale-controls';
 import { SiteFooterLinks } from '@/components/shared/site-footer-links';
 import { authClient } from '@/lib/auth-client';
 import type { SignInMethods } from '@/lib/auth/sign-in-methods';
+import { getRequestError } from '@/lib/i18n/request-error';
 import type { AuthWallPoster } from '@/lib/showcase/showcase-media';
 import { AuthVisualPanel } from './auth-visual-panel';
 import { ConfirmEmailNotice } from './confirm-email-notice';
@@ -22,28 +23,6 @@ import {
 } from './turnstile-widget';
 
 const USERNAME_PATTERN = /^[a-zA-Z0-9_-]{3,30}$/;
-
-function extractAuthClientErrorMessage(
-  error: { message?: string | undefined } & Record<string, unknown>,
-  fallback: string,
-): string {
-  if (typeof error.message === 'string' && error.message.trim().length > 0) {
-    return error.message;
-  }
-
-  const nestedError = error.error;
-  if (
-    nestedError &&
-    typeof nestedError === 'object' &&
-    'message' in nestedError &&
-    typeof nestedError.message === 'string' &&
-    nestedError.message.trim().length > 0
-  ) {
-    return nestedError.message;
-  }
-
-  return fallback;
-}
 
 interface RegisterFormProps {
   posters: AuthWallPoster[];
@@ -107,9 +86,12 @@ export function RegisterForm({ posters, methods }: RegisterFormProps) {
         setErrorMessage(
           result.error.code === 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL'
             ? t.auth.register.emailTaken
-            : extractAuthClientErrorMessage(
-                result.error,
-                t.auth.register.createFailed,
+            : getRequestError(
+                result.error.status,
+                result.error.status === 409
+                  ? t.profileModal.username.takenError
+                  : t.auth.register.createFailed,
+                t,
               ),
         );
         setTurnstileResetKey((prev) => prev + 1);

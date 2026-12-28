@@ -7,6 +7,7 @@ import { ProfileStatsPanel } from '@/components/profile/profile-stats-panel';
 import { PublicLibrarySection } from '@/components/profile/public-library-section';
 import { PublicProfileHeader } from '@/components/profile/public-profile-header';
 import { getSessionFromHeaders, userHasCredentialPassword } from '@/lib/auth';
+import { dictionaries } from '@/lib/i18n/dictionaries';
 import { getFriendshipStatus } from '@/lib/users/friends.service';
 import {
   findPublicUserByUsername,
@@ -53,7 +54,7 @@ export async function generateMetadata({
 
   if (!parsedUsername.success) {
     return {
-      title: 'Perfil não encontrado — Koma',
+      title: dictionaries.pt.pageTitles.profileNotFound,
       description: 'Este perfil não foi encontrado no Koma.',
     };
   }
@@ -62,7 +63,7 @@ export async function generateMetadata({
     const profile = await findPublicUserByUsername(parsedUsername.data);
     if (!profile) {
       return {
-        title: 'Perfil não encontrado — Koma',
+        title: dictionaries.pt.pageTitles.profileNotFound,
         description: 'Este perfil não foi encontrado no Koma.',
       };
     }
@@ -96,7 +97,7 @@ export async function generateMetadata({
     };
   } catch {
     return {
-      title: 'Perfil — Koma',
+      title: dictionaries.pt.pageTitles.profile,
       description: 'Biblioteca de filmes, séries e anime.',
     };
   }

@@ -3,10 +3,11 @@ import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { ResetPasswordForm } from '@/components/auth/reset-password-form';
 import { isPasswordAuthEnabled } from '@/lib/auth/sign-in-methods';
+import { dictionaries } from '@/lib/i18n/dictionaries';
 import { getAuthWallPosters } from '@/lib/showcase/showcase-media';
 
 export const metadata: Metadata = {
-  title: 'Nova palavra-passe — Koma',
+  title: dictionaries.pt.pageTitles.resetPassword,
   description: 'Escolhe uma nova palavra-passe para a tua conta Koma.',
 };
 

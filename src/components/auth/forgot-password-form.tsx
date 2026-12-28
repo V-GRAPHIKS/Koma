@@ -8,6 +8,7 @@ import { CinemaReveal } from '@/components/shared/motion-primitives';
 import { LocaleControls } from '@/components/shared/locale-controls';
 import { SiteFooterLinks } from '@/components/shared/site-footer-links';
 import { authClient } from '@/lib/auth-client';
+import { getRequestError } from '@/lib/i18n/request-error';
 import type { AuthWallPoster } from '@/lib/showcase/showcase-media';
 import { AuthVisualPanel } from './auth-visual-panel';
 import {
@@ -66,13 +67,8 @@ export function ForgotPasswordForm({
             : 0;
 
         if (status === 429 || status === 400) {
-          const nested = (
-            result.error as { error?: { message?: string } }
-          ).error;
           setErrorMessage(
-            result.error.message ||
-              nested?.message ||
-              t.auth.forgotPassword.genericError,
+            getRequestError(status, t.auth.forgotPassword.genericError, t),
           );
           setTurnstileResetKey((prev) => prev + 1);
           return;

@@ -7,13 +7,14 @@ import {
   getSignInMethods,
   type SignInMethods,
 } from '@/lib/auth/sign-in-methods';
+import { dictionaries } from '@/lib/i18n/dictionaries';
 import {
   getAuthWallPosters,
   type AuthWallPoster,
 } from '@/lib/showcase/showcase-media';
 
 export const metadata: Metadata = {
-  title: 'Iniciar sessão — Koma',
+  title: dictionaries.pt.pageTitles.login,
   description: 'Entra na tua conta Koma.',
 };
 

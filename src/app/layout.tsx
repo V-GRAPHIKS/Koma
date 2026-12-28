@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import { Bricolage_Grotesque, Geist } from 'next/font/google';
 import { PreferencesProvider } from '@/components/providers/preferences-provider';
+import { LocalizedTitle } from '@/components/shared/localized-title';
 import { MotionProvider } from '@/components/shared/motion-primitives';
+import { dictionaries } from '@/lib/i18n/dictionaries';
 import { resolveSiteUrl } from '@/lib/site-url';
 import './globals.css';
 
@@ -16,16 +18,17 @@ const geistSans = Geist({
   subsets: ['latin'],
 });
 
-const SITE_TITLE = 'Koma — Filmes, séries e anime num só sítio';
+/** For shared links and search engines; the tab has a shorter title. */
+const SHARE_TITLE = 'Koma — Filmes, séries e anime num só sítio';
 const SITE_DESCRIPTION =
   'Guarda o que queres ver, acompanha cada episódio, dá a tua nota e partilha o teu perfil. Grátis.';
 
 export const metadata: Metadata = {
   metadataBase: resolveSiteUrl(),
-  title: SITE_TITLE,
+  title: dictionaries.pt.pageTitles.home,
   description: SITE_DESCRIPTION,
   openGraph: {
-    title: SITE_TITLE,
+    title: SHARE_TITLE,
     description: SITE_DESCRIPTION,
     siteName: 'Koma',
     locale: 'pt_PT',
@@ -33,7 +36,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: SITE_TITLE,
+    title: SHARE_TITLE,
     description: SITE_DESCRIPTION,
   },
 };
@@ -56,6 +59,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       </head>
       <body className="flex min-h-full flex-col overflow-x-clip bg-canvas font-sans text-ink selection:bg-accent/30 selection:text-ink">
         <PreferencesProvider>
+          <LocalizedTitle />
           <MotionProvider>{children}</MotionProvider>
         </PreferencesProvider>
       </body>

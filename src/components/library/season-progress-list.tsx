@@ -140,10 +140,11 @@ export function SeasonProgressList({
                 <button
                   type="button"
                   onClick={() => onMarkThrough(season)}
-                  aria-label={`${t.detailModal.seasons.markThrough}: ${shortName}`}
+                  title={t.detailModal.seasons.markThrough}
+                  aria-label={`${t.detailModal.seasons.mark}. ${t.detailModal.seasons.markThrough}: ${shortName}`}
                   className="inline-flex h-8 shrink-0 items-center justify-center rounded-lg border border-line-strong bg-surface px-2.5 text-xs font-semibold leading-none whitespace-nowrap text-ink shadow-xs transition hover:border-status-completed/60 hover:bg-status-completed-soft hover:text-status-completed active:scale-95"
                 >
-                  {t.detailModal.seasons.markThrough}
+                  {t.detailModal.seasons.mark}
                 </button>
               ) : null}
             </div>

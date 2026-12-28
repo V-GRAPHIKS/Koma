@@ -75,7 +75,7 @@ export default function PublicProfileNotFound() {
             <p className="mt-3 max-w-md text-sm leading-relaxed text-ink-secondary sm:text-base">
               {t.publicProfile.notFound.descriptionBefore}{' '}
               <span className="font-semibold text-ink">
-                @username
+                {t.publicProfile.notFound.addressExample}
               </span>{' '}
               {t.publicProfile.notFound.descriptionAfter}
             </p>
