@@ -19,10 +19,6 @@ const tmdbSearchEnvelopeSchema = z.object({
   results: z.array(z.unknown()),
 });
 
-const tmdbTvDetailsSchema = z.object({
-  number_of_episodes: z.number().nullable().optional(),
-});
-
 const tmdbTvSeasonItemSchema = z.object({
   season_number: z.number().int(),
   name: z.string().nullable().optional(),
@@ -235,67 +231,6 @@ export class TmdbAdapter implements MediaProviderAdapter {
     }
 
     return candidates;
-  }
-
-  async getTvTotalEpisodes(
-    externalId: string,
-    signal?: AbortSignal,
-  ): Promise<number | null> {
-    const trimmedId = externalId.trim();
-    if (!trimmedId) {
-      return null;
-    }
-
-    const url = new URL(
-      `${TMDB_API_BASE_URL}/tv/${encodeURIComponent(trimmedId)}`,
-    );
-    const headers: Record<string, string> = {
-      Accept: 'application/json',
-    };
-
-    if (!applyTmdbAuth(url, headers)) {
-      console.error(
-        '[TmdbAdapter.getTvTotalEpisodes] TMDB credentials are not configured.',
-      );
-      return null;
-    }
-
-    try {
-      const response = await fetch(url.toString(), {
-        method: 'GET',
-        headers,
-        signal: buildSignal(signal),
-      });
-
-      if (!response.ok) {
-        console.error(
-          `[TmdbAdapter.getTvTotalEpisodes] TMDB request failed with HTTP ${response.status} for externalId=${trimmedId}.`,
-        );
-        return null;
-      }
-
-      const payload: unknown = await response.json();
-      const parsed = tmdbTvDetailsSchema.safeParse(payload);
-      if (!parsed.success) {
-        console.error(
-          `[TmdbAdapter.getTvTotalEpisodes] TMDB returned an unexpected payload for externalId=${trimmedId}.`,
-        );
-        return null;
-      }
-
-      const total = parsed.data.number_of_episodes;
-      if (typeof total === 'number' && Number.isInteger(total) && total > 0) {
-        return total;
-      }
-
-      return null;
-    } catch (error) {
-      const reason = error instanceof Error ? error.name : 'UnknownError';
-      console.error(
-        `[TmdbAdapter.getTvTotalEpisodes] Failed to fetch TV details (${reason}) for externalId=${trimmedId}.`,
-      );
-      return null;
-    }
   }
 
   async getTvSeasons(

@@ -18,25 +18,6 @@ export const entryStatusSchema = z.enum(ENTRY_STATUSES, {
   error: 'O estado deve ser "watching", "completed", "planned" ou "dropped".',
 });
 
-const httpUrlSchema = z
-  .string({
-    error: 'O URL do poster deve ser uma string válida.',
-  })
-  .trim()
-  .refine(
-    (value) => {
-      try {
-        const parsed = new URL(value);
-        return parsed.protocol === 'http:' || parsed.protocol === 'https:';
-      } catch {
-        return false;
-      }
-    },
-    {
-      error: 'O URL do poster deve ser um URL http:// ou https:// válido.',
-    },
-  );
-
 const normalizedReviewSchema = z
   .string({
     error: 'A review deve ser uma string.',
@@ -45,47 +26,29 @@ const normalizedReviewSchema = z
   .max(2000, 'A review não pode exceder 2000 caracteres.')
   .transform((value) => (value.length === 0 ? null : value));
 
-export const mediaSnapshotSchema = z.object({
+/** Identifies one title. Its data always comes from TMDB or AniList. */
+export const mediaReferenceSchema = z.object({
   externalId: z
     .string({
       error: 'O campo "externalId" é obrigatório.',
     })
     .trim()
-    .min(1, 'O campo "externalId" não pode estar vazio.')
-    .max(64, 'O campo "externalId" não pode exceder 64 caracteres.'),
+    .regex(
+      /^[1-9]\d{0,11}$/,
+      'O campo "externalId" deve ser um identificador numérico.',
+    ),
   source: mediaSourceSchema,
   type: mediaTypeSchema,
-  title: z
-    .string({
-      error: 'O campo "title" é obrigatório.',
-    })
-    .trim()
-    .min(1, 'O campo "title" não pode estar vazio.')
-    .max(300, 'O campo "title" não pode exceder 300 caracteres.'),
-  posterUrl: httpUrlSchema.nullable().optional().default(null),
-  releaseYear: z
-    .number({
-      error: 'O campo "releaseYear" deve ser um número inteiro.',
-    })
-    .int('O campo "releaseYear" deve ser um número inteiro.')
-    .min(1888, 'O ano de lançamento deve ser igual ou superior a 1888.')
-    .max(2100, 'O ano de lançamento deve ser igual ou inferior a 2100.')
-    .nullable()
-    .optional()
-    .default(null),
-  totalEpisodes: z
-    .number({
-      error: 'O campo "totalEpisodes" deve ser um número inteiro positivo.',
-    })
-    .int('O campo "totalEpisodes" deve ser um número inteiro.')
-    .positive('O campo "totalEpisodes" deve ser positivo.')
-    .nullable()
-    .optional()
-    .default(null),
 });
 
 export const createEntrySchema = z.object({
-  media: mediaSnapshotSchema,
+  media: mediaReferenceSchema.refine(
+    ({ source, type }) => (source === 'anilist') === (type === 'anime'),
+    {
+      path: ['type'],
+      error: 'O tipo não corresponde à fonte indicada.',
+    },
+  ),
   status: entryStatusSchema.default('planned'),
   progress: z
     .number({
@@ -205,7 +168,7 @@ export const listEntriesQuerySchema = z.object({
   ),
 });
 
-export type MediaSnapshotInput = z.infer<typeof mediaSnapshotSchema>;
+export type MediaReferenceInput = z.infer<typeof mediaReferenceSchema>;
 export type CreateEntryInput = z.infer<typeof createEntrySchema>;
 export type UpdateEntryInput = z.infer<typeof updateEntrySchema>;
 export type ListEntriesQueryInput = z.infer<typeof listEntriesQuerySchema>;

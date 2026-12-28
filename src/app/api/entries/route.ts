@@ -4,6 +4,8 @@ import { getSessionFromHeaders } from '@/lib/auth';
 import {
   createUserEntry,
   EntryConflictError,
+  EntryMediaNotFoundError,
+  EntryMediaUnavailableError,
   EntryValidationError,
   listUserEntries,
 } from '@/lib/entries/entries.service';
@@ -102,9 +104,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const created = await createUserEntry(session.user.id, parsed.data, {
-      signal: request.signal,
-    });
+    const created = await createUserEntry(session.user.id, parsed.data);
 
     return jsonOk(created, {
       status: 201,
@@ -117,6 +117,14 @@ export async function POST(request: NextRequest) {
 
     if (error instanceof EntryConflictError) {
       return jsonError(409, 'CONFLICT', error.message);
+    }
+
+    if (error instanceof EntryMediaNotFoundError) {
+      return jsonError(404, 'NOT_FOUND', error.message);
+    }
+
+    if (error instanceof EntryMediaUnavailableError) {
+      return jsonError(502, 'UPSTREAM_ERROR', error.message);
     }
 
     console.error(

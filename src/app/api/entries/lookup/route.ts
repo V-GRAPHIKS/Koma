@@ -2,17 +2,11 @@ import type { NextRequest } from 'next/server';
 import { formatZodError, jsonError, jsonOk } from '@/lib/api-response';
 import { getSessionFromHeaders } from '@/lib/auth';
 import { findUserEntryByMedia } from '@/lib/entries/entries.service';
-import { mediaSnapshotSchema } from '@/lib/validation/entries';
+import { mediaReferenceSchema } from '@/lib/validation/entries';
 
 const NO_STORE_HEADERS = {
   'Cache-Control': 'no-store',
 };
-
-const lookupQuerySchema = mediaSnapshotSchema.pick({
-  externalId: true,
-  source: true,
-  type: true,
-});
 
 /** Tells whether one title is already in the signed-in user's library. */
 export async function GET(request: NextRequest) {
@@ -22,7 +16,7 @@ export async function GET(request: NextRequest) {
   }
 
   const { searchParams } = request.nextUrl;
-  const parsed = lookupQuerySchema.safeParse({
+  const parsed = mediaReferenceSchema.safeParse({
     externalId: searchParams.get('externalId'),
     source: searchParams.get('source'),
     type: searchParams.get('type'),

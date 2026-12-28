@@ -459,7 +459,6 @@ export function LandingMediaDetails({
                 <LandingLibraryButton
                   key={`${item.source}:${item.type}:${item.externalId}`}
                   item={item}
-                  details={details}
                   onChange={onLibraryChange}
                 />
               ) : null}
