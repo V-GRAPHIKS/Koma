@@ -153,8 +153,8 @@ export function PublicProfileHeader({
       <section className="mx-auto w-full max-w-[1920px] px-4 sm:px-6 lg:px-10">
         <CinemaReveal immediate y={12} duration={0.45}>
           <div
-            className={`velvet-surface relative overflow-hidden rounded-3xl border-line-strong p-5 sm:p-8 lg:p-10 dark:border-line-strong${
-              profile.coverUrl ? ' flex min-h-72 flex-col justify-end' : ''
+            className={`velvet-surface relative flex flex-col justify-end overflow-hidden rounded-3xl border-line-strong p-5 sm:p-8 lg:p-10 dark:border-line-strong ${
+              profile.coverUrl ? 'min-h-80 sm:min-h-[22rem]' : 'sm:min-h-72'
             }`}
           >
             {/* The user's cover, or a backdrop from Highlight #1 */}

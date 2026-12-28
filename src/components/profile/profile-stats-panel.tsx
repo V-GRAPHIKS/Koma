@@ -17,8 +17,9 @@ function computePercentage(part: number, total: number): number {
   return Math.round((part / total) * 100);
 }
 
-const CARD_CLASS =
-  'velvet-surface min-w-0 rounded-2xl border-line-strong p-5 sm:p-6 xl:p-7';
+const CARD_CLASS = 'velvet-surface min-w-0 rounded-2xl border-line-strong';
+const METRIC_PADDING = 'p-5 sm:p-6 xl:p-7';
+const PANEL_PADDING = 'p-5 xl:px-7';
 
 const METRIC_ICONS = {
   titles: 'M4 3.5v13M8 3.5v13M12 3.5h3.5v13H12z',
@@ -47,7 +48,7 @@ function Metric({
   className?: string;
 }) {
   return (
-    <div className={`${CARD_CLASS} ${className}`}>
+    <div className={`${CARD_CLASS} ${METRIC_PADDING} ${className}`}>
       <div className="flex min-w-0 items-center justify-between gap-2">
         <p className="min-w-0 text-sm font-medium leading-snug text-ink-secondary">
           {label}
@@ -99,12 +100,12 @@ function Breakdown({
   const visibleRows = rows.filter(({ count }) => count > 0);
 
   return (
-    <div className={CARD_CLASS}>
+    <div className={`${CARD_CLASS} ${PANEL_PADDING}`}>
       <h2 className="font-display text-lg font-bold tracking-tight text-ink">
         {title}
       </h2>
 
-      <div aria-hidden="true" className="mt-6 flex h-3.5 gap-1">
+      <div aria-hidden="true" className="mt-4 flex h-3 gap-1">
         {visibleRows.length === 0 ? (
           <div className="h-full w-full rounded-sm bg-subtle" />
         ) : (
@@ -126,9 +127,9 @@ function Breakdown({
         )}
       </div>
 
-      <dl className="mt-5 divide-y divide-line text-sm sm:text-base">
+      <dl className="mt-2.5 divide-y divide-line text-sm sm:text-base">
         {rows.map(({ key, label, count, colorClass }) => (
-          <div key={key} className="flex min-w-0 items-center gap-3 py-3.5 last:pb-0">
+          <div key={key} className="flex min-w-0 items-center gap-3 py-2.5 last:pb-0">
             <span
               aria-hidden="true"
               className={`h-2.5 w-2.5 shrink-0 rounded-full ${colorClass}`}
@@ -164,7 +165,7 @@ function ScoreHistogram({ stats }: ProfileStatsPanelProps) {
     .join(', ');
 
   return (
-    <div className={`${CARD_CLASS} flex flex-col md:col-span-2 xl:col-span-1`}>
+    <div className={`${CARD_CLASS} ${PANEL_PADDING} flex flex-col md:col-span-2 xl:col-span-1`}>
       <div className="flex min-w-0 items-baseline justify-between gap-2">
         <h2 className="truncate font-display text-lg font-bold tracking-tight text-ink">
           {copy.scoreDistTitle}
@@ -182,7 +183,7 @@ function ScoreHistogram({ stats }: ProfileStatsPanelProps) {
         aria-label={
           summary ? `${copy.histogramAria}. ${summary}` : copy.histogramAria
         }
-        className="mt-6 grid min-h-60 flex-1 grid-cols-[repeat(10,minmax(0,1fr))] gap-1.5 sm:gap-2.5"
+        className="mt-4 grid min-h-44 flex-1 grid-cols-[repeat(10,minmax(0,1fr))] gap-1.5 sm:gap-2.5"
       >
         {buckets.map(({ score, count }, index) => (
           <div
@@ -212,7 +213,7 @@ function ScoreHistogram({ stats }: ProfileStatsPanelProps) {
               ) : null}
             </div>
             <span
-              className={`pt-2.5 text-sm tabular-nums ${
+              className={`pt-2 text-sm tabular-nums ${
                 count > 0 ? 'font-semibold text-ink' : 'text-ink-muted'
               }`}
             >
