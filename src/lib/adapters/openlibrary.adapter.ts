@@ -25,6 +25,7 @@ const DOC_FIELDS = [
   'cover_i',
   'readinglog_count',
   'ratings_average',
+  'ratings_count',
   'subject',
 ].join(',');
 
@@ -37,6 +38,7 @@ const docSchema = z.object({
   cover_i: z.number().int().nullish(),
   readinglog_count: z.number().nullish(),
   ratings_average: z.number().nullish(),
+  ratings_count: z.number().nullish(),
   subject: z.array(z.string()).nullish(),
   publish_date: z.array(z.string()).nullish(),
 });
@@ -46,9 +48,7 @@ type BookDoc = z.infer<typeof docSchema>;
 const searchResponseSchema = z.object({ docs: z.array(z.unknown()) });
 const trendingResponseSchema = z.object({ works: z.array(z.unknown()) });
 const workSchema = z.object({
-  description: z
-    .union([z.string(), z.object({ value: z.string() })])
-    .nullish(),
+  description: z.union([z.string(), z.object({ value: z.string() })]).nullish(),
 });
 
 /** Subjects are free text with award lists and codes: keep known genres. */
@@ -160,7 +160,9 @@ export function normalizeBook(doc: BookDoc): UnifiedMediaItem | null {
 export class OpenLibraryAdapter implements MediaProviderAdapter {
   readonly source = 'openlibrary' as const;
 
-  async search(options: SearchProviderOptions): Promise<AdapterCandidateItem[]> {
+  async search(
+    options: SearchProviderOptions,
+  ): Promise<AdapterCandidateItem[]> {
     if (options.type !== 'book') {
       return [];
     }
@@ -428,6 +430,7 @@ export async function fetchBookDetails(
     episodeCount: book.totalEpisodes,
     // Readers rate from 1 to 5 there.
     score: doc.ratings_average ? doc.ratings_average * 2 : null,
+    voteCount: doc.ratings_count ?? null,
     genres: pickBookGenres(doc.subject ?? []),
     overview,
     overviewLanguage: overview ? 'en' : null,

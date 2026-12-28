@@ -48,6 +48,7 @@ export function BookFactsPage({
   const { details, isLoading } = useBookDetails(book.externalId);
   const pages = book.totalEpisodes ?? details?.episodeCount ?? null;
   const genre = details?.genres[0];
+  const votes = details?.voteCount ?? 0;
   const facts = [
     { label: t.books.published, value: book.releaseYear },
     { label: t.books.pages, value: pages },
@@ -76,11 +77,35 @@ export function BookFactsPage({
         </div>
       </div>
 
+      {details?.score ? (
+        <div className="book-score mt-5">
+          <p className="font-display text-3xl font-extrabold leading-none tabular-nums">
+            <span aria-hidden="true">★ </span>
+            {details.score.toLocaleString(locale, {
+              minimumFractionDigits: 1,
+              maximumFractionDigits: 1,
+            })}
+            <span className="text-base font-bold"> / 10</span>
+          </p>
+          <p className="text-sm font-semibold leading-snug">
+            {t.books.readersScore}
+            {votes > 0 ? (
+              <span className="block text-xs font-medium">
+                {votes.toLocaleString(locale)}{' '}
+                {votes === 1 ? t.books.vote : t.books.votes}
+              </span>
+            ) : null}
+          </p>
+        </div>
+      ) : null}
+
       {facts.length > 0 ? (
         <dl className="my-5 flex flex-wrap justify-between gap-x-5 gap-y-3 rounded-2xl border border-line bg-elevated/60 px-4 py-3">
           {facts.map((fact) => (
             <div key={fact.label}>
-              <dt className="text-xs capitalize text-ink-muted">{fact.label}</dt>
+              <dt className="text-xs capitalize text-ink-muted">
+                {fact.label}
+              </dt>
               <dd className="text-sm font-semibold text-ink">{fact.value}</dd>
             </div>
           ))}

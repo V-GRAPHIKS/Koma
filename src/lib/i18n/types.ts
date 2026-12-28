@@ -199,6 +199,9 @@ export interface Dictionary {
     pagesShort: string;
     pages: string;
     unknownPages: string;
+    readersScore: string;
+    vote: string;
+    votes: string;
     published: string;
     genre: string;
     author: string;
