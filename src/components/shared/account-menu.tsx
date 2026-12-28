@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { computeUserInitials } from '@/components/library/profile-settings-modal';
 import { useI18n } from '@/components/providers/preferences-provider';
-import { useUnreadMessages } from '@/components/shared/use-unread-messages';
+import { useNotifications } from '@/components/shared/use-notifications';
 import { authClient } from '@/lib/auth-client';
 
 export interface AccountMenuUser {
@@ -20,6 +20,8 @@ interface AccountMenuProps {
   user: AccountMenuUser;
   currentRoute?: 'home' | 'library' | 'profile' | 'messages';
   onOpenSettings?: () => void;
+  /** Given by the library, where the friends are already on the page. */
+  onOpenFriends?: () => void;
   onSignOut?: () => Promise<boolean | void> | boolean | void;
 }
 
@@ -41,15 +43,26 @@ export function MessageIcon() {
   );
 }
 
+const FRIENDS_ITEM_CLASSES =
+  'flex w-full items-center gap-2.5 rounded-xl border border-transparent px-3 py-2 text-left text-xs font-semibold text-ink transition hover:border-line hover:bg-elevated';
+
 export function AccountMenu({
   user,
   currentRoute,
   onOpenSettings,
+  onOpenFriends,
   onSignOut,
 }: AccountMenuProps) {
   const router = useRouter();
   const { t } = useI18n();
-  const unreadCount = useUnreadMessages();
+  const { unreadMessages, friendRequests } = useNotifications();
+  const noticeCount = unreadMessages + friendRequests;
+  const noticeLabel = [
+    unreadMessages > 0 ? `${t.messages.unreadAria}: ${unreadMessages}` : null,
+    friendRequests > 0 ? `${t.friends.pendingAria}: ${friendRequests}` : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
   const [isOpen, setIsOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
@@ -141,6 +154,29 @@ export function AccountMenu({
     }
   }
 
+  const friendsItem = (
+    <>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 20 20"
+        fill="none"
+        className="h-4 w-4 shrink-0"
+      >
+        <path
+          d="M7.5 9.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2 16.5c.6-2.7 2.7-4 5.5-4s4.9 1.3 5.5 4M13 3.8a2.8 2.8 0 0 1 0 5.4M15 12.8c1.6.6 2.6 1.8 3 3.7"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+      <span className="min-w-0 flex-1 truncate">{t.friends.title}</span>
+      {friendRequests > 0 ? (
+        <span className="tabular-nums text-gold">{friendRequests}</span>
+      ) : null}
+    </>
+  );
+
   return (
     <div ref={containerRef} className="relative shrink-0">
       <button
@@ -149,8 +185,8 @@ export function AccountMenu({
         aria-haspopup="menu"
         aria-expanded={isOpen}
         aria-label={
-          unreadCount > 0
-            ? `${t.common.accountMenu.triggerAria}, ${unreadCount} ${t.messages.unreadAria}`
+          noticeCount > 0
+            ? `${t.common.accountMenu.triggerAria}, ${noticeLabel}`
             : t.common.accountMenu.triggerAria
         }
         onClick={() => setIsOpen((prev) => !prev)}
@@ -171,14 +207,12 @@ export function AccountMenu({
           </span>
         )}
 
-        {unreadCount > 0 ? (
-          <span className="absolute -right-1.5 -top-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-gold px-1 text-xs font-bold leading-none text-canvas">
-            <span aria-hidden="true">
-              {unreadCount > 99 ? '99+' : unreadCount}
-            </span>
-            <span className="sr-only">
-              {unreadCount} {t.messages.unreadAria}
-            </span>
+        {noticeCount > 0 ? (
+          <span
+            title={noticeLabel}
+            className="absolute -right-1.5 -top-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-gold px-1 text-xs font-bold leading-none text-canvas"
+          >
+            {noticeCount > 99 ? '99+' : noticeCount}
           </span>
         ) : null}
 
@@ -336,12 +370,35 @@ export function AccountMenu({
                 <span className="min-w-0 flex-1 truncate">
                   {t.messages.title}
                 </span>
-                {unreadCount > 0 ? (
+                {unreadMessages > 0 ? (
                   <span className="tabular-nums text-gold">
-                    {unreadCount}
+                    {unreadMessages}
                   </span>
                 ) : null}
               </Link>
+
+              {onOpenFriends ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setIsOpen(false);
+                    onOpenFriends();
+                  }}
+                  className={FRIENDS_ITEM_CLASSES}
+                >
+                  {friendsItem}
+                </button>
+              ) : (
+                <Link
+                  href="/library?friends=1"
+                  role="menuitem"
+                  onClick={() => setIsOpen(false)}
+                  className={FRIENDS_ITEM_CLASSES}
+                >
+                  {friendsItem}
+                </Link>
+              )}
 
               <button
                 type="button"

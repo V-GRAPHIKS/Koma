@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, count, eq, isNull, or, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { blocks, friendships, users } from '@/db/schema';
 import {
@@ -124,6 +124,17 @@ export async function listFriends(viewerId: string): Promise<FriendListsDTO> {
     });
   }
   return lists;
+}
+
+/** Requests received and not answered yet. */
+export async function countFriendRequests(viewerId: string): Promise<number> {
+  const [row] = await db
+    .select({ total: count() })
+    .from(friendships)
+    .where(
+      and(eq(friendships.addresseeId, viewerId), isNull(friendships.acceptedAt)),
+    );
+  return row?.total ?? 0;
 }
 
 /** Sends a request, or accepts the one the other person already sent. */

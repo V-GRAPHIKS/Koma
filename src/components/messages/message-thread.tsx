@@ -16,7 +16,7 @@ import { usePolling } from '@/components/messages/use-polling';
 import { useI18n } from '@/components/providers/preferences-provider';
 import { UserSafetyDialog } from '@/components/shared/user-safety-dialog';
 import { UserAvatar } from '@/components/shared/user-search-results';
-import { refreshUnreadMessages } from '@/components/shared/use-unread-messages';
+import { refreshNotifications } from '@/components/shared/use-notifications';
 import { MAX_MESSAGE_LENGTH } from '@/lib/validation/messages';
 import type { MessageDTO, MessageThreadDTO } from '@/types/media';
 
@@ -81,7 +81,7 @@ export function MessageThread({
         if (newestReceived && newestReceived > lastReadIdRef.current) {
           await requestJson(url, { method: 'PATCH', signal });
           lastReadIdRef.current = newestReceived;
-          refreshUnreadMessages();
+          refreshNotifications();
           onChanged();
         }
       } catch {
@@ -131,7 +131,7 @@ export function MessageThread({
     await requestJson(`${url}?through=${through}`, { method: 'DELETE' });
     clearedIdRef.current = through;
     setThread((current) => current && dropCleared(current, through));
-    refreshUnreadMessages();
+    refreshNotifications();
     onChanged();
   }
 
@@ -259,7 +259,7 @@ export function MessageThread({
               newestId === undefined ? undefined : () => clear(newestId)
             }
             onBlocked={() => {
-              refreshUnreadMessages();
+              refreshNotifications();
               onChanged();
               router.push('/messages');
             }}

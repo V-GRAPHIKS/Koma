@@ -5,6 +5,10 @@ import { resetRateLimitStore } from '@/lib/security/rate-limit';
 
 vi.mock('@/db', () => ({ db: {} }));
 vi.mock('@/lib/auth', () => ({ getSessionFromHeaders: vi.fn() }));
+vi.mock('@/lib/users/friends.service', () => ({
+  countFriendRequests: vi.fn(),
+  resolveOtherUserId: vi.fn(),
+}));
 vi.mock('@/lib/users/messages.service', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/users/messages.service')>()),
   clearThread: vi.fn(),
@@ -16,9 +20,10 @@ vi.mock('@/lib/users/messages.service', async (importOriginal) => ({
 }));
 
 import { getSessionFromHeaders } from '@/lib/auth';
+import { countFriendRequests } from '@/lib/users/friends.service';
 import * as service from '@/lib/users/messages.service';
 import { UserNotFoundError } from '@/lib/users/profile.service';
-import { GET as getUnread } from '../../unread-messages/route';
+import { GET as getNotifications } from '../../notifications/route';
 import { DELETE, GET, PATCH, POST } from '../[username]/route';
 import { GET as getList } from '../route';
 
@@ -57,7 +62,7 @@ describe('/api/messages', () => {
     const request = new NextRequest('http://localhost:3000/api/messages');
 
     expect((await getList(request)).status).toBe(401);
-    expect((await getUnread(request)).status).toBe(401);
+    expect((await getNotifications(request)).status).toBe(401);
     expect((await call(GET, 'GET')).status).toBe(401);
     expect((await call(PATCH, 'PATCH')).status).toBe(401);
     expect(
@@ -69,6 +74,21 @@ describe('/api/messages', () => {
     expect(sendMock).not.toHaveBeenCalled();
     expect(service.getMessageThread).not.toHaveBeenCalled();
     expect(service.clearThread).not.toHaveBeenCalled();
+  });
+
+  it('counts unread messages and friend requests separately', async () => {
+    vi.mocked(service.countUnreadMessages).mockResolvedValue(3);
+    vi.mocked(countFriendRequests).mockResolvedValue(2);
+
+    const response = await getNotifications(
+      new NextRequest('http://localhost:3000/api/notifications'),
+    );
+
+    expect(await response.json()).toEqual({
+      unreadMessages: 3,
+      friendRequests: 2,
+    });
+    expect(countFriendRequests).toHaveBeenCalledWith('viewer');
   });
 
   it('sends trimmed text as the signed-in user', async () => {

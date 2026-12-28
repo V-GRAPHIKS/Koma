@@ -1,3 +1,4 @@
+import { refreshNotifications } from '@/components/shared/use-notifications';
 import type { FriendshipStatus } from '@/types/media';
 
 export type RelationshipAction = 'add' | 'remove' | 'block' | 'unblock';
@@ -18,5 +19,6 @@ export async function updateRelationship(
   if (!response.ok) {
     throw new Error(`Relationship update failed with HTTP ${response.status}.`);
   }
+  refreshNotifications();
   return ((await response.json()) as { status: FriendshipStatus }).status;
 }

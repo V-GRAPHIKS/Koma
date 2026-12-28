@@ -411,13 +411,15 @@ export function LibraryWorkspace({
       return;
     }
 
-    params.delete('settings');
-    params.delete('friends');
-    const remaining = params.toString();
-    const nextUrl = `${window.location.pathname}${remaining ? `?${remaining}` : ''}${window.location.hash}`;
-    window.history.replaceState(null, '', nextUrl);
-
+    // The address is cleaned in the same step that opens the view, so a cancelled
+    // frame does not lose the request.
     const frameId = window.requestAnimationFrame(() => {
+      params.delete('settings');
+      params.delete('friends');
+      const remaining = params.toString();
+      const nextUrl = `${window.location.pathname}${remaining ? `?${remaining}` : ''}${window.location.hash}`;
+      window.history.replaceState(null, '', nextUrl);
+
       if (opensSettings) {
         setIsProfileModalOpen(true);
       }
@@ -1557,6 +1559,10 @@ export function LibraryWorkspace({
               user={profileUser}
               currentRoute="library"
               onOpenSettings={() => setIsProfileModalOpen(true)}
+              onOpenFriends={() => {
+                setIsFriendsView(true);
+                window.scrollTo({ top: 0 });
+              }}
               onSignOut={handleSignOut}
             />
           </div>

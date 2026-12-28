@@ -8,6 +8,7 @@ import {
   type RelationshipAction,
 } from '@/components/shared/friend-request';
 import { EmptyStateArt } from '@/components/shared/motion-primitives';
+import { useNotifications } from '@/components/shared/use-notifications';
 import { UserAvatar } from '@/components/shared/user-search-results';
 import type { FriendListsDTO, UserSearchResultDTO } from '@/types/media';
 
@@ -28,13 +29,17 @@ async function fetchFriends(signal?: AbortSignal): Promise<FriendListsDTO> {
   return (await response.json()) as FriendListsDTO;
 }
 
-/** Friends of the signed-in user, read again each time the library opens. */
+/**
+ * Friends of the signed-in user, read again each time the library opens and
+ * when a request arrives.
+ */
 export function useFriends(): FriendsState {
   const [lists, setLists] = useState<FriendListsDTO | null>(null);
   const [hasLoadFailed, setHasLoadFailed] = useState(false);
   const [hasActionFailed, setHasActionFailed] = useState(false);
   const [savingUsername, setSavingUsername] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const { friendRequests } = useNotifications();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -49,7 +54,7 @@ export function useFriends(): FriendsState {
         }
       });
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, friendRequests]);
 
   const reload = useCallback(() => {
     setHasLoadFailed(false);

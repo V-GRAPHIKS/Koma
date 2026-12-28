@@ -125,6 +125,12 @@ export type FriendListsDTO = Record<
   UserSearchResultDTO[]
 >;
 
+/** What is waiting for the signed-in user. */
+export interface NotificationCountsDTO {
+  unreadMessages: number;
+  friendRequests: number;
+}
+
 export interface MessageDTO {
   id: number;
   isMine: boolean;
