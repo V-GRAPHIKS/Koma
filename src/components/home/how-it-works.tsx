@@ -12,10 +12,50 @@ import {
   CinemaStaggerItem,
 } from '@/components/shared/motion-primitives';
 import type { ShowcaseMediaMap } from '@/lib/showcase/showcase-media';
+import type { EntryStatus } from '@/types/media';
 
 const DEMO_EPISODES = 19;
 /** Where the example starts, and where it returns after the last episode. */
 const DEMO_START = 16;
+
+const DEMO_SCORES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
+
+const DEMO_STATUSES: readonly {
+  value: EntryStatus;
+  textClass: string;
+  barClass: string;
+  activeClass: string;
+}[] = [
+  {
+    value: 'watching',
+    textClass: 'text-status-watching',
+    barClass: 'bg-status-watching',
+    activeClass:
+      'border-status-watching/60 bg-status-watching-soft text-status-watching',
+  },
+  {
+    value: 'completed',
+    textClass: 'text-status-completed',
+    barClass: 'bg-status-completed',
+    activeClass:
+      'border-status-completed/60 bg-status-completed-soft text-status-completed',
+  },
+  {
+    value: 'planned',
+    textClass: 'text-status-planned',
+    barClass: 'bg-status-planned',
+    activeClass:
+      'border-status-planned/60 bg-status-planned-soft text-status-planned',
+  },
+  {
+    value: 'dropped',
+    textClass: 'text-status-abandoned',
+    // Green up to where it stopped; the track shows the rest in orange.
+    barClass: 'bg-status-completed',
+    activeClass:
+      'border-status-abandoned/60 bg-status-abandoned-soft text-status-abandoned',
+  },
+];
 
 const HISTOGRAM_BARS = [16, 22, 18, 28, 36, 52, 68, 86, 100, 74] as const;
 
@@ -88,13 +128,50 @@ function SearchDemo({ posterUrl }: { posterUrl: string | null | undefined }) {
   );
 }
 
+/** Works like the library: episodes, status and score can all be tried. */
 function ProgressDemo({ posterUrl }: { posterUrl: string | null | undefined }) {
   const { t } = useI18n();
   const [episode, setEpisode] = useState(DEMO_START);
-  const isCompleted = episode >= DEMO_EPISODES;
+  const [status, setStatus] = useState<EntryStatus>('watching');
+  const [score, setScore] = useState<number | null>(9);
+  // Where it was before "Completed", so leaving it brings the episode back.
+  const [before, setBefore] = useState<{
+    episode: number;
+    status: EntryStatus;
+  } | null>(null);
+  const active =
+    DEMO_STATUSES.find(({ value }) => value === status) ?? DEMO_STATUSES[0];
+
+  function addEpisode() {
+    setBefore(null);
+    if (episode >= DEMO_EPISODES) {
+      setEpisode(DEMO_START);
+      setStatus('watching');
+      return;
+    }
+    setEpisode(episode + 1);
+    if (episode + 1 === DEMO_EPISODES) {
+      setStatus('completed');
+    }
+  }
+
+  function selectStatus(next: EntryStatus) {
+    if (next === 'completed' && status !== 'completed') {
+      setBefore({ episode, status });
+      setEpisode(DEMO_EPISODES);
+      setStatus(next);
+      return;
+    }
+
+    if (before) {
+      setEpisode(before.episode);
+      setBefore(null);
+    }
+    setStatus(next === 'completed' ? (before?.status ?? next) : next);
+  }
 
   return (
-    <div className="space-y-3.5">
+    <div className="space-y-3">
       <div className="flex items-center gap-3">
         <DemoPoster src={posterUrl} />
         <div className="min-w-0 flex-1">
@@ -102,34 +179,35 @@ function ProgressDemo({ posterUrl }: { posterUrl: string | null | undefined }) {
             Severance
           </p>
           <p
-            className={`mt-1 flex items-center gap-1.5 text-xs font-semibold ${
-              isCompleted ? 'text-status-completed' : 'text-status-watching'
-            }`}
+            className={`mt-1 flex items-center gap-1.5 text-xs font-semibold ${active.textClass}`}
           >
             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
-            {t.common.statuses[isCompleted ? 'completed' : 'watching']}
+            {t.common.statuses[status]}
           </p>
-          <p className="mt-1 text-xs font-bold text-gold">★ 9 / 10</p>
+          <p className="mt-1 text-xs font-bold tabular-nums text-gold">
+            ★ {score ?? '—'} / 10
+          </p>
         </div>
         <button
           type="button"
-          onClick={() =>
-            setEpisode((prev) =>
-              prev >= DEMO_EPISODES ? DEMO_START : prev + 1,
-            )
-          }
+          onClick={addEpisode}
           aria-label={`${t.library.card.incrementAriaPrefix} Severance`}
           className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-accent-bright/65 bg-accent px-3.5 text-sm font-bold text-accent-ink ring-1 ring-accent-bright/40 transition hover:border-accent-bright hover:bg-accent-hover active:scale-95"
         >
           +1
         </button>
       </div>
+
       <div className="flex items-center gap-3">
-        <div className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-elevated">
+        <div
+          className={`h-2 min-w-0 flex-1 overflow-hidden rounded-full transition-colors ${
+            status === 'dropped' ? 'bg-status-abandoned' : 'bg-elevated'
+          }`}
+        >
           <motion.div
-            className={`h-full rounded-full ${
-              isCompleted ? 'bg-status-completed' : 'bg-status-watching'
-            }`}
+            className={`h-full ${
+              status === 'dropped' ? '' : 'rounded-full'
+            } ${active.barClass}`}
             initial={false}
             animate={{ width: `${(episode / DEMO_EPISODES) * 100}%` }}
             transition={{ duration: 0.35, ease: CINEMA_EASE }}
@@ -138,6 +216,52 @@ function ProgressDemo({ posterUrl }: { posterUrl: string | null | undefined }) {
         <span className="shrink-0 text-xs font-semibold tabular-nums text-ink-secondary">
           {episode} / {DEMO_EPISODES}
         </span>
+      </div>
+
+      <div
+        role="group"
+        aria-label={t.detailModal.statusLabel}
+        className="flex gap-1.5"
+      >
+        {DEMO_STATUSES.map(({ value, activeClass }) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={status === value}
+            onClick={() => selectStatus(value)}
+            className={`inline-flex h-9 flex-auto cursor-pointer items-center justify-center rounded-lg border px-1 text-xs font-semibold whitespace-nowrap transition active:scale-95 ${
+              status === value
+                ? activeClass
+                : 'border-line-strong bg-surface text-ink-secondary hover:border-accent-bright/60 hover:text-ink'
+            }`}
+          >
+            {t.common.statuses[value]}
+          </button>
+        ))}
+      </div>
+
+      <div
+        role="group"
+        aria-label={t.detailModal.scoreLabel}
+        className="grid grid-cols-[repeat(10,minmax(0,1fr))] gap-1"
+      >
+        {DEMO_SCORES.map((value) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={score === value}
+            onClick={() => setScore(score === value ? null : value)}
+            className={`inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border text-xs font-bold tabular-nums transition active:scale-95 ${
+              score === value
+                ? 'border-gold bg-gold text-canvas'
+                : score !== null && value < score
+                  ? 'border-gold/50 bg-gold-soft/50 text-gold'
+                  : 'border-line-strong bg-surface text-ink-secondary hover:border-gold/60 hover:text-gold'
+            }`}
+          >
+            {value}
+          </button>
+        ))}
       </div>
     </div>
   );
@@ -317,7 +441,7 @@ export function HowItWorks({
           {t.landing.pillarsSection.items.map((pillar) => (
             <CinemaStaggerItem key={pillar.number} className="flex min-w-0">
               <article className="velvet-surface flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border-line-strong transition duration-300 hover:border-accent-bright/45">
-                <div className="flex min-h-52 flex-col justify-center border-b border-line bg-canvas/85 p-4 sm:p-5">
+                <div className="flex min-h-52 flex-1 flex-col justify-center border-b border-line bg-canvas/85 p-4 sm:p-5">
                   <div className="mx-auto w-full max-w-sm">
                     {demos[pillar.number]}
                   </div>
