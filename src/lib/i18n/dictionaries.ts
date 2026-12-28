@@ -165,33 +165,52 @@ export const dictionaries: Record<Locale, Dictionary> = {
       },
       pillarsSection: {
         title: 'Como funciona',
+        subtitle: 'Tudo o que podes fazer no Koma, em seis passos.',
         bento: {
           searchQuery: 'Frieren',
           profileHandle: '/u/o-teu-nome',
+          profileName: 'O teu nome',
+          visibleToAll: 'Qualquer pessoa pode ver a tua biblioteca.',
+          visibleToFriends: 'Só os teus amigos veem a tua biblioteca.',
+          chatMessage: 'Já viste o final de Severance?',
+          chatReply: 'Ainda não, não me contes nada!',
         },
         items: [
           {
             number: '01',
             title: 'Cria a tua conta',
-            description: 'Sem inventares mais uma palavra-passe. É grátis.',
+            description:
+              'Entras com o Google ou o Discord, sem inventares mais uma palavra-passe. É grátis.',
           },
           {
             number: '02',
             title: 'Procura e guarda',
             description:
-              'Escreve o nome de um filme, série ou anime e adiciona-o com um clique.',
+              'Escreve o nome de um filme, série ou anime e guarda-o com um clique. A pesquisa também encontra outros utilizadores.',
           },
           {
             number: '03',
             title: 'Acompanha o que vês',
             description:
-              'Soma episódios com «+1», muda o estado, dá nota de 1 a 10 e escreve uma crítica.',
+              'Soma episódios com «+1» ou marca temporadas inteiras, muda o estado, dá nota de 1 a 10 e escreve uma crítica.',
           },
           {
             number: '04',
-            title: 'Partilha o teu perfil',
+            title: 'Personaliza o teu perfil',
             description:
-              'Envia o link a quem quiseres ou deixa-o privado, só para amigos.',
+              'Escolhe a foto, a capa e a biografia. O perfil mostra as tuas estatísticas e tem um link para enviares a quem quiseres.',
+          },
+          {
+            number: '05',
+            title: 'Decide quem vê',
+            description:
+              'Deixa o perfil público ou privado. Em privado, só os amigos veem a biblioteca, as notas, as críticas e as estatísticas.',
+          },
+          {
+            number: '06',
+            title: 'Fala com os teus amigos',
+            description:
+              'Adiciona amigos, espreita a biblioteca deles e troca mensagens sem saíres do Koma.',
           },
         ],
       },
@@ -1098,33 +1117,52 @@ export const dictionaries: Record<Locale, Dictionary> = {
       },
       pillarsSection: {
         title: 'How it works',
+        subtitle: 'Everything you can do on Koma, in six steps.',
         bento: {
           searchQuery: 'Frieren',
           profileHandle: '/u/your-name',
+          profileName: 'Your name',
+          visibleToAll: 'Anyone can see your library.',
+          visibleToFriends: 'Only your friends can see your library.',
+          chatMessage: 'Have you seen the Severance finale?',
+          chatReply: 'Not yet, don’t tell me anything!',
         },
         items: [
           {
             number: '01',
             title: 'Create your account',
-            description: 'No new password to come up with. It is free.',
+            description:
+              'Sign in with Google or Discord, with no new password to come up with. It is free.',
           },
           {
             number: '02',
             title: 'Search and save',
             description:
-              'Type the name of a movie, series or anime and add it in one click.',
+              'Type the name of a movie, series or anime and save it in one click. Search also finds other users.',
           },
           {
             number: '03',
             title: 'Track what you watch',
             description:
-              'Add episodes with “+1”, change the status, score it from 1 to 10 and write a review.',
+              'Add episodes with “+1” or mark whole seasons, change the status, score it from 1 to 10 and write a review.',
           },
           {
             number: '04',
-            title: 'Share your profile',
+            title: 'Make your profile yours',
             description:
-              'Send the link to anyone or keep it private, for friends only.',
+              'Choose your photo, cover and bio. Your profile shows your stats and has a link you can send to anyone.',
+          },
+          {
+            number: '05',
+            title: 'Decide who sees it',
+            description:
+              'Keep your profile public or private. When private, only friends see your library, scores, reviews and stats.',
+          },
+          {
+            number: '06',
+            title: 'Talk to your friends',
+            description:
+              'Add friends, browse their libraries and exchange messages without leaving Koma.',
           },
         ],
       },

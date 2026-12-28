@@ -166,11 +166,19 @@ export interface Dictionary {
     };
     pillarsSection: {
       title: string;
+      subtitle: string;
       bento: {
         searchQuery: string;
         profileHandle: string;
+        profileName: string;
+        visibleToAll: string;
+        visibleToFriends: string;
+        chatMessage: string;
+        chatReply: string;
       };
       items: readonly [
+        LandingPillarCopy,
+        LandingPillarCopy,
         LandingPillarCopy,
         LandingPillarCopy,
         LandingPillarCopy,

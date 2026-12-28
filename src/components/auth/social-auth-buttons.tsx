@@ -11,7 +11,7 @@ const PROVIDERS: readonly SocialProvider[] = ['google', 'discord'];
 
 const GOOGLE_SIGN_UP_URL = 'https://accounts.google.com/signup';
 
-function ProviderIcon({ provider }: { provider: SocialProvider }) {
+export function ProviderIcon({ provider }: { provider: SocialProvider }) {
   if (provider === 'discord') {
     return (
       <svg

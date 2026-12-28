@@ -13,6 +13,7 @@ import {
   type ReactNode,
 } from 'react';
 import { CatalogCardDetails } from '@/components/home/catalog-card-details';
+import { HowItWorks } from '@/components/home/how-it-works';
 import { LandingDetailsDialog } from '@/components/home/landing-details-dialog';
 import { useReloadRotation } from '@/components/home/use-reload-rotation';
 import { useI18n } from '@/components/providers/preferences-provider';
@@ -253,8 +254,6 @@ const STATUS_DOT_CLASSES: Record<'completed' | 'watching' | 'planned', string> =
     watching: 'bg-status-watching',
     planned: 'bg-status-planned',
   };
-
-const HISTOGRAM_BARS = [16, 22, 18, 28, 36, 52, 68, 86, 100, 74] as const;
 
 function PosterArtworkSvg({
   motif,
@@ -587,166 +586,6 @@ function HeroStageBackdrop({
   );
 }
 
-/** Small illustration for each tutorial step, using the real UI labels. */
-function BentoPillarPreview({
-  pillarNumber,
-  demoEpisode,
-  onIncrementEpisode,
-}: {
-  pillarNumber: string;
-  demoEpisode: number;
-  onIncrementEpisode: () => void;
-}) {
-  const { t } = useI18n();
-  const { searchQuery, profileHandle } = t.landing.pillarsSection.bento;
-
-  if (pillarNumber === '01') {
-    return (
-      <div
-        aria-hidden="true"
-        className="mb-4 flex min-h-36 flex-col justify-center rounded-xl border border-line bg-canvas/85 p-3"
-      >
-        <div className="flex items-center gap-2 rounded-lg border border-line bg-elevated/80 px-2.5 py-2">
-          <span className="shrink-0 text-xs font-bold text-accent-bright">
-            @
-          </span>
-          <span className="truncate text-xs text-ink-muted">
-            {profileHandle}
-          </span>
-        </div>
-        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex h-7 items-center rounded-lg bg-accent px-2.5 text-xs font-semibold text-accent-ink">
-            {t.auth.register.title}
-          </span>
-          <span className="inline-flex h-7 items-center rounded-lg border border-line-strong bg-surface px-2.5 text-xs font-semibold text-ink">
-            {t.auth.social.continueWith.google}
-          </span>
-        </div>
-      </div>
-    );
-  }
-
-  if (pillarNumber === '02') {
-    return (
-      <div
-        aria-hidden="true"
-        className="mb-4 flex min-h-36 flex-col justify-center rounded-xl border border-line bg-canvas/85 p-3"
-      >
-        <div className="flex items-center gap-2 rounded-lg border border-line bg-elevated/80 px-2.5 py-2">
-          <span className="inline-flex h-5 shrink-0 items-center rounded border border-line-strong bg-surface px-1.5 text-xs font-semibold text-ink-secondary">
-            Ctrl K
-          </span>
-          <span className="truncate text-xs text-ink-muted">
-            {searchQuery}
-          </span>
-        </div>
-        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-          {(['movie', 'tv', 'anime'] as const).map((format) => (
-            <span
-              key={format}
-              className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-line bg-elevated px-2 text-xs font-semibold text-ink-secondary"
-            >
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${FORMAT_DOT_CLASSES[format]}`}
-              />
-              {t.common.formats[format]}
-            </span>
-          ))}
-          <span className="ml-auto inline-flex h-7 items-center rounded-lg bg-accent px-2.5 text-xs font-semibold whitespace-nowrap text-accent-ink">
-            {t.library.search.add}
-          </span>
-        </div>
-      </div>
-    );
-  }
-
-  if (pillarNumber === '03') {
-    const isCompleted = demoEpisode >= 19;
-    const statusKey = isCompleted ? 'completed' : 'watching';
-
-    return (
-      <div className="mb-4 flex min-h-36 flex-col justify-center rounded-xl border border-line bg-canvas/85 p-3">
-        <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <p className="truncate font-display text-xs font-bold text-ink">
-              Severance
-            </p>
-            <p className="flex items-center gap-1.5 text-xs tabular-nums text-ink-muted">
-              <span
-                className={`h-1.5 w-1.5 shrink-0 rounded-full ${STATUS_DOT_CLASSES[statusKey]}`}
-              />
-              <span className="truncate">
-                {t.common.statuses[statusKey]} · {demoEpisode} / 19
-              </span>
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onIncrementEpisode}
-            aria-label={`${t.library.card.incrementAriaPrefix} Severance`}
-            className="inline-flex h-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-accent-bright/65 bg-accent px-2.5 text-xs font-bold text-accent-ink ring-1 ring-accent-bright/40 transition hover:border-accent-bright hover:bg-accent-hover active:scale-95"
-          >
-            +1
-          </button>
-        </div>
-        <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-elevated">
-          <motion.div
-            className={`h-full rounded-full ${
-              isCompleted ? 'bg-status-completed' : 'bg-accent-bright'
-            }`}
-            animate={{ width: `${Math.round((demoEpisode / 19) * 100)}%` }}
-            transition={{ duration: 0.35, ease: CINEMA_EASE }}
-          />
-        </div>
-        <div
-          aria-hidden="true"
-          className="mt-2.5 flex items-center justify-between gap-2 text-xs text-ink-muted"
-        >
-          <span className="truncate">
-            {t.common.views.gallery} · {t.common.views.compact}
-          </span>
-          <span className="shrink-0 font-bold text-gold">★ 9</span>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div
-      aria-hidden="true"
-      className="mb-4 flex min-h-36 flex-col justify-center rounded-xl border border-line bg-canvas/85 p-3"
-    >
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="truncate text-xs font-semibold text-ink-secondary">
-          {profileHandle}
-        </span>
-        <span className="shrink-0 rounded-md border border-line-strong bg-surface px-1.5 py-0.5 text-xs font-semibold text-ink">
-          {t.library.copyLink}
-        </span>
-      </div>
-      <div className="flex h-12 items-end gap-1 rounded-lg bg-elevated/70 px-2 pb-1.5 pt-2">
-        {HISTOGRAM_BARS.map((height, idx) => (
-          <motion.span
-            key={idx}
-            initial={{ scaleY: 0 }}
-            whileInView={{ scaleY: 1 }}
-            viewport={{ once: true, amount: 0.4 }}
-            transition={{
-              duration: 0.45,
-              delay: idx * 0.035,
-              ease: CINEMA_EASE,
-            }}
-            style={{ height: `${height}%` }}
-            className={`flex-1 origin-bottom rounded-t-xs ${
-              idx >= 7 ? 'bg-gold' : 'bg-accent/70'
-            }`}
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
-
 const HERO_SLIDE_MEDIA_IDS: Record<
   'dune' | 'severance' | 'frieren',
   ShowcaseMediaId
@@ -906,7 +745,6 @@ export function LandingView({
   const [isHeroPanelFocused, setIsHeroPanelFocused] = useState(false);
   const isHeroPaused = isHeroPanelHovered || isHeroPanelFocused;
   const [catalogFormat, setCatalogFormat] = useState<FormatFilterKey>('all');
-  const [demoEpisode, setDemoEpisode] = useState(16);
   const [openedItem, setOpenedItem] = useState<UnifiedMediaItem | null>(null);
   const catalogSetIndex = useReloadRotation(
     CATALOG_SET_STORAGE_KEY,
@@ -1719,47 +1557,7 @@ export function LandingView({
           </div>
         </section>
 
-        {/* Interactive Visual Bento Section (4 Pillars) */}
-        <section className="border-t border-line bg-surface/35">
-          <div className="mx-auto w-full max-w-[1920px] px-4 py-14 sm:px-6 sm:py-18 lg:px-10">
-            <CinemaReveal className="space-y-2">
-              <div className="flex items-center gap-2.5">
-              </div>
-              <h2 className="font-display text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
-                {t.landing.pillarsSection.title}
-              </h2>
-            </CinemaReveal>
-
-            <CinemaStagger className="mt-8 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-[repeat(2,minmax(0,1fr))] lg:grid-cols-[repeat(4,minmax(0,1fr))]">
-              {t.landing.pillarsSection.items.map((pillar) => (
-                <CinemaStaggerItem key={pillar.number} className="flex min-w-0">
-                  <article className="velvet-surface group flex w-full min-w-0 flex-col justify-between rounded-2xl p-5 transition duration-300 hover:-translate-y-1 hover:border-accent-bright/45">
-                    <div>
-                                            <BentoPillarPreview
-                        pillarNumber={pillar.number}
-                        demoEpisode={demoEpisode}
-                        onIncrementEpisode={() =>
-                          setDemoEpisode((prev) => (prev >= 19 ? 14 : prev + 1))
-                        }
-                      />
-
-                      <h3 className="font-display text-base font-bold leading-snug text-ink">
-                        <span className="mr-2 text-accent-bright">
-                          {Number(pillar.number)}.
-                        </span>
-                        {pillar.title}
-                      </h3>
-
-                      <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
-                        {pillar.description}
-                      </p>
-                    </div>
-                  </article>
-                </CinemaStaggerItem>
-              ))}
-            </CinemaStagger>
-          </div>
-        </section>
+        <HowItWorks showcaseMedia={showcaseMedia} />
 
         {/* Final Cinematographic CTA Banner */}
         <section className="mx-auto w-full max-w-[1920px] px-4 py-12 sm:px-6 sm:py-16 lg:px-10">
