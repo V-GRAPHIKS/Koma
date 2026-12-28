@@ -1,3 +1,5 @@
+import type { GamePlatform } from '@/types/games';
+
 export type Locale = 'pt' | 'en';
 
 export interface HeroSlideCopy {
@@ -29,6 +31,14 @@ export interface LandingPillarCopy {
   number: string;
   title: string;
   description: string;
+}
+
+/** The steps of a section, when they differ from the ones on the home page. */
+export interface HowItWorksCopy {
+  subtitle: string;
+  chatMessage: string;
+  chatReply: string;
+  items: readonly LandingPillarCopy[];
 }
 
 export interface LegalSectionCopy {
@@ -68,6 +78,8 @@ export interface Dictionary {
       tvPlural: string;
       anime: string;
       book: string;
+      game: string;
+      games: string;
       books: string;
     };
     statuses: {
@@ -75,6 +87,7 @@ export interface Dictionary {
       watching: string;
       /** "Watching", for a book. */
       reading: string;
+      playing: string;
       completed: string;
       completedPlural: string;
       planned: string;
@@ -117,11 +130,64 @@ export interface Dictionary {
     books: string;
   };
   games: {
-    title: string;
-    body: string;
-    back: string;
+    hero: {
+      titleBefore: string;
+      titleAccent: string;
+      titleAfter: string;
+      subtitle: string;
+    };
+    howItWorks: HowItWorksCopy;
+    recentTitle: string;
+    recentSubtitle: string;
+    completed: string;
+    markPlayed: string;
+    markPlayedAriaPrefix: string;
+    emptyTitle: string;
+    emptyHint: string;
+    searchPlaceholder: string;
+    searchAria: string;
+    searchHint: string;
+    classicsTitle: string;
+    classicsSubtitle: string;
+    popularTitle: string;
+    popularSubtitle: string;
+    previousAria: string;
+    nextAria: string;
+    openAriaPrefix: string;
+    released: string;
+    studio: string;
+    genre: string;
+    critics: string;
+    players: string;
+    age: string;
+    summary: string;
+    summaryLoading: string;
+    noSummary: string;
+    platform: string;
+    platforms: Record<GamePlatform, string>;
+    watchTrailer: string;
+    viewPictures: string;
+    discAriaPrefix: string;
+    noMedia: string;
+    trailer: string;
+    image: string;
+    previousImage: string;
+    nextImage: string;
+    trailerError: string;
+    source: string;
+    unavailableTitle: string;
+    unavailableHint: string;
   };
   books: {
+    hero: {
+      titleBefore: string;
+      titleAccent: string;
+      titleAfter: string;
+      subtitle: string;
+    };
+    howItWorks: HowItWorksCopy;
+    emptyTitle: string;
+    emptyHint: string;
     title: string;
     subtitle: string;
     searchPlaceholder: string;
@@ -225,8 +291,11 @@ export interface Dictionary {
     pillarsSection: {
       title: string;
       subtitle: string;
+      /** On the steps that are not available yet. */
+      soon: string;
       bento: {
         searchQuery: string;
+        added: string;
         profileHandle: string;
         profileName: string;
         visibleToAll: string;

@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useI18n } from '@/components/providers/preferences-provider';
 import { authClient } from '@/lib/auth-client';
@@ -59,6 +60,7 @@ export function SocialAuthButtons({
   onError: (message: string) => void;
 }) {
   const { t } = useI18n();
+  const router = useRouter();
   const copy = t.auth.social;
   const [pending, setPending] = useState<SocialProvider | null>(null);
   const providers = PROVIDERS.filter((provider) => methods[provider]);
@@ -70,6 +72,15 @@ export function SocialAuthButtons({
   async function signIn(provider: SocialProvider) {
     setPending(provider);
     try {
+      if (methods.previewAccount) {
+        const { error } = await authClient.signIn.email(methods.previewAccount);
+        if (!error) {
+          router.push('/library');
+          router.refresh();
+          return;
+        }
+        throw new Error('The preview account was refused.');
+      }
       const { error } = await authClient.signIn.social({
         provider,
         callbackURL: '/library',

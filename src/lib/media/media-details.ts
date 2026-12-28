@@ -13,6 +13,7 @@ import {
 } from '@/lib/adapters/tmdb.adapter';
 import type { Locale } from '@/lib/i18n/types';
 import { fetchAnimePortugueseSynopsis } from '@/lib/media/portuguese-synopsis';
+import { getGame } from '@/lib/games/featured-games';
 import type { MediaDetailsDTO, MediaType } from '@/types/media';
 
 const TMDB_IMAGE_ROOT = 'https://image.tmdb.org/t/p';
@@ -500,6 +501,36 @@ async function fetchAnimeDetails(
   };
 }
 
+/** Only what the library saves: an open case asks Steam for the rest. */
+async function fetchSavedGame(
+  externalId: string,
+): Promise<MediaDetailsDTO | null> {
+  const game = await getGame(externalId);
+  return game
+    ? {
+        externalId,
+        source: 'steam',
+        type: 'game',
+        title: game.title,
+        originalTitle: null,
+        releaseYear: game.releaseYear,
+        runtimeMinutes: null,
+        seasonCount: null,
+        episodeCount: null,
+        score: null,
+        genres: [],
+        overview: null,
+        overviewLanguage: null,
+        posterUrl: game.coverUrl,
+        backdropUrl: null,
+        trailerYoutubeId: null,
+        credits: game.studio ? [game.studio] : [],
+        cast: [],
+        images: [],
+      }
+    : null;
+}
+
 /**
  * Full public details of one title. Resolves to `null` when the title does not
  * exist (or is adult-only) and throws when the upstream provider fails.
@@ -511,6 +542,9 @@ export async function fetchMediaDetails(
 ): Promise<MediaDetailsDTO | null> {
   if (type === 'book') {
     return fetchBookDetails(externalId);
+  }
+  if (type === 'game') {
+    return fetchSavedGame(externalId);
   }
   return type === 'anime'
     ? fetchAnimeDetails(externalId, locale)

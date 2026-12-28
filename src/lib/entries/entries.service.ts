@@ -4,6 +4,7 @@ import {
   desc,
   eq,
   gt,
+  inArray,
   isNotNull,
   isNull,
   lt,
@@ -18,6 +19,10 @@ import {
   type MediaItemRecord,
   type UserEntryRecord,
 } from '@/db/schema';
+import {
+  SECTION_TYPES,
+  type LibraryCountRow,
+} from '@/lib/entries/library-sections';
 import { getCachedMediaDetails } from '@/lib/media/media-details.service';
 import type {
   CreateEntryInput,
@@ -314,6 +319,10 @@ export async function listUserEntries(
     conditions.push(eq(mediaItems.type, query.type));
   }
 
+  if (query.section) {
+    conditions.push(inArray(mediaItems.type, [...SECTION_TYPES[query.section]]));
+  }
+
   if (query.cursor) {
     const [cursorRow] = await db
       .select({
@@ -383,6 +392,23 @@ export async function listUserEntries(
   };
 }
 
+/** What the library holds, added up by type and status. */
+export async function countLibrary(userId: string): Promise<LibraryCountRow[]> {
+  return db
+    .select({
+      type: mediaItems.type,
+      status: userEntries.status,
+      count: sql<number>`COUNT(*)::int`,
+      progress: sql<number>`COALESCE(SUM(${userEntries.progress}), 0)::int`,
+      ratedCount: sql<number>`COUNT(${userEntries.score})::int`,
+      scoreSum: sql<number>`COALESCE(SUM(${userEntries.score}), 0)::int`,
+    })
+    .from(userEntries)
+    .innerJoin(mediaItems, eq(userEntries.mediaItemId, mediaItems.id))
+    .where(eq(userEntries.userId, userId))
+    .groupBy(mediaItems.type, userEntries.status);
+}
+
 /** Every title in the library, so search can tell what is already saved. */
 export async function listSavedMedia(
   userId: string,
@@ -444,7 +470,7 @@ async function fetchMediaValues(media: MediaReferenceInput) {
     title: details.title,
     posterUrl: details.posterUrl,
     releaseYear: details.releaseYear,
-    totalEpisodes: media.type === 'movie' ? 1 : details.episodeCount,
+    totalEpisodes: media.type === 'movie' || media.type === 'game' ? 1 : details.episodeCount,
   };
 }
 

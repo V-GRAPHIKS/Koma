@@ -214,6 +214,7 @@ describe('profile.service', () => {
           tv: 0,
           anime: 8,
           book: 2,
+          game: 0,
         },
         scoreDistribution: [
           { score: 1, count: 0 },
@@ -260,6 +261,7 @@ describe('profile.service', () => {
         tv: 0,
         anime: 0,
         book: 0,
+        game: 0,
       });
       expect(emptyStats.scoreDistribution).toHaveLength(10);
       expect(emptyStats.scoreDistribution.every((b) => b.count === 0)).toBe(

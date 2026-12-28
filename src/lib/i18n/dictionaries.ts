@@ -37,12 +37,15 @@ export const dictionaries: Record<Locale, Dictionary> = {
         tvPlural: 'Séries',
         anime: 'Anime',
         book: 'Livro',
+        game: 'Jogo',
+        games: 'Jogos',
         books: 'Livros',
       },
       statuses: {
         all: 'Todos',
         watching: 'A ver',
         reading: 'A ler',
+        playing: 'A jogar',
         completed: 'Concluído',
         completedPlural: 'Concluídos',
         planned: 'Planeado',
@@ -85,11 +88,150 @@ export const dictionaries: Record<Locale, Dictionary> = {
       books: 'Livros',
     },
     games: {
-      title: 'Os jogos ainda não chegaram.',
-      body: 'Esta secção está em preparação. Entretanto, já podes acompanhar filmes, séries, anime e livros.',
-      back: 'Ir para os livros',
+      hero: {
+        titleBefore: 'Os teus jogos,',
+        titleAccent: 'numa\u00a0só\u00a0coleção',
+        titleAfter: '.',
+        subtitle:
+          'Abre a caixa, vê o trailer e guarda o que queres jogar. Depois dá a tua nota e mostra a coleção a quem quiseres.',
+      },
+      howItWorks: {
+        subtitle: 'O que podes fazer com os teus jogos, em seis passos.',
+        chatMessage: 'Já acabaste o Red Dead 2?',
+        chatReply: 'Falta-me o último capítulo, não digas nada!',
+        items: [
+          {
+            number: '01',
+            title: 'Cria a tua conta',
+            description:
+              'Entras com o Google ou o Discord, sem inventares mais uma palavra-passe. É grátis.',
+          },
+          {
+            number: '02',
+            title: 'Procura e guarda',
+            description:
+              'Escreve o nome de um jogo e guarda-o com um clique. Nesta aba, a pesquisa só encontra jogos.',
+          },
+          {
+            number: '03',
+            title: 'Acompanha o que jogas',
+            description:
+              'Marca o que estás a jogar, o que já acabaste e o que ficou a meio. Dá nota de 1 a 10 e escreve uma crítica.',
+          },
+          {
+            number: '04',
+            title: 'Abre a caixa',
+            description:
+              'Lá dentro tens o folheto do jogo e o disco. Carrega no disco para veres o trailer e as imagens.',
+          },
+          {
+            number: '05',
+            title: 'Decide quem vê',
+            description:
+              'Deixa o perfil público ou privado. Em privado, só os amigos veem a tua coleção, as notas e as críticas.',
+          },
+          {
+            number: '06',
+            title: 'Fala com os teus amigos',
+            description:
+              'Adiciona amigos, espreita a coleção deles e combina o próximo jogo sem saíres do Koma.',
+          },
+        ],
+      },
+      recentTitle: 'Acabados de lançar',
+      recentSubtitle: 'Os lançamentos mais recentes de que toda a gente fala.',
+      completed: 'Jogos terminados',
+      markPlayed: 'Já joguei',
+      markPlayedAriaPrefix: 'Marcar como jogado:',
+      emptyTitle: 'Ainda não tens jogos',
+      emptyHint: 'Pesquisa um jogo e junta a primeira caixa à tua coleção.',
+      searchPlaceholder: 'Pesquisar jogos…',
+      searchAria: 'Pesquisa de jogos',
+      searchHint: 'Escreve pelo menos 2 caracteres e escolhe um jogo para abrir a caixa.',
+      classicsTitle: 'Os grandes da PS4',
+      classicsSubtitle: 'Escolhe uma caixa para abrir o jogo.',
+      popularTitle: 'Mais jogados agora',
+      popularSubtitle: 'O que se anda a jogar por estes dias.',
+      previousAria: 'Jogos anteriores',
+      nextAria: 'Jogos seguintes',
+      openAriaPrefix: 'Abrir',
+      released: 'Ano',
+      studio: 'Estúdio',
+      genre: 'Género',
+      critics: 'Crítica',
+      players: 'Jogadores',
+      age: 'Idade',
+      summary: 'Sobre o jogo',
+      summaryLoading: 'A carregar…',
+      noSummary: 'Este jogo ainda não tem resumo.',
+      platform: 'Plataforma original',
+      platforms: { playstation: 'PlayStation', pc: 'PC', multi: 'Várias' },
+      watchTrailer: 'Ver trailer',
+      viewPictures: 'Ver imagens',
+      discAriaPrefix: 'Ver trailer e imagens de',
+      noMedia: 'Sem trailer nem imagens.',
+      trailer: 'Trailer',
+      image: 'Imagem',
+      previousImage: 'Anterior',
+      nextImage: 'Seguinte',
+      trailerError: 'O trailer não carregou.',
+      source: 'Dados, imagens e trailers da Steam.',
+      unavailableTitle: 'Os jogos não carregaram.',
+      unavailableHint: 'O catálogo não respondeu. Tenta novamente daqui a pouco.',
     },
     books: {
+      hero: {
+        titleBefore: 'Os teus livros,',
+        titleAccent: 'numa\u00a0só\u00a0estante',
+        titleAfter: '.',
+        subtitle:
+          'Guarda o que queres ler, marca a página onde ficaste e dá a tua nota. Depois mostra a estante a quem quiseres.',
+      },
+      howItWorks: {
+        subtitle: 'O que podes fazer com os teus livros, em seis passos.',
+        chatMessage: 'Em que parte vais do Hobbit?',
+        chatReply: 'Acabaram de encontrar o dragão!',
+        items: [
+          {
+            number: '01',
+            title: 'Cria a tua conta',
+            description:
+              'Entras com o Google ou o Discord, sem inventares mais uma palavra-passe. É grátis.',
+          },
+          {
+            number: '02',
+            title: 'Procura e guarda',
+            description:
+              'Escreve o título ou o autor e guarda o livro com um clique. Nesta aba, a pesquisa só encontra livros.',
+          },
+          {
+            number: '03',
+            title: 'Marca a página',
+            description:
+              'Avança 10 páginas de cada vez ou escreve o número certo. Muda o estado, dá nota de 1 a 10 e escreve uma crítica.',
+          },
+          {
+            number: '04',
+            title: 'Arruma a tua estante',
+            description:
+              'Os livros ficam de lombada à mostra, separados pelo que estás a ler, já leste ou queres ler. Carrega num para o abrires.',
+          },
+          {
+            number: '05',
+            title: 'Decide quem vê',
+            description:
+              'Deixa o perfil público ou privado. Em privado, só os amigos veem a tua estante, as notas e as críticas.',
+          },
+          {
+            number: '06',
+            title: 'Fala com os teus amigos',
+            description:
+              'Adiciona amigos, espreita a estante deles e troca recomendações sem saíres do Koma.',
+          },
+        ],
+      },
+      emptyTitle: 'Ainda não tens livros',
+      emptyHint: 'Pesquisa um livro e põe o primeiro na tua estante.',
       title: 'Livros em destaque',
       subtitle:
         'Romances, mangá, programação, culinária e muito mais. Escolhe uma lombada para abrir o livro.',
@@ -227,8 +369,10 @@ export const dictionaries: Record<Locale, Dictionary> = {
       pillarsSection: {
         title: 'Como funciona',
         subtitle: 'Tudo o que podes fazer no Koma, em seis passos.',
+        soon: 'Em breve',
         bento: {
           searchQuery: 'Frieren',
+          added: 'Adicionado',
           profileHandle: '/u/o-teu-nome',
           profileName: 'O teu nome',
           visibleToAll: 'Qualquer pessoa pode ver a tua biblioteca.',
@@ -1069,12 +1213,15 @@ export const dictionaries: Record<Locale, Dictionary> = {
         tvPlural: 'TV Series',
         anime: 'Anime',
         book: 'Book',
+        game: 'Game',
+        games: 'Games',
         books: 'Books',
       },
       statuses: {
         all: 'All',
         watching: 'Watching',
         reading: 'Reading',
+        playing: 'Playing',
         completed: 'Completed',
         completedPlural: 'Completed',
         planned: 'Planned',
@@ -1117,11 +1264,150 @@ export const dictionaries: Record<Locale, Dictionary> = {
       books: 'Books',
     },
     games: {
-      title: 'Games are not here yet.',
-      body: 'This section is being prepared. Meanwhile, you can track movies, series, anime and books.',
-      back: 'Go to books',
+      hero: {
+        titleBefore: 'Your games,',
+        titleAccent: 'in\u00a0one\u00a0collection',
+        titleAfter: '.',
+        subtitle:
+          'Open the case, watch the trailer and save what you want to play. Then score it and show your collection to anyone you like.',
+      },
+      howItWorks: {
+        subtitle: 'What you can do with your games, in six steps.',
+        chatMessage: 'Have you finished Red Dead 2?',
+        chatReply: 'One chapter to go, don’t say a word!',
+        items: [
+          {
+            number: '01',
+            title: 'Create your account',
+            description:
+              'Sign in with Google or Discord, with no new password to come up with. It is free.',
+          },
+          {
+            number: '02',
+            title: 'Search and save',
+            description:
+              'Type the name of a game and save it in one click. On this tab, search only finds games.',
+          },
+          {
+            number: '03',
+            title: 'Track what you play',
+            description:
+              'Mark what you are playing, what you finished and what you dropped. Score it from 1 to 10 and write a review.',
+          },
+          {
+            number: '04',
+            title: 'Open the case',
+            description:
+              'Inside you get the game’s leaflet and the disc. Click the disc to watch the trailer and see the pictures.',
+          },
+          {
+            number: '05',
+            title: 'Decide who sees it',
+            description:
+              'Keep your profile public or private. When private, only friends see your collection, scores and reviews.',
+          },
+          {
+            number: '06',
+            title: 'Talk to your friends',
+            description:
+              'Add friends, browse their collections and plan the next game without leaving Koma.',
+          },
+        ],
+      },
+      recentTitle: 'Just released',
+      recentSubtitle: 'The latest releases everyone is talking about.',
+      completed: 'Games finished',
+      markPlayed: 'Played',
+      markPlayedAriaPrefix: 'Mark as played:',
+      emptyTitle: 'No games yet',
+      emptyHint: 'Search for a game and add the first case to your collection.',
+      searchPlaceholder: 'Search games…',
+      searchAria: 'Game search',
+      searchHint: 'Type at least 2 characters and pick a game to open its case.',
+      classicsTitle: 'PS4 greats',
+      classicsSubtitle: 'Pick a case to open the game.',
+      popularTitle: 'Most played now',
+      popularSubtitle: 'What people are playing these days.',
+      previousAria: 'Previous games',
+      nextAria: 'Next games',
+      openAriaPrefix: 'Open',
+      released: 'Year',
+      studio: 'Studio',
+      genre: 'Genre',
+      critics: 'Critics',
+      players: 'Players',
+      age: 'Age',
+      summary: 'About the game',
+      summaryLoading: 'Loading…',
+      noSummary: 'This game has no summary yet.',
+      platform: 'First released on',
+      platforms: { playstation: 'PlayStation', pc: 'PC', multi: 'Several' },
+      watchTrailer: 'Watch trailer',
+      viewPictures: 'View pictures',
+      discAriaPrefix: 'Watch the trailer and pictures of',
+      noMedia: 'No trailer or pictures.',
+      trailer: 'Trailer',
+      image: 'Picture',
+      previousImage: 'Previous',
+      nextImage: 'Next',
+      trailerError: 'The trailer did not load.',
+      source: 'Data, pictures and trailers from Steam.',
+      unavailableTitle: 'The games did not load.',
+      unavailableHint: 'The catalogue did not answer. Try again in a while.',
     },
     books: {
+      hero: {
+        titleBefore: 'Your books,',
+        titleAccent: 'on\u00a0one\u00a0shelf',
+        titleAfter: '.',
+        subtitle:
+          'Save what you want to read, keep your page and score every book. Then show your shelf to anyone you like.',
+      },
+      howItWorks: {
+        subtitle: 'What you can do with your books, in six steps.',
+        chatMessage: 'How far are you into The Hobbit?',
+        chatReply: 'They have just found the dragon!',
+        items: [
+          {
+            number: '01',
+            title: 'Create your account',
+            description:
+              'Sign in with Google or Discord, with no new password to come up with. It is free.',
+          },
+          {
+            number: '02',
+            title: 'Search and save',
+            description:
+              'Type the title or the author and save the book in one click. On this tab, search only finds books.',
+          },
+          {
+            number: '03',
+            title: 'Keep your page',
+            description:
+              'Go forward 10 pages at a time or type the exact number. Change the status, score it from 1 to 10 and write a review.',
+          },
+          {
+            number: '04',
+            title: 'Fill your shelf',
+            description:
+              'Books stand with their spines out, sorted by what you are reading, have read or want to read. Click one to open it.',
+          },
+          {
+            number: '05',
+            title: 'Decide who sees it',
+            description:
+              'Keep your profile public or private. When private, only friends see your shelf, scores and reviews.',
+          },
+          {
+            number: '06',
+            title: 'Talk to your friends',
+            description:
+              'Add friends, browse their shelves and swap recommendations without leaving Koma.',
+          },
+        ],
+      },
+      emptyTitle: 'No books yet',
+      emptyHint: 'Search for a book and put the first one on your shelf.',
       title: 'Featured books',
       subtitle:
         'Novels, manga, programming, cooking and much more. Pick a spine to open the book.',
@@ -1259,8 +1545,10 @@ export const dictionaries: Record<Locale, Dictionary> = {
       pillarsSection: {
         title: 'How it works',
         subtitle: 'Everything you can do on Koma, in six steps.',
+        soon: 'Coming soon',
         bento: {
           searchQuery: 'Frieren',
+          added: 'Added',
           profileHandle: '/u/your-name',
           profileName: 'Your name',
           visibleToAll: 'Anyone can see your library.',

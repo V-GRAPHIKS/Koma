@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion';
 import Image from 'next/image';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ProviderIcon } from '@/components/auth/social-auth-buttons';
 import { useI18n } from '@/components/providers/preferences-provider';
 import {
@@ -11,50 +11,69 @@ import {
   CinemaStagger,
   CinemaStaggerItem,
 } from '@/components/shared/motion-primitives';
-import type { ShowcaseMediaMap } from '@/lib/showcase/showcase-media';
-import type { EntryStatus } from '@/types/media';
+import type { LandingPillarCopy } from '@/lib/i18n/types';
+import type { EntryStatus, SiteSection } from '@/types/media';
+import { DemoCursor, useDemoLoop, type DemoStep } from './demo-loop';
 
-const DEMO_EPISODES = 19;
-/** Where the example starts, and where it returns after the last episode. */
-const DEMO_START = 16;
+/** The title that the search and progress examples use. */
+export interface DemoTitle {
+  title: string;
+  year: number;
+  posterUrl: string | null | undefined;
+}
+
+const DOT_CLASSES: Record<SiteSection, string> = {
+  entertainment: 'bg-format-anime',
+  games: 'bg-format-game',
+  books: 'bg-format-book',
+};
+
+/** How far the example is; a game has no episodes nor pages to count. */
+const DEMO_PROGRESS: Record<
+  SiteSection,
+  { step: string; done: number; total: number } | null
+> = {
+  entertainment: { step: '+1', done: 16, total: 19 },
+  games: null,
+  books: { step: '+10', done: 210, total: 310 },
+};
 
 const DEMO_SCORES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 
-const DEMO_STATUSES: readonly {
-  value: EntryStatus;
-  textClass: string;
-  barClass: string;
-  activeClass: string;
-}[] = [
-  {
-    value: 'watching',
-    textClass: 'text-status-watching',
-    barClass: 'bg-status-watching',
-    activeClass:
-      'border-status-watching/60 bg-status-watching-soft text-status-watching',
-  },
-  {
-    value: 'completed',
-    textClass: 'text-status-completed',
-    barClass: 'bg-status-completed',
-    activeClass:
-      'border-status-completed/60 bg-status-completed-soft text-status-completed',
-  },
-  {
-    value: 'planned',
-    textClass: 'text-status-planned',
-    barClass: 'bg-status-planned',
-    activeClass:
-      'border-status-planned/60 bg-status-planned-soft text-status-planned',
-  },
-  {
-    value: 'dropped',
-    textClass: 'text-status-abandoned',
-    // Green up to where it stopped; the track shows the rest in orange.
-    barClass: 'bg-status-completed',
-    activeClass:
-      'border-status-abandoned/60 bg-status-abandoned-soft text-status-abandoned',
-  },
+const DEMO_STATUSES: readonly EntryStatus[] = [
+  'watching',
+  'completed',
+  'planned',
+  'dropped',
+];
+
+/** The cursor goes to "Add", clicks it and leaves the title saved. */
+const SEARCH_STEPS: readonly DemoStep<boolean>[] = [
+  { value: false, ms: 900 },
+  { value: false, target: 'add', ms: 850 },
+  { value: true, target: 'add', isPressed: true, ms: 220 },
+  { value: true, target: 'add', ms: 700 },
+  { value: true, ms: 2200 },
+];
+
+/** The cursor tries a few scores and settles on the last one. */
+const SCORE_STEPS: readonly DemoStep<number | null>[] = [
+  { value: null, ms: 900 },
+  { value: null, target: '4', ms: 850 },
+  { value: 4, target: '4', isPressed: true, ms: 220 },
+  { value: 4, target: '4', ms: 500 },
+  { value: 4, target: '6', ms: 700 },
+  { value: 6, target: '6', isPressed: true, ms: 220 },
+  { value: 6, target: '6', ms: 500 },
+  { value: 6, target: '9', ms: 700 },
+  { value: 9, target: '9', isPressed: true, ms: 220 },
+  { value: 9, target: '9', ms: 700 },
+  { value: 9, ms: 2400 },
+];
+
+const PRIVACY_STEPS: readonly DemoStep<boolean>[] = [
+  { value: false, ms: 2400 },
+  { value: true, ms: 2800 },
 ];
 
 const HISTOGRAM_BARS = [16, 22, 18, 28, 36, 52, 68, 86, 100, 74] as const;
@@ -87,19 +106,40 @@ function AccountDemo() {
   );
 }
 
-function SearchDemo({ posterUrl }: { posterUrl: string | null | undefined }) {
+function SearchDemo({
+  section,
+  query,
+  item,
+}: {
+  section: SiteSection;
+  query: string;
+  item: DemoTitle;
+}) {
   const { t } = useI18n();
-  const { searchQuery } = t.landing.pillarsSection.bento;
+  const { added } = t.landing.pillarsSection.bento;
+  const format = {
+    entertainment: t.common.formats.anime,
+    games: t.common.formats.game,
+    books: t.common.formats.book,
+  }[section];
+  const { ref, step } = useDemoLoop(SEARCH_STEPS);
+  const isAdded = step.value;
 
   return (
-    <div aria-hidden="true" className="space-y-3">
+    <div ref={ref} aria-hidden="true" className="relative space-y-3">
       <div className="flex h-10 items-center gap-2.5 rounded-xl border border-line-strong bg-surface px-3">
         <svg
           viewBox="0 0 16 16"
           fill="none"
           className="h-4 w-4 shrink-0 text-ink-secondary"
         >
-          <circle cx="7" cy="7" r="4.25" stroke="currentColor" strokeWidth="1.5" />
+          <circle
+            cx="7"
+            cy="7"
+            r="4.25"
+            stroke="currentColor"
+            strokeWidth="1.5"
+          />
           <path
             d="M10.25 10.25 13.5 13.5"
             stroke="currentColor"
@@ -107,162 +147,133 @@ function SearchDemo({ posterUrl }: { posterUrl: string | null | undefined }) {
             strokeLinecap="round"
           />
         </svg>
-        <span className="truncate text-sm text-ink">{searchQuery}</span>
+        <span className="truncate text-sm text-ink">{query}</span>
       </div>
       <div className="flex items-center gap-3 rounded-xl border border-line bg-elevated/70 p-2.5">
-        <DemoPoster src={posterUrl} />
+        <DemoPoster src={item.posterUrl} />
         <div className="min-w-0 flex-1">
           <p className="truncate font-display text-sm font-bold text-ink">
-            Sousou no Frieren
+            {item.title}
           </p>
           <p className="mt-1 flex items-center gap-1.5 text-xs text-ink-muted">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-format-anime" />
-            {t.common.formats.anime} · 2023
+            <span
+              className={`h-1.5 w-1.5 shrink-0 rounded-full ${DOT_CLASSES[section]}`}
+            />
+            {format} · {item.year}
           </p>
         </div>
-        <span className="inline-flex h-8 shrink-0 items-center rounded-lg bg-accent px-2.5 text-xs font-semibold whitespace-nowrap text-accent-ink">
-          {t.library.search.add}
+        {/* Both labels share the cell, so the row keeps its width. */}
+        <span
+          data-demo="add"
+          className={`grid h-8 shrink-0 place-items-center rounded-lg border px-2.5 text-xs font-semibold whitespace-nowrap transition duration-200 *:col-start-1 *:row-start-1 ${
+            isAdded
+              ? 'border-status-completed/60 bg-status-completed-soft text-status-completed'
+              : 'border-transparent bg-accent text-accent-ink'
+          } ${step.isPressed ? 'scale-93' : ''}`}
+        >
+          <span className={`transition-opacity ${isAdded ? 'opacity-0' : ''}`}>
+            {t.library.search.add}
+          </span>
+          <span className={`transition-opacity ${isAdded ? '' : 'opacity-0'}`}>
+            ✓ {added}
+          </span>
         </span>
       </div>
+      <DemoCursor step={step} />
     </div>
   );
 }
 
-/** Works like the library: episodes, status and score can all be tried. */
-function ProgressDemo({ posterUrl }: { posterUrl: string | null | undefined }) {
+function ProgressDemo({
+  section,
+  item,
+}: {
+  section: SiteSection;
+  item: DemoTitle;
+}) {
   const { t } = useI18n();
-  const [episode, setEpisode] = useState(DEMO_START);
-  const [status, setStatus] = useState<EntryStatus>('watching');
-  const [score, setScore] = useState<number | null>(9);
-  // Where it was before "Completed", so leaving it brings the episode back.
-  const [before, setBefore] = useState<{
-    episode: number;
-    status: EntryStatus;
-  } | null>(null);
-  const active =
-    DEMO_STATUSES.find(({ value }) => value === status) ?? DEMO_STATUSES[0];
-
-  function addEpisode() {
-    setBefore(null);
-    if (episode >= DEMO_EPISODES) {
-      setEpisode(DEMO_START);
-      setStatus('watching');
-      return;
-    }
-    setEpisode(episode + 1);
-    if (episode + 1 === DEMO_EPISODES) {
-      setStatus('completed');
-    }
-  }
-
-  function selectStatus(next: EntryStatus) {
-    if (next === 'completed' && status !== 'completed') {
-      setBefore({ episode, status });
-      setEpisode(DEMO_EPISODES);
-      setStatus(next);
-      return;
-    }
-
-    if (before) {
-      setEpisode(before.episode);
-      setBefore(null);
-    }
-    setStatus(next === 'completed' ? (before?.status ?? next) : next);
-  }
+  const progress = DEMO_PROGRESS[section];
+  const statusLabels = {
+    ...t.common.statuses,
+    watching: {
+      entertainment: t.common.statuses.watching,
+      games: t.common.statuses.playing,
+      books: t.common.statuses.reading,
+    }[section],
+  };
+  const { ref, step } = useDemoLoop(SCORE_STEPS);
+  const score = step.value;
 
   return (
-    <div className="space-y-3">
+    <div ref={ref} aria-hidden="true" className="relative space-y-3">
       <div className="flex items-center gap-3">
-        <DemoPoster src={posterUrl} />
+        <DemoPoster src={item.posterUrl} />
         <div className="min-w-0 flex-1">
           <p className="truncate font-display text-sm font-bold text-ink">
-            Severance
+            {item.title}
           </p>
-          <p
-            className={`mt-1 flex items-center gap-1.5 text-xs font-semibold ${active.textClass}`}
-          >
+          <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-status-watching">
             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
-            {t.common.statuses[status]}
+            {statusLabels.watching}
           </p>
           <p className="mt-1 text-xs font-bold tabular-nums text-gold">
             ★ {score ?? '—'} / 10
           </p>
         </div>
-        <button
-          type="button"
-          onClick={addEpisode}
-          aria-label={`${t.library.card.incrementAriaPrefix} Severance`}
-          className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-accent-bright/65 bg-accent px-3.5 text-sm font-bold text-accent-ink ring-1 ring-accent-bright/40 transition hover:border-accent-bright hover:bg-accent-hover active:scale-95"
-        >
-          +1
-        </button>
+        {progress ? (
+          <span className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl border border-accent-bright/65 bg-accent px-3.5 text-sm font-bold text-accent-ink ring-1 ring-accent-bright/40">
+            {progress.step}
+          </span>
+        ) : null}
       </div>
 
-      <div className="flex items-center gap-3">
-        <div
-          className={`h-2 min-w-0 flex-1 overflow-hidden rounded-full transition-colors ${
-            status === 'dropped' ? 'bg-status-abandoned' : 'bg-elevated'
-          }`}
-        >
-          <motion.div
-            className={`h-full ${
-              status === 'dropped' ? '' : 'rounded-full'
-            } ${active.barClass}`}
-            initial={false}
-            animate={{ width: `${(episode / DEMO_EPISODES) * 100}%` }}
-            transition={{ duration: 0.35, ease: CINEMA_EASE }}
-          />
+      {progress ? (
+        <div className="flex items-center gap-3">
+          <div className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-elevated">
+            <div
+              className="h-full rounded-full bg-status-watching"
+              style={{ width: `${(progress.done / progress.total) * 100}%` }}
+            />
+          </div>
+          <span className="shrink-0 text-xs font-semibold tabular-nums text-ink-secondary">
+            {progress.done} / {progress.total}
+          </span>
         </div>
-        <span className="shrink-0 text-xs font-semibold tabular-nums text-ink-secondary">
-          {episode} / {DEMO_EPISODES}
-        </span>
-      </div>
+      ) : null}
 
-      <div
-        role="group"
-        aria-label={t.detailModal.statusLabel}
-        className="flex gap-1.5"
-      >
-        {DEMO_STATUSES.map(({ value, activeClass }) => (
-          <button
+      <div className="flex gap-1.5">
+        {DEMO_STATUSES.map((value) => (
+          <span
             key={value}
-            type="button"
-            aria-pressed={status === value}
-            onClick={() => selectStatus(value)}
-            className={`inline-flex h-9 flex-auto cursor-pointer items-center justify-center rounded-lg border px-1 text-xs font-semibold whitespace-nowrap transition active:scale-95 ${
-              status === value
-                ? activeClass
-                : 'border-line-strong bg-surface text-ink-secondary hover:border-accent-bright/60 hover:text-ink'
+            className={`inline-flex h-9 flex-auto items-center justify-center rounded-lg border px-1 text-xs font-semibold whitespace-nowrap ${
+              value === 'watching'
+                ? 'border-status-watching/60 bg-status-watching-soft text-status-watching'
+                : 'border-line-strong bg-surface text-ink-secondary'
             }`}
           >
-            {t.common.statuses[value]}
-          </button>
+            {statusLabels[value]}
+          </span>
         ))}
       </div>
 
-      <div
-        role="group"
-        aria-label={t.detailModal.scoreLabel}
-        className="grid grid-cols-[repeat(10,minmax(0,1fr))] gap-1"
-      >
+      <div className="grid grid-cols-[repeat(10,minmax(0,1fr))] gap-1">
         {DEMO_SCORES.map((value) => (
-          <button
+          <span
             key={value}
-            type="button"
-            aria-pressed={score === value}
-            onClick={() => setScore(score === value ? null : value)}
-            className={`inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border text-xs font-bold tabular-nums transition active:scale-95 ${
+            data-demo={value}
+            className={`inline-flex h-9 items-center justify-center rounded-lg border text-xs font-bold tabular-nums transition duration-200 ${
               score === value
                 ? 'border-gold bg-gold text-canvas'
                 : score !== null && value < score
                   ? 'border-gold/50 bg-gold-soft/50 text-gold'
-                  : 'border-line-strong bg-surface text-ink-secondary hover:border-gold/60 hover:text-gold'
-            }`}
+                  : 'border-line-strong bg-surface text-ink-secondary'
+            } ${step.isPressed && score === value ? 'scale-90' : ''}`}
           >
             {value}
-          </button>
+          </span>
         ))}
       </div>
+      <DemoCursor step={step} />
     </div>
   );
 }
@@ -325,20 +336,14 @@ function ProfileDemo() {
 function PrivacyDemo() {
   const { t } = useI18n();
   const { visibleToAll, visibleToFriends } = t.landing.pillarsSection.bento;
-  const [isPrivate, setIsPrivate] = useState(false);
+  const { ref, step } = useDemoLoop(PRIVACY_STEPS);
+  const isPrivate = step.value;
 
   return (
-    <div className="space-y-3">
-      <button
-        type="button"
-        role="switch"
-        aria-checked={isPrivate}
-        onClick={() => setIsPrivate((prev) => !prev)}
-        className="flex h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-line-strong bg-surface px-3.5 text-sm font-semibold text-ink transition hover:border-accent-bright/70"
-      >
+    <div ref={ref} aria-hidden="true" className="space-y-3">
+      <div className="flex h-12 items-center justify-between gap-3 rounded-xl border border-line-strong bg-surface px-3.5 text-sm font-semibold text-ink">
         {t.profileModal.privacy.label}
         <span
-          aria-hidden="true"
           className={`flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors ${
             isPrivate ? 'bg-accent-bright' : 'bg-subtle'
           }`}
@@ -349,17 +354,15 @@ function PrivacyDemo() {
             }`}
           />
         </span>
-      </button>
+      </div>
       <p
-        aria-live="polite"
-        className={`flex min-h-14 items-center gap-3 rounded-xl border px-3.5 py-2.5 text-sm ${
+        className={`flex min-h-14 items-center gap-3 rounded-xl border px-3.5 py-2.5 text-sm transition-colors duration-300 ${
           isPrivate
             ? 'border-accent-bright/40 bg-accent-soft text-ink'
             : 'border-status-completed/35 bg-status-completed-soft text-ink'
         }`}
       >
         <svg
-          aria-hidden="true"
           viewBox="0 0 20 20"
           fill="none"
           className={`h-5 w-5 shrink-0 ${
@@ -384,10 +387,7 @@ function PrivacyDemo() {
   );
 }
 
-function ChatDemo() {
-  const { t } = useI18n();
-  const { chatMessage, chatReply } = t.landing.pillarsSection.bento;
-
+function ChatDemo({ message, reply }: { message: string; reply: string }) {
   return (
     <div aria-hidden="true" className="space-y-3 text-sm leading-snug">
       <div className="flex items-end gap-2.5">
@@ -399,31 +399,57 @@ function ChatDemo() {
           className="h-9 w-9 shrink-0 rounded-xl object-cover"
         />
         <p className="max-w-[80%] rounded-2xl rounded-bl-md border border-line bg-elevated px-3.5 py-2.5 text-ink">
-          {chatMessage}
+          {message}
         </p>
       </div>
       <p className="ml-auto w-fit max-w-[80%] rounded-2xl rounded-br-md bg-accent px-3.5 py-2.5 text-accent-ink">
-        {chatReply}
+        {reply}
       </p>
     </div>
   );
 }
 
-/** What the site does, each step with a small example using the real labels. */
+export interface HowItWorksExamples {
+  /** What is typed in the search box. */
+  query: string;
+  search: DemoTitle;
+  progress: DemoTitle;
+  chat: { message: string; reply: string };
+}
+
+/** What each section does, each step with a small example. */
 export function HowItWorks({
-  showcaseMedia,
+  section,
+  subtitle,
+  items,
+  examples,
+  fourthDemo = <ProfileDemo />,
+  canSave = true,
 }: {
-  showcaseMedia?: ShowcaseMediaMap;
+  section: SiteSection;
+  subtitle: string;
+  items: readonly LandingPillarCopy[];
+  examples: HowItWorksExamples;
+  fourthDemo?: ReactNode;
+  /** Without it, the steps about saving say that they come later. */
+  canSave?: boolean;
 }) {
   const { t } = useI18n();
   const demos: Record<string, ReactNode> = {
     '01': <AccountDemo />,
-    '02': <SearchDemo posterUrl={showcaseMedia?.frieren?.posterUrl} />,
-    '03': <ProgressDemo posterUrl={showcaseMedia?.severance?.posterUrl} />,
-    '04': <ProfileDemo />,
+    '02': (
+      <SearchDemo
+        section={section}
+        query={examples.query}
+        item={examples.search}
+      />
+    ),
+    '03': <ProgressDemo section={section} item={examples.progress} />,
+    '04': fourthDemo,
     '05': <PrivacyDemo />,
-    '06': <ChatDemo />,
+    '06': <ChatDemo {...examples.chat} />,
   };
+  const soonSteps = canSave ? [] : ['02', '03'];
 
   return (
     <section className="border-t border-line bg-surface/35">
@@ -433,12 +459,12 @@ export function HowItWorks({
             {t.landing.pillarsSection.title}
           </h2>
           <p className="max-w-2xl text-sm leading-relaxed text-ink-secondary sm:text-base">
-            {t.landing.pillarsSection.subtitle}
+            {subtitle}
           </p>
         </CinemaReveal>
 
         <CinemaStagger className="mt-8 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-[repeat(2,minmax(0,1fr))] lg:grid-cols-[repeat(3,minmax(0,1fr))] lg:gap-5">
-          {t.landing.pillarsSection.items.map((pillar) => (
+          {items.map((pillar) => (
             <CinemaStaggerItem key={pillar.number} className="flex min-w-0">
               <article className="velvet-surface flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border-line-strong transition duration-300 hover:border-accent-bright/45">
                 <div className="flex min-h-52 flex-1 flex-col justify-center border-b border-line bg-canvas/85 p-4 sm:p-5">
@@ -456,6 +482,11 @@ export function HowItWorks({
                   <div className="min-w-0">
                     <h3 className="font-display text-lg font-bold leading-8 text-ink">
                       {pillar.title}
+                      {soonSteps.includes(pillar.number) ? (
+                        <span className="ml-2 inline-block rounded-md bg-gold-soft px-2 py-1 align-middle text-xs font-semibold leading-none text-gold">
+                          {t.landing.pillarsSection.soon}
+                        </span>
+                      ) : null}
                     </h3>
                     <p className="mt-1 text-sm leading-relaxed text-ink-secondary">
                       {pillar.description}

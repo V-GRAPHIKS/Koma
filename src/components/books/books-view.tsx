@@ -1,11 +1,15 @@
 'use client';
 
-import { useCallback, useState, type ReactNode } from 'react';
+import Image from 'next/image';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { HeroStage, type HeroSlide } from '@/components/home/hero-stage';
+import { HowItWorks } from '@/components/home/how-it-works';
 import { LandingLibraryButton } from '@/components/home/landing-library-button';
 import { LandingSearch } from '@/components/home/landing-search';
 import { useI18n } from '@/components/providers/preferences-provider';
 import { SiteFooter } from '@/components/shared/site-footer';
 import { SiteHeader } from '@/components/shared/site-header';
+import type { BookBanner } from '@/lib/books/banner-books';
 import { BOOKS_IN_LIBRARY } from '@/lib/books/library-support';
 import type { NewBook } from '@/lib/adapters/openlibrary.adapter';
 import type { UnifiedMediaItem } from '@/types/media';
@@ -96,18 +100,96 @@ function PublicBookPage({
   );
 }
 
+/** Books only have a cover: it stands in front of its own colours. */
+function renderBookBackdrop({ posterUrl }: HeroSlide): ReactNode {
+  if (!posterUrl) {
+    return null;
+  }
+  return (
+    <>
+      <Image
+        src={posterUrl}
+        alt=""
+        fill
+        sizes="320px"
+        className="scale-125 object-cover opacity-55 blur-3xl"
+      />
+      <span className="book-hero">
+        <Image
+          src={posterUrl}
+          alt=""
+          fill
+          priority
+          sizes="(min-width: 1024px) 400px, 240px"
+          className="object-cover"
+        />
+      </span>
+    </>
+  );
+}
+
+/** The covers of the banner on a small shelf. */
+function ShelfDemo({ banners }: { banners: readonly BookBanner[] }) {
+  return (
+    <div aria-hidden="true" className="book-demo-shelf">
+      {banners.slice(0, 6).map((book) => (
+        <span key={book.id}>
+          {book.coverUrl ? (
+            <Image
+              src={book.coverUrl}
+              alt=""
+              fill
+              sizes="96px"
+              className="object-cover"
+            />
+          ) : null}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 export function BooksView({
+  banners,
   newBooks,
   featuredBooks,
+  heroCtaSlot,
   headerNavSlot,
 }: {
+  banners: BookBanner[];
   newBooks: NewBook[];
   featuredBooks: UnifiedMediaItem[];
+  heroCtaSlot: ReactNode;
   headerNavSlot: ReactNode;
 }) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const [opened, setOpened] = useState<OpenedBook | null>(null);
   const close = useCallback(() => setOpened(null), []);
+
+  const slides = useMemo(
+    () =>
+      banners.map((book): HeroSlide => ({
+        id: book.id,
+        backdropId: 'dune',
+        visualKey: 'dune-2',
+        title: book.title[locale],
+        meta: `${book.author} · ${book.year}`,
+        dotClass: 'bg-format-book',
+        score: book.score?.toFixed(1) ?? null,
+        synopsis: book.summary[locale],
+        posterUrl: book.coverUrl,
+        backdropUrl: null,
+      })),
+    [banners, locale],
+  );
+  const getDemoTitle = (id: string) => {
+    const book = banners.find((candidate) => candidate.id === id);
+    return {
+      title: book?.title[locale] ?? '',
+      year: book?.year ?? 0,
+      posterUrl: book?.coverUrl,
+    };
+  };
 
   // A new release already has its cover above the shelf.
   const newIds = new Set(newBooks.map((book) => book.externalId));
@@ -131,63 +213,89 @@ export function BooksView({
         section="books"
         search={
           <LandingSearch
-            initialFilter="book"
-            placeholder={t.books.searchPlaceholder}
+            section="books"
             recommendations={[...newBooks, ...shelfBooks]}
           />
         }
         navSlot={headerNavSlot}
       />
 
-      <main className="mx-auto w-full min-w-0 max-w-[1800px] flex-1 px-2.5 pb-16 pt-8 sm:px-6 sm:pt-10 lg:px-10">
-        <h1 className="sr-only">{t.common.formats.books}</h1>
+      <main className="min-w-0 flex-1">
+        <HeroStage
+          slides={slides}
+          storageKey="koma-books-hero-batch-idx"
+          copy={t.books.hero}
+          ctaSlot={heroCtaSlot}
+          renderBackdrop={renderBookBackdrop}
+        />
+        <div className="mx-auto w-full max-w-[1800px] px-2.5 pb-16 pt-10 sm:px-6 sm:pt-14 lg:px-10">
+          {newBooks.length > 0 ? (
+            <div className="mb-6 sm:mb-10">
+              <div className="px-1.5 sm:px-16">
+                <h2 className="font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
+                  {t.books.newTitle}
+                </h2>
+                <p className="mt-1.5 text-sm text-ink-secondary">
+                  {t.books.newSubtitle}
+                </p>
+              </div>
+              <NewBooksCarousel
+                books={newBooks}
+                openId={
+                  opened?.origin === 'cover' ? opened.book.externalId : null
+                }
+                onOpen={(book) => setOpened({ book, origin: 'cover' })}
+              />
+            </div>
+          ) : null}
 
-        {newBooks.length > 0 ? (
-          <div className="mb-6 sm:mb-10">
-            <div className="px-1.5 sm:px-16">
-              <h2 className="font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
-                {t.books.newTitle}
+          {shelfBooks.length > 0 ? (
+            <div className="sm:px-16">
+              <div className="mb-5 px-1.5 sm:px-0">
+                <h2 className="font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
+                  {t.books.title}
+                </h2>
+                <p className="mt-1.5 text-sm text-ink-secondary">
+                  {t.books.subtitle}
+                </p>
+              </div>
+              <FeaturedBookshelf
+                books={shelfBooks}
+                openId={
+                  opened?.origin === 'spine' ? opened.book.externalId : null
+                }
+                onOpen={(book) => setOpened({ book, origin: 'spine' })}
+              />
+            </div>
+          ) : null}
+
+          {newBooks.length === 0 && shelfBooks.length === 0 ? (
+            <div className="velvet-surface mx-auto max-w-xl rounded-3xl px-6 py-14 text-center">
+              <h2 className="font-display text-xl font-extrabold">
+                {t.books.unavailableTitle}
               </h2>
-              <p className="mt-1.5 text-sm text-ink-secondary">
-                {t.books.newSubtitle}
+              <p className="mt-2 text-sm text-ink-secondary">
+                {t.books.unavailableHint}
               </p>
             </div>
-            <NewBooksCarousel
-              books={newBooks}
-              openId={opened?.origin === 'cover' ? opened.book.externalId : null}
-              onOpen={(book) => setOpened({ book, origin: 'cover' })}
-            />
-          </div>
-        ) : null}
-
-        {shelfBooks.length > 0 ? (
-          <div className="sm:px-16">
-            <div className="mb-5 px-1.5 sm:px-0">
-              <h2 className="font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
-                {t.books.title}
-              </h2>
-              <p className="mt-1.5 text-sm text-ink-secondary">
-                {t.books.subtitle}
-              </p>
-            </div>
-            <FeaturedBookshelf
-              books={shelfBooks}
-              openId={opened?.origin === 'spine' ? opened.book.externalId : null}
-              onOpen={(book) => setOpened({ book, origin: 'spine' })}
-            />
-          </div>
-        ) : null}
-
-        {newBooks.length === 0 && shelfBooks.length === 0 ? (
-          <div className="velvet-surface mx-auto max-w-xl rounded-3xl px-6 py-14 text-center">
-            <h2 className="font-display text-xl font-extrabold">
-              {t.books.unavailableTitle}
-            </h2>
-            <p className="mt-2 text-sm text-ink-secondary">
-              {t.books.unavailableHint}
-            </p>
-          </div>
-        ) : null}
+          ) : null}
+        </div>
+        <HowItWorks
+          section="books"
+          subtitle={t.books.howItWorks.subtitle}
+          items={t.books.howItWorks.items}
+          canSave={BOOKS_IN_LIBRARY}
+          fourthDemo={<ShelfDemo banners={banners} />}
+          examples={{
+            query: 'Dune',
+            search: getDemoTitle('893414'),
+            progress: getDemoTitle('27482'),
+            chat: {
+              message: t.books.howItWorks.chatMessage,
+              reply: t.books.howItWorks.chatReply,
+            },
+          }}
+        />
       </main>
 
       <SiteFooter />

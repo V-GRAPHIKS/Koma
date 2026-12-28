@@ -68,7 +68,13 @@ const ALL_STATUSES: readonly EntryStatus[] = [
   'dropped',
 ];
 
-const ALL_MEDIA_TYPES: readonly MediaType[] = ['movie', 'tv', 'anime', 'book'];
+const ALL_MEDIA_TYPES: readonly MediaType[] = [
+  'movie',
+  'tv',
+  'anime',
+  'book',
+  'game',
+];
 
 const SCORE_BUCKETS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 
@@ -122,6 +128,7 @@ export function buildUserProfileStatsDTO(params: {
     tv: 0,
     anime: 0,
     book: 0,
+    game: 0,
   };
 
   let totalMoviesWatched = 0;
@@ -137,7 +144,7 @@ export function buildUserProfileStatsDTO(params: {
       } else if (row.type === 'book') {
         totalBooksRead += Number(row.completed);
         totalPagesRead += Number(row.progress);
-      } else {
+      } else if (row.type !== 'game') {
         totalEpisodesWatched += Number(row.progress);
       }
     }

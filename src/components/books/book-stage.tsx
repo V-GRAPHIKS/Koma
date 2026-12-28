@@ -30,19 +30,33 @@ const LEAF_GAP = 0.18;
 const LEAF_DELAY_MS = 90;
 const EASE = 'cubic-bezier(.3,.8,.25,1)';
 const TURN_EASE = 'cubic-bezier(.45,.05,.25,1)';
+/** The cover starts to open while the book is still settling into place. */
+const TURN_START = 0.62;
+/** A game case is always as thick for its width, and has no pages to turn. */
+const CASE_DEPTH = 0.1;
+/** How far a case turns in the air, enough to show its spine. */
+const CASE_TILT = 'rotateX(7deg) rotateY(38deg)';
+const CASE_HOVER_TILT = 26;
+const CASE_TURN_MS = 850;
 const FRONT =
   'translate3d(0,0,0) scale3d(1,1,1) rotateX(0deg) rotateY(0deg)';
 
 interface StageLayout {
   /** Two open pages; phones get a single sheet instead. */
   isSpread: boolean;
+  /** Two halves joined at the spine, instead of a thin cover on a block. */
+  isCase: boolean;
   width: number;
   height: number;
   thickness: number;
   spine: { width: number; height: number };
 }
 
-function measureLayout(book: ShelfBook, origin: BookOrigin): StageLayout {
+function measureLayout(
+  book: ShelfBook,
+  origin: BookOrigin,
+  isCase: boolean,
+): StageLayout {
   const viewWidth = window.innerWidth;
   const viewHeight = window.innerHeight;
   const isSpread = viewWidth >= 760 && viewHeight >= 480;
@@ -62,9 +76,10 @@ function measureLayout(book: ShelfBook, origin: BookOrigin): StageLayout {
     : getSpineSize(toSpineBook(book), viewWidth);
   return {
     isSpread,
+    isCase,
     width,
     height,
-    thickness: (spine.width * height) / spine.height,
+    thickness: isCase ? width * CASE_DEPTH : (spine.width * height) / spine.height,
     spine,
   };
 }
@@ -98,6 +113,16 @@ function play(
   }).finished;
 }
 
+/**
+ * Shows the book without an animation: one on its opacity, even finished,
+ * flattens the book and its pages turn without any depth.
+ */
+function showModel(model: HTMLElement | null) {
+  if (model) {
+    model.style.opacity = '1';
+  }
+}
+
 /** Where the closed book must be to match its spine on the shelf. */
 function shelfTransform(rect: DOMRect, layout: StageLayout, lift = 0): string {
   const scale = rect.height / layout.height;
@@ -107,11 +132,53 @@ function shelfTransform(rect: DOMRect, layout: StageLayout, lift = 0): string {
 }
 
 /** Where the closed book must be to match its cover on display. */
-function coverTransform(rect: DOMRect, layout: StageLayout): string {
+function coverTransform(rect: DOMRect, layout: StageLayout, tilt = 0): string {
   const scale = rect.height / layout.height;
   const x = rect.left + rect.width / 2 - window.innerWidth / 2;
   const y = rect.top + rect.height / 2 - window.innerHeight / 2;
-  return `translate3d(${x}px,${y}px,${(-layout.thickness * scale) / 2}px) scale3d(${scale},${scale},${scale}) rotateX(0deg) rotateY(0deg)`;
+  return `translate3d(${x}px,${y}px,${(-layout.thickness * scale) / 2}px) scale3d(${scale},${scale},${scale}) rotateX(0deg) rotateY(${tilt}deg)`;
+}
+
+/** The height at which the front turns: a case opens around its middle. */
+function hingeZ(layout: StageLayout): number {
+  return layout.isCase ? 0 : layout.thickness / 2;
+}
+
+/** Where the middle of the book lies: open, its spine is centred on screen. */
+function restX(layout: StageLayout): number {
+  return layout.isSpread ? layout.width / 2 : 0;
+}
+
+function restTransform(layout: StageLayout): string {
+  return layout.isSpread
+    ? `translate3d(${restX(layout)}px,0,${-hingeZ(layout)}px) scale3d(1,1,1) rotateX(0deg) rotateY(0deg)`
+    : FRONT;
+}
+
+/** A point between the place the book was picked from and where it rests. */
+function pathX(rect: DOMRect, layout: StageLayout, progress: number): number {
+  const from = rect.left + rect.width / 2 - window.innerWidth / 2;
+  return from + (restX(layout) - from) * progress;
+}
+
+/** The four plastic walls of one half of a case, with its half of the spine. */
+function CaseEdges({
+  half,
+  spine,
+}: {
+  half: 'lid' | 'base';
+  spine: ReactNode;
+}) {
+  return (
+    <div className="case-edges" data-half={half} aria-hidden="true">
+      <div className="case-edge case-edge-top" />
+      <div className="case-edge case-edge-bottom" />
+      <div className="case-edge case-edge-fore" />
+      <div className="case-edge case-edge-spine">
+        <div className="case-edge-print">{spine}</div>
+      </div>
+    </div>
+  );
 }
 
 /** Closes the open book and runs `after` once it is back in its place. */
@@ -133,6 +200,8 @@ export function BookStage({
   readShare = 0.04,
   left,
   right,
+  caseFront,
+  caseSpine,
   onClosed,
 }: {
   book: ShelfBook;
@@ -141,54 +210,64 @@ export function BookStage({
   readShare?: number;
   left: ReactNode;
   right: ReactNode;
+  /** What is printed on a game case: opens a case instead of a book. */
+  caseFront?: ReactNode;
+  caseSpine?: ReactNode;
   onClosed: () => void;
 }) {
   const { t } = useI18n();
+  const isCase = caseFront !== undefined;
   const { palette, hasCover } = useCoverPalette(
     book.posterUrl,
     book.externalId,
   );
-  const [layout, setLayout] = useState(() => measureLayout(book, origin));
+  const [layout, setLayout] = useState(() =>
+    measureLayout(book, origin, isCase),
+  );
   const layoutRef = useRef(layout);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const phaseRef = useRef<'opening' | 'open' | 'closing'>('opening');
   const { isSpread, width, height, thickness, spine } = layout;
 
-  const turnPages = useCallback(async (isOpening: boolean, duration: number) => {
+  const turnPages = useCallback(async (isOpening: boolean, duration: number, delay = 0) => {
     const stage = stageRef.current;
     if (!stage) {
       return;
     }
-    const { width: w, thickness: depth } = layoutRef.current;
-    const sheets = stage.querySelectorAll('.book-3d-cover, .book-3d-leaf');
+    const hinge = hingeZ(layoutRef.current);
+    // The cover comes last in the document, but it is the first to open.
+    const sheets = [
+      ...stage.querySelectorAll('.book-3d-cover'),
+      ...stage.querySelectorAll('.book-3d-leaf'),
+    ];
     const total = sheets.length - 1;
-    const angles = isOpening ? [0, -180] : [-180, 0];
-    const opened = `translate3d(${w / 2}px,0,${-depth / 2}px) scale3d(1,1,1) rotateX(0deg) rotateY(0deg)`;
-    await Promise.all([
-      ...Array.from(sheets, (sheet, index) =>
-        play(
+    await Promise.all(
+      sheets.map((sheet, index) => {
+        const transform = (angle: number) =>
+          `translateZ(${hinge - index * LEAF_GAP}px) rotateY(${angle}deg)`;
+        // The blank leaves fade as they land, to uncover the page on the left.
+        // Never the cover: animating its opacity would flatten its two sides.
+        const frame = (angle: number, opacity: number): Keyframe =>
+          index === 0
+            ? { transform: transform(angle) }
+            : { transform: transform(angle), opacity };
+        const closed = frame(0, 1);
+        const landing = frame(-108, 1);
+        const turned = frame(-180, 0);
+        return play(
           sheet,
-          angles.map((angle) => ({
-            transform: `translateZ(${depth / 2 - index * LEAF_GAP}px) rotateY(${angle}deg)`,
-          })),
+          isOpening
+            ? [closed, { ...landing, offset: 0.6 }, turned]
+            : [turned, { ...landing, offset: 0.4 }, closed],
           Math.max(1, duration - LEAF_DELAY_MS * total),
           TURN_EASE,
           duration > 1
-            ? LEAF_DELAY_MS * (isOpening ? index : total - index)
+            ? delay + LEAF_DELAY_MS * (isOpening ? index : total - index)
             : 0,
-        ),
-      ),
-      play(
-        stage.querySelector('.book-3d'),
-        (isOpening ? [FRONT, opened] : [opened, FRONT]).map((transform) => ({
-          transform,
-          opacity: 1,
-        })),
-        duration,
-        TURN_EASE,
-      ),
-    ]);
+        );
+      }),
+    );
   }, []);
 
   useEffect(() => {
@@ -197,37 +276,54 @@ export function BookStage({
       return;
     }
     let isCurrent = true;
-    const find = (selector: string) => stage.querySelector(selector);
+    const find = (selector: string) =>
+      stage.querySelector<HTMLElement>(selector);
     const current = layoutRef.current;
     const model = find('.book-3d');
-    const rect = findOrigin(book, origin)?.getBoundingClientRect();
+    const source = findOrigin(book, origin);
+    const rect = source?.getBoundingClientRect();
+    // A case under the cursor is already turned on the page.
+    const startTilt =
+      isCase && source?.matches(':hover') ? CASE_HOVER_TILT : 0;
+
+    const rest = restTransform(current);
+    const turnAfter = (flight: number) =>
+      current.isSpread
+        ? turnPages(true, isCase ? CASE_TURN_MS : 1050, flight * TURN_START)
+        : Promise.resolve();
 
     async function openBook() {
+      showModel(model);
       void play(find('.book-stage-veil'), [{ opacity: 0 }, { opacity: 1 }], 520);
+      if (!rect) {
+        // The whole stage, not the book: see `showModel`.
+        play(stage, [{ opacity: 0 }, { opacity: 1 }], 300).catch(() => {});
+      }
       if (rect && origin === 'cover') {
-        await play(
-          model,
-          [
-            { transform: coverTransform(rect, current), opacity: 1 },
-            {
-              transform:
-                'translate3d(0,-10px,60px) scale3d(1,1,1) rotateX(2deg) rotateY(-14deg)',
-              opacity: 1,
-              offset: 0.7,
-            },
-            { transform: FRONT, opacity: 1 },
-          ],
-          820,
-          'cubic-bezier(.4,.05,.25,1)',
-        );
+        await Promise.all([
+          play(
+            model,
+            [
+              { transform: coverTransform(rect, current, startTilt) },
+              {
+                transform: `translate3d(${pathX(rect, current, 0.7)}px,-10px,60px) scale3d(1,1,1) ${isCase ? CASE_TILT : 'rotateX(2deg) rotateY(-14deg)'}`,
+                offset: 0.7,
+              },
+              { transform: rest },
+            ],
+            isCase ? 1100 : 820,
+            'cubic-bezier(.4,.05,.25,1)',
+          ),
+          turnAfter(isCase ? 1100 : 820),
+        ]);
       } else if (rect) {
         const start = shelfTransform(rect, current);
         const lifted = shelfTransform(rect, current, rect.height * 0.1);
         await play(
           model,
           [
-            { transform: start, opacity: 1 },
-            { transform: lifted, opacity: 1 },
+            { transform: start },
+            { transform: lifted },
           ],
           240,
           'ease-out',
@@ -235,47 +331,45 @@ export function BookStage({
         if (!isCurrent) {
           return;
         }
-        await play(
-          model,
-          [
-            { transform: lifted, opacity: 1 },
-            {
-              transform:
-                'translate3d(0,-10px,-160px) scale3d(.9,.9,.9) rotateX(5deg) rotateY(58deg)',
-              opacity: 1,
-              offset: 0.45,
-            },
-            {
-              transform:
-                'translate3d(0,0,40px) scale3d(1,1,1) rotateX(2deg) rotateY(-9deg)',
-              opacity: 1,
-              offset: 0.82,
-            },
-            { transform: FRONT, opacity: 1 },
-          ],
-          1050,
-          'cubic-bezier(.4,.05,.25,1)',
-        );
+        await Promise.all([
+          play(
+            model,
+            [
+              { transform: lifted },
+              {
+                transform: `translate3d(${pathX(rect, current, 0.6)}px,-10px,-160px) scale3d(.9,.9,.9) rotateX(5deg) rotateY(58deg)`,
+                offset: 0.45,
+              },
+              {
+                transform: `translate3d(${pathX(rect, current, 0.94)}px,0,40px) scale3d(1,1,1) rotateX(2deg) rotateY(-9deg)`,
+                offset: 0.82,
+              },
+              { transform: rest },
+            ],
+            1050,
+            'cubic-bezier(.4,.05,.25,1)',
+          ),
+          turnAfter(1050),
+        ]);
       } else {
-        await play(
-          model,
-          [
-            {
-              transform:
-                'translate3d(0,60px,0) scale3d(.9,.9,.9) rotateX(6deg) rotateY(62deg)',
-              opacity: 0,
-            },
-            { transform: FRONT, opacity: 1 },
-          ],
-          760,
-        );
+        await Promise.all([
+          play(
+            model,
+            [
+              {
+                transform: `translate3d(${restX(current)}px,60px,0) scale3d(.9,.9,.9) rotateX(6deg) rotateY(62deg)`,
+              },
+              { transform: rest },
+            ],
+            760,
+          ),
+          turnAfter(760),
+        ]);
       }
       if (!isCurrent) {
         return;
       }
-      if (current.isSpread) {
-        await turnPages(true, 1050);
-      } else {
+      if (!current.isSpread) {
         await Promise.all([
           play(model, [{ opacity: 1 }, { opacity: 0 }], 250, EASE, 260),
           play(
@@ -304,6 +398,8 @@ export function BookStage({
       isCurrent = false;
       stage
         .getAnimations({ subtree: true })
+        // Those from the style sheets, as the disc of a game, start only once.
+        .filter((animation) => !(animation instanceof CSSAnimation))
         .forEach((animation) => animation.cancel());
     };
     // The stage is keyed by book: it opens once.
@@ -337,6 +433,7 @@ export function BookStage({
         const target = findOrigin(book, origin);
         target?.scrollIntoView({ block: 'nearest' });
         const rect = target?.getBoundingClientRect();
+        const rest = restTransform(current);
         void play(
           stage.querySelector('.book-stage-veil'),
           [{ opacity: 1 }, { opacity: 0 }],
@@ -346,19 +443,25 @@ export function BookStage({
           model,
           rect && origin === 'cover'
             ? [
-                { transform: FRONT, opacity: 1 },
-                { transform: coverTransform(rect, current), opacity: 1 },
+                { transform: rest },
+                ...(current.isCase
+                  ? [
+                      {
+                        transform: `translate3d(${pathX(rect, current, 0.6)}px,0,0) scale3d(.8,.8,.8) ${CASE_TILT}`,
+                        offset: 0.4,
+                      },
+                    ]
+                  : []),
+                { transform: coverTransform(rect, current) },
               ]
             : rect
             ? [
-                { transform: FRONT, opacity: 1 },
+                { transform: rest },
                 {
-                  transform:
-                    'translate3d(0,0,-120px) scale3d(.9,.9,.9) rotateX(3deg) rotateY(50deg)',
-                  opacity: 1,
+                  transform: `translate3d(${pathX(rect, current, 0.6)}px,0,-120px) scale3d(.9,.9,.9) rotateX(3deg) rotateY(50deg)`,
                   offset: 0.4,
                 },
-                { transform: shelfTransform(rect, current), opacity: 1 },
+                { transform: shelfTransform(rect, current) },
               ]
             : [{ opacity: 1 }, { opacity: 0 }],
           rect ? 700 : 260,
@@ -384,13 +487,13 @@ export function BookStage({
         return;
       }
       lastWidth = window.innerWidth;
-      const next = measureLayout(book, origin);
+      const next = measureLayout(book, origin, isCase);
       layoutRef.current = next;
       setLayout(next);
     };
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
-  }, [book, origin]);
+  }, [book, isCase, origin]);
 
   useEffect(() => {
     if (phaseRef.current !== 'open') {
@@ -398,6 +501,10 @@ export function BookStage({
     }
     const stage = stageRef.current;
     if (layout.isSpread) {
+      const model = stage?.querySelector('.book-3d') ?? null;
+      const rest = { transform: restTransform(layout) };
+      model?.getAnimations().forEach((animation) => animation.cancel());
+      play(model, [rest, rest], 1).catch(() => {});
       void turnPages(true, 1).catch(() => {});
     } else if (stage) {
       play(stage.querySelector('.book-3d'), [{ opacity: 0 }, { opacity: 0 }], 1).catch(
@@ -420,7 +527,7 @@ export function BookStage({
       role="dialog"
       aria-modal="true"
       aria-label={book.title}
-      className={`book-stage text-ink ${BOOK_FONT_VARIABLES}`}
+      className={`book-stage text-ink ${isCase ? 'game-stage' : ''} ${BOOK_FONT_VARIABLES}`}
       style={
         {
           ...getBookVariables(book, palette, hasCover),
@@ -440,18 +547,24 @@ export function BookStage({
       <div className="book-stage-veil" />
       <div className="book-3d">
         <div className="book-3d-side book-3d-rear" />
-        <div className="book-3d-side book-3d-fore" />
-        <div className="book-3d-side book-3d-top" />
-        <div className="book-3d-side book-3d-spine">
-          <div
-            style={{
-              transform: `scale(${height / spine.height})`,
-              transformOrigin: '0 0',
-            }}
-          >
-            <SpineFace book={book} size={spine} />
-          </div>
-        </div>
+        {isCase ? (
+          <CaseEdges half="base" spine={caseSpine} />
+        ) : (
+          <>
+            <div className="book-3d-side book-3d-fore" />
+            <div className="book-3d-side book-3d-top" />
+            <div className="book-3d-side book-3d-spine">
+              <div
+                style={{
+                  transform: `scale(${height / spine.height})`,
+                  transformOrigin: '0 0',
+                }}
+              >
+                <SpineFace book={book} size={spine} />
+              </div>
+            </div>
+          </>
+        )}
         <div className="book-3d-side book-3d-right">
           {isSpread ? (
             <>
@@ -462,7 +575,7 @@ export function BookStage({
             </>
           ) : null}
         </div>
-        {isSpread
+        {isSpread && !isCase
           ? Array.from({ length: LEAVES }, (_, index) => (
               <div
                 key={index}
@@ -483,11 +596,18 @@ export function BookStage({
               </>
             ) : null}
           </div>
-          <BookCover
-            book={book}
-            hasCover={hasCover}
-            className="book-3d-front"
-          />
+          {isCase ? (
+            <>
+              <div className="book-3d-front">{caseFront}</div>
+              <CaseEdges half="lid" spine={caseSpine} />
+            </>
+          ) : (
+            <BookCover
+              book={book}
+              hasCover={hasCover}
+              className="book-3d-front"
+            />
+          )}
         </div>
       </div>
 

@@ -61,6 +61,7 @@ const samplePublicProfile: PublicProfileResponse = {
       tv: 1,
       anime: 1,
       book: 0,
+      game: 0,
     },
     scoreDistribution: [
       { score: 1, count: 0 },

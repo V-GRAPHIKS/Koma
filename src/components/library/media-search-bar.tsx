@@ -25,9 +25,11 @@ import {
   useUserSearch,
 } from '@/components/shared/user-search-results';
 import { PosterImage } from '@/components/shared/poster-image';
-import { BOOKS_IN_LIBRARY } from '@/lib/books/library-support';
+import { toGame, toMediaItem } from '@/lib/games/media-item';
 import { getRequestError } from '@/lib/i18n/request-error';
-import type { MediaType, UnifiedMediaItem } from '@/types/media';
+import type { Dictionary } from '@/lib/i18n/types';
+import type { GameItem } from '@/types/games';
+import type { MediaType, SiteSection, UnifiedMediaItem } from '@/types/media';
 
 type SearchFilterType = 'all' | MediaType;
 
@@ -50,6 +52,7 @@ interface UnifiedSearchPayload {
 }
 
 interface SpotlightSearchTriggerProps {
+  section: SiteSection;
   onClick: () => void;
   className?: string;
 }
@@ -68,12 +71,44 @@ interface MediaSearchBarProps {
   isOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
   hideTrigger?: boolean;
-  /** Format each opening starts with. */
-  initialType?: SearchFilterType;
+  /** The search only finds titles of this section. */
+  section: SiteSection;
+  /** Opens the case of a game, instead of its details here. */
+  onOpenGame: (game: GameItem) => void;
 }
 
-const QUICK_SUGGESTIONS = ['Dune', 'Severance', 'Frieren'] as const;
+const QUICK_SUGGESTIONS: Record<SiteSection, readonly string[]> = {
+  entertainment: ['Dune', 'Severance', 'Frieren'],
+  games: ['God of War', 'Elden Ring', 'Hades'],
+  books: ['Dune', '1984', 'Sapiens'],
+};
+const INITIAL_TYPES: Record<SiteSection, SearchFilterType> = {
+  entertainment: 'all',
+  games: 'game',
+  books: 'book',
+};
 const RECOMMENDATIONS_BATCH_SIZE = 6;
+
+function getSearchCopy(t: Dictionary, section: SiteSection) {
+  if (section === 'entertainment') {
+    const { search } = t.library;
+    return {
+      trigger: search.triggerPlaceholder,
+      placeholder: search.placeholder,
+      aria: search.inputAria,
+      emptyTitle: search.emptyTitle,
+      emptyHint: search.emptyHint,
+    };
+  }
+  const { searchPlaceholder, searchAria, searchHint } = t[section];
+  return {
+    trigger: searchPlaceholder,
+    placeholder: searchPlaceholder,
+    aria: searchAria,
+    emptyTitle: searchAria,
+    emptyHint: searchHint,
+  };
+}
 
 export function buildMediaKey(
   source: string,
@@ -84,16 +119,18 @@ export function buildMediaKey(
 }
 
 export function SpotlightSearchTrigger({
+  section,
   onClick,
   className = '',
 }: SpotlightSearchTriggerProps) {
   const { t } = useI18n();
+  const copy = getSearchCopy(t, section);
 
   return (
     <button
       type="button"
       onClick={onClick}
-      aria-label={t.library.search.inputAria}
+      aria-label={copy.aria}
       className={`group flex h-11 w-full min-w-0 items-center justify-between gap-2.5 rounded-full border border-line-strong bg-surface pl-4 pr-2 text-left text-sm text-ink-secondary shadow-xs transition hover:border-accent-bright/70 hover:bg-elevated/60 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 ${className}`}
     >
       <span className="flex min-w-0 flex-1 items-center gap-2.5">
@@ -118,7 +155,7 @@ export function SpotlightSearchTrigger({
           />
         </svg>
         <span className="min-w-0 truncate text-xs sm:text-sm">
-          {t.library.search.triggerPlaceholder}
+          {copy.trigger}
         </span>
       </span>
 
@@ -148,9 +185,12 @@ export function MediaSearchBar({
   isOpen,
   onOpenChange,
   hideTrigger = false,
-  initialType = 'all',
+  section,
+  onOpenGame,
 }: MediaSearchBarProps) {
   const { t } = useI18n();
+  const copy = getSearchCopy(t, section);
+  const initialType = INITIAL_TYPES[section];
   const [internalOpen, setInternalOpen] = useState(false);
   const open = isOpen !== undefined ? isOpen : internalOpen;
 
@@ -210,9 +250,6 @@ export function MediaSearchBar({
     { value: 'movie', label: t.common.formats.movies },
     { value: 'tv', label: t.common.formats.tvPlural },
     { value: 'anime', label: t.common.formats.anime },
-    ...(BOOKS_IN_LIBRARY
-      ? [{ value: 'book' as const, label: t.common.formats.books }]
-      : []),
   ];
 
   const typeLabels: Record<MediaType, string> = {
@@ -220,6 +257,7 @@ export function MediaSearchBar({
     tv: t.common.formats.tv,
     anime: t.common.formats.anime,
     book: t.common.formats.book,
+    game: t.common.formats.game,
   };
 
   function handleQueryChange(nextValue: string) {
@@ -330,8 +368,7 @@ export function MediaSearchBar({
       offset < prioritized.length && batch.length < batchCount;
       offset += 1
     ) {
-      const candidate =
-        prioritized[(startIndex + offset) % prioritized.length];
+      const candidate = prioritized[(startIndex + offset) % prioritized.length];
       const key = buildMediaKey(
         candidate.source,
         candidate.externalId,
@@ -407,6 +444,12 @@ export function MediaSearchBar({
         <button
           type="button"
           onClick={(event) => {
+            const game = item.type === 'game' ? toGame(item) : null;
+            if (game) {
+              setOpen(false);
+              onOpenGame(game);
+              return;
+            }
             openedPosterRef.current = event.currentTarget;
             setOpenedDetails({ item, keepInRecommendationsBatch });
           }}
@@ -531,32 +574,35 @@ export function MediaSearchBar({
       setSearchError(null);
 
       try {
-        const params = new URLSearchParams({
-          q: trimmed,
-          type: searchType,
-          limit: '12',
-        });
+        const params = new URLSearchParams(
+          section === 'games'
+            ? { q: trimmed }
+            : { q: trimmed, type: searchType, limit: '12' },
+        );
+        const endpoint =
+          section === 'games' ? '/api/games/search' : '/api/search';
 
-        const response = await fetch(`/api/search?${params.toString()}`, {
+        const response = await fetch(`${endpoint}?${params.toString()}`, {
           method: 'GET',
           signal: controller.signal,
         });
 
         if (!response.ok) {
           setSearchError(
-            getRequestError(
-              response.status,
-              t.library.search.searchFailed,
-              t,
-            ),
+            getRequestError(response.status, t.library.search.searchFailed, t),
           );
           setResults([]);
           setHasSearched(true);
           return;
         }
 
-        const data = (await response.json()) as UnifiedSearchPayload;
-        setResults(data.items);
+        if (section === 'games') {
+          const data = (await response.json()) as { items: GameItem[] };
+          setResults(data.items.map(toMediaItem));
+        } else {
+          const data = (await response.json()) as UnifiedSearchPayload;
+          setResults(data.items);
+        }
         setHasSearched(true);
       } catch (error) {
         if (error instanceof DOMException && error.name === 'AbortError') {
@@ -576,17 +622,15 @@ export function MediaSearchBar({
       clearTimeout(timeoutId);
       controller.abort();
     };
-  }, [
-    open,
-    query,
-    searchType,
-    t,
-  ]);
+  }, [open, query, searchType, section, t]);
 
   return (
     <>
       {!hideTrigger ? (
-        <SpotlightSearchTrigger onClick={() => setOpen(true)} />
+        <SpotlightSearchTrigger
+          section={section}
+          onClick={() => setOpen(true)}
+        />
       ) : null}
 
       <AnimatePresence>
@@ -675,8 +719,8 @@ export function MediaSearchBar({
                         onChange={(event) =>
                           handleQueryChange(event.target.value)
                         }
-                        placeholder={t.library.search.placeholder}
-                        aria-label={t.library.search.inputAria}
+                        placeholder={copy.placeholder}
+                        aria-label={copy.aria}
                         className="h-12 w-full min-w-0 rounded-2xl border border-line-strong bg-surface pl-10 pr-10 text-sm font-medium text-ink shadow-xs placeholder:text-ink-muted transition focus:border-accent-bright focus:outline-none sm:text-base dark:bg-canvas"
                       />
 
@@ -731,37 +775,41 @@ export function MediaSearchBar({
 
                   {/* Format Pills with SlidingTabPill */}
                   <div className="mt-3 flex min-w-0 items-center justify-between gap-2">
-                    <div
-                      role="group"
-                      aria-label={t.library.search.typeGroupAria}
-                      className="no-scrollbar flex h-9 w-full min-w-0 max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-line bg-canvas p-1 sm:w-auto"
-                    >
-                      {searchTypeOptions.map((option) => {
-                        const isActive = searchType === option.value;
-                        return (
-                          <button
-                            key={option.value}
-                            type="button"
-                            aria-pressed={isActive}
-                            onClick={() => setSearchType(option.value)}
-                            className={`relative inline-flex h-full flex-1 shrink-0 items-center justify-center rounded-lg px-3 text-xs font-semibold leading-none whitespace-nowrap transition sm:flex-none ${
-                              isActive
-                                ? 'text-accent-ink'
-                                : 'text-ink-secondary hover:text-ink'
-                            }`}
-                          >
-                            {/* Not while hidden: it would slide in on return. */}
-                            {isActive && !isShowingDetails ? (
-                              <SlidingTabPill
-                                layoutId="spotlight-format-pill"
-                                className="absolute inset-0 rounded-lg bg-accent shadow-xs"
-                              />
-                            ) : null}
-                            <span className="relative z-10">{option.label}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
+                    {section === 'entertainment' ? (
+                      <div
+                        role="group"
+                        aria-label={t.library.search.typeGroupAria}
+                        className="no-scrollbar flex h-9 w-full min-w-0 max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-line bg-canvas p-1 sm:w-auto"
+                      >
+                        {searchTypeOptions.map((option) => {
+                          const isActive = searchType === option.value;
+                          return (
+                            <button
+                              key={option.value}
+                              type="button"
+                              aria-pressed={isActive}
+                              onClick={() => setSearchType(option.value)}
+                              className={`relative inline-flex h-full flex-1 shrink-0 items-center justify-center rounded-lg px-3 text-xs font-semibold leading-none whitespace-nowrap transition sm:flex-none ${
+                                isActive
+                                  ? 'text-accent-ink'
+                                  : 'text-ink-secondary hover:text-ink'
+                              }`}
+                            >
+                              {/* Not while hidden: it would slide in on return. */}
+                              {isActive && !isShowingDetails ? (
+                                <SlidingTabPill
+                                  layoutId="spotlight-format-pill"
+                                  className="absolute inset-0 rounded-lg bg-accent shadow-xs"
+                                />
+                              ) : null}
+                              <span className="relative z-10">
+                                {option.label}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : null}
 
                     {isSearching ? (
                       <span className="hidden shrink-0 items-center gap-1.5 text-xs font-medium text-ink-secondary sm:inline-flex">
@@ -770,7 +818,8 @@ export function MediaSearchBar({
                       </span>
                     ) : results.length > 0 ? (
                       <span className="hidden shrink-0 text-xs font-medium tabular-nums text-ink-muted sm:inline">
-                        {t.library.search.unifiedResultsLabel} ({results.length})
+                        {t.library.search.unifiedResultsLabel} ({results.length}
+                        )
                       </span>
                     ) : null}
                   </div>
@@ -810,9 +859,12 @@ export function MediaSearchBar({
                     </div>
                   ) : results.length > 0 ? (
                     <div className="grid min-w-0 w-full grid-cols-[minmax(0,1fr)] gap-2.5 sm:grid-cols-[repeat(2,minmax(0,1fr))]">
-                      {results.map((item) => renderMediaResultCard(item, false))}
+                      {results.map((item) =>
+                        renderMediaResultCard(item, false),
+                      )}
                     </div>
-                  ) : hasSearched && foundUsers.length > 0 ? null : hasSearched ? (
+                  ) : hasSearched &&
+                    foundUsers.length > 0 ? null : hasSearched ? (
                     <div className="flex flex-col items-center justify-center py-10 text-center">
                       <EmptyStateArt variant="frame" className="h-16 w-16" />
                       <p className="mt-3 max-w-md break-words text-xs font-medium text-ink-secondary">
@@ -852,7 +904,9 @@ export function MediaSearchBar({
                                 strokeLinejoin="round"
                               />
                             </svg>
-                            <span>{t.library.search.recommendationsRefresh}</span>
+                            <span>
+                              {t.library.search.recommendationsRefresh}
+                            </span>
                           </button>
                         ) : null}
                       </div>
@@ -871,17 +925,17 @@ export function MediaSearchBar({
                     <div className="flex flex-col items-center justify-center py-8 text-center sm:py-10">
                       <EmptyStateArt variant="frame" className="h-20 w-20" />
                       <h3 className="mt-3 font-display text-base font-bold text-ink">
-                        {t.library.search.emptyTitle}
+                        {copy.emptyTitle}
                       </h3>
                       <p className="mt-1.5 max-w-md text-sm leading-relaxed text-ink-secondary">
-                        {t.library.search.emptyHint}
+                        {copy.emptyHint}
                       </p>
 
                       <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
                         <span className="text-xs font-semibold text-ink-muted">
                           {t.library.search.quickTipsLabel}:
                         </span>
-                        {QUICK_SUGGESTIONS.map((suggestion) => (
+                        {QUICK_SUGGESTIONS[section].map((suggestion) => (
                           <button
                             key={suggestion}
                             type="button"

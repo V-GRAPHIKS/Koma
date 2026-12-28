@@ -14,6 +14,7 @@ import {
   type MediaGridViewMode,
 } from '@/components/shared/virtualized-media-grid';
 import { BOOKS_IN_LIBRARY } from '@/lib/books/library-support';
+import { GAMES_IN_LIBRARY } from '@/lib/games/library-support';
 import type {
   EntryStatus,
   MediaType,
@@ -120,6 +121,9 @@ export function PublicLibrarySection({
     { value: 'anime', label: t.common.formats.anime },
     ...(BOOKS_IN_LIBRARY
       ? [{ value: 'book' as const, label: t.common.formats.books }]
+      : []),
+    ...(GAMES_IN_LIBRARY
+      ? [{ value: 'game' as const, label: t.common.formats.games }]
       : []),
   ];
 

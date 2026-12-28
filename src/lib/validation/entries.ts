@@ -1,13 +1,16 @@
 import { z } from 'zod';
 import { BOOKS_IN_LIBRARY } from '@/lib/books/library-support';
+import { LIBRARY_SECTIONS } from '@/lib/entries/library-sections';
+import { GAMES_IN_LIBRARY } from '@/lib/games/library-support';
 import type { MediaSource, MediaType } from '@/types/media';
 
-const MEDIA_SOURCES = ['tmdb', 'anilist', 'openlibrary'] as const;
+const MEDIA_SOURCES = ['tmdb', 'anilist', 'openlibrary', 'steam'] as const;
 const MEDIA_TYPES = [
   'movie',
   'tv',
   'anime',
   ...(BOOKS_IN_LIBRARY ? (['book'] as const) : []),
+  ...(GAMES_IN_LIBRARY ? (['game'] as const) : []),
 ] as const;
 const ENTRY_STATUSES = ['watching', 'completed', 'planned', 'dropped'] as const;
 const ENTRY_SORT_FIELDS = ['updated_at', 'score', 'title'] as const;
@@ -18,14 +21,15 @@ const SOURCE_BY_TYPE: Record<MediaType, MediaSource> = {
   tv: 'tmdb',
   anime: 'anilist',
   book: 'openlibrary',
+  game: 'steam',
 };
 
 export const mediaSourceSchema = z.enum(MEDIA_SOURCES, {
-  error: 'A fonte deve ser "tmdb", "anilist" ou "openlibrary".',
+  error: 'A fonte deve ser "tmdb", "anilist", "openlibrary" ou "steam".',
 });
 
 export const mediaTypeSchema = z.enum(MEDIA_TYPES, {
-  error: 'O tipo deve ser "movie", "tv", "anime" ou "book".',
+  error: 'O tipo deve ser "movie", "tv", "anime", "book" ou "game".',
 });
 
 export const entryStatusSchema = z.enum(ENTRY_STATUSES, {
@@ -40,7 +44,7 @@ const normalizedReviewSchema = z
   .max(2000, 'A review não pode exceder 2000 caracteres.')
   .transform((value) => (value.length === 0 ? null : value));
 
-/** Identifies one title. Its data always comes from TMDB, AniList or Open Library. */
+/** Identifies one title. Its data always comes from TMDB, AniList, Open Library or Steam. */
 export const mediaReferenceSchema = z.object({
   externalId: z
     .string({
@@ -163,6 +167,15 @@ export const entryIdSchema = z.uuid('ID de entrada inválido.');
 export const listEntriesQuerySchema = z.object({
   status: z.preprocess(nullableToUndefined, entryStatusSchema.optional()),
   type: z.preprocess(nullableToUndefined, mediaTypeSchema.optional()),
+  section: z.preprocess(
+    nullableToUndefined,
+    z
+      .enum(LIBRARY_SECTIONS, {
+        error:
+          'O parâmetro "section" deve ser "entertainment", "games" ou "books".',
+      })
+      .optional(),
+  ),
   sort: z.preprocess(
     nullableToUndefined,
     z

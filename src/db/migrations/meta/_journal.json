@@ -71,6 +71,13 @@
       "when": 1798474335395,
       "tag": "0009_entry_favorites",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798496622626,
+      "tag": "0010_books_and_games",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,9 @@
-export type MediaSource = 'tmdb' | 'anilist' | 'openlibrary';
+export type MediaSource = 'tmdb' | 'anilist' | 'openlibrary' | 'steam';
 
-export type MediaType = 'movie' | 'tv' | 'anime' | 'book';
+export type MediaType = 'movie' | 'tv' | 'anime' | 'book' | 'game';
+
+/** The tabs of the site, which also divide the library. */
+export type SiteSection = 'entertainment' | 'games' | 'books';
 
 export type EntryStatus = 'watching' | 'completed' | 'planned' | 'dropped';
 
@@ -15,7 +18,7 @@ export interface UnifiedMediaItem {
   /** Pages, for a book. */
   totalEpisodes: number | null;
   overview: string | null;
-  /** Books only. */
+  /** Books, and the studio of a game. */
   author?: string | null;
 }
 

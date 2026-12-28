@@ -1,9 +1,9 @@
 import { Suspense } from 'react';
 import {
   LandingFinalActions,
-  LandingHeroActions,
   LandingView,
 } from '@/components/home/landing-view';
+import { SessionHeroActions } from '@/components/home/session-hero-actions';
 import { SessionHeaderNav } from '@/components/home/session-header-nav';
 import { getSessionFromHeaders } from '@/lib/auth';
 import {
@@ -11,16 +11,6 @@ import {
   getLandingSearchRecommendations,
   getShowcaseMedia,
 } from '@/lib/showcase/showcase-media';
-
-async function ResolvedHeroActions() {
-  const session = await getSessionFromHeaders();
-  return (
-    <LandingHeroActions
-      username={session?.user.username ?? null}
-      isPrivate={session?.user.isPrivate}
-    />
-  );
-}
 
 async function ResolvedFinalActions() {
   const session = await getSessionFromHeaders();
@@ -40,11 +30,7 @@ export default async function HomePage() {
       heroPool={heroPool}
       searchRecommendations={searchRecommendations}
       headerNavSlot={<SessionHeaderNav />}
-      heroCtaSlot={
-        <Suspense fallback={<LandingHeroActions username={null} />}>
-          <ResolvedHeroActions />
-        </Suspense>
-      }
+      heroCtaSlot={<SessionHeroActions />}
       finalCtaSlot={
         <Suspense fallback={<LandingFinalActions username={null} />}>
           <ResolvedFinalActions />
