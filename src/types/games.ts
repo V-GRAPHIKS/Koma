@@ -12,6 +12,12 @@ export interface GameItem {
   positiveShare: number | null;
 }
 
+/** A game on the banner. */
+export interface GameBanner extends GameItem {
+  backdropUrl: string;
+  summary: Record<'pt' | 'en', string>;
+}
+
 export interface GameDetails {
   summary: string | null;
   genres: string[];

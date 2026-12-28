@@ -39,7 +39,13 @@ function Leaflet({
       label: t.games.age,
       value: details?.pegi ? `PEGI ${details.pegi}` : null,
     },
-  ].filter((score) => score.value);
+  ]
+    .filter((score) => score.value)
+    // The critics in gold, or the players when there are no critics.
+    .map((score, index) => ({
+      ...score,
+      isGold: index === 0 && score.label !== t.games.age,
+    }));
   const platform = getGamePlatform(game.id);
   const facts = [
     {
@@ -63,23 +69,19 @@ function Leaflet({
         ) : null}
       </div>
       <div className="game-leaflet-body">
-        <h2 className="text-balance break-words font-display text-2xl font-extrabold leading-tight tracking-tight">
-          {game.title}
-        </h2>
+        <h2 className="game-leaflet-title font-display">{game.title}</h2>
         {scores.length > 0 ? (
           <dl className="game-leaflet-scores">
             {scores.map((score) => (
-              <div key={score.label}>
+              <div key={score.label} data-gold={score.isGold || undefined}>
                 <dd>{score.value}</dd>
                 <dt>{score.label}</dt>
               </div>
             ))}
           </dl>
         ) : null}
-        <h3 className="mt-4 text-xs font-bold uppercase tracking-wider">
-          {t.games.summary}
-        </h3>
-        <p className="mt-1.5 break-words text-sm leading-relaxed">
+        <h3 className="game-leaflet-heading">{t.games.summary}</h3>
+        <p className="game-leaflet-summary">
           {isLoading
             ? t.games.summaryLoading
             : (details?.summary ?? t.games.noSummary)}

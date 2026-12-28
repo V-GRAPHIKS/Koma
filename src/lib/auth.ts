@@ -3,6 +3,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError } from 'better-auth/api';
 import { nextCookies } from 'better-auth/next-js';
 import { and, eq, isNotNull, sql } from 'drizzle-orm';
+import { io } from 'next/cache';
 import { headers } from 'next/headers';
 import { cache } from 'react';
 import { db } from '@/db';
@@ -288,6 +289,8 @@ async function resolveSessionFromHeaders(
 const getCachedRequestSession = cache(async (): Promise<AuthSession | null> => {
   try {
     const requestHeaders = await headers();
+    // Better Auth reads the clock, which must not happen while prerendering.
+    await io();
     return await resolveSessionFromHeaders(requestHeaders);
   } catch {
     return null;

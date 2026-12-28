@@ -5,6 +5,7 @@ const ITEMS_URL =
   'https://api.steampowered.com/IStoreBrowseService/GetItems/v1';
 const SEARCH_URL =
   'https://api.steampowered.com/IStoreQueryService/SearchSuggestions/v1';
+const QUERY_URL = 'https://api.steampowered.com/IStoreQueryService/Query/v1';
 const MOST_PLAYED_URL =
   'https://api.steampowered.com/ISteamChartsService/GetMostPlayedGames/v1';
 const DETAILS_URL = 'https://store.steampowered.com/api/appdetails';
@@ -24,6 +25,10 @@ const ITEM_OPTIONS = {
 };
 /** Steam's own labels for adult-only and frequent sexual content. */
 const HIDDEN_DESCRIPTORS = [3, 4];
+/** "Some nudity": fine for a known game, not for a row nobody picked. */
+const NUDITY_DESCRIPTOR = 1;
+const BY_POPULARITY = 11;
+const POPULAR_POOL = 500;
 
 const itemSchema = z.object({
   appid: z.number().int().positive(),
@@ -34,14 +39,24 @@ const itemSchema = z.object({
     asset_url_format: z.string(),
     library_capsule: z.string(),
     library_capsule_2x: z.string().nullish(),
+    library_hero: z.string().nullish(),
+    library_hero_2x: z.string().nullish(),
   }),
   basic_info: z
-    .object({ developers: z.array(z.object({ name: z.string() })).nullish() })
+    .object({
+      developers: z.array(z.object({ name: z.string() })).nullish(),
+      short_description: z.string().nullish(),
+    })
     .nullish(),
   release: z.object({ steam_release_date: z.number().nullish() }).nullish(),
   reviews: z
     .object({
-      summary_filtered: z.object({ percent_positive: z.number() }).nullish(),
+      summary_filtered: z
+        .object({
+          percent_positive: z.number(),
+          review_count: z.number().nullish(),
+        })
+        .nullish(),
     })
     .nullish(),
 });
@@ -119,14 +134,19 @@ export function toGameItem(value: unknown): GameItem | null {
   };
 }
 
-async function fetchItems(url: string, input: object): Promise<GameItem[]> {
+async function fetchRawItems(url: string, input: object): Promise<unknown[]> {
   const query = encodeURIComponent(
     JSON.stringify({ ...ITEM_OPTIONS, ...input }),
   );
   const { response } = itemsSchema.parse(
     await fetchJson(`${url}?input_json=${query}`),
   );
-  return response.store_items.map(toGameItem).filter((game) => game !== null);
+  return response.store_items;
+}
+
+async function fetchItems(url: string, input: object): Promise<GameItem[]> {
+  const items = await fetchRawItems(url, input);
+  return items.map(toGameItem).filter((game) => game !== null);
 }
 
 /** In the order asked for, without the ones that Steam does not show. */
@@ -147,6 +167,93 @@ export async function fetchGameSearch(query: string): Promise<GameItem[]> {
     max_results: MAX_FOUND,
     filters: { type_filters: { include_games: true } },
   });
+}
+
+/** Released since `since` and already with many reviews, newest first. */
+export function selectRecentGames(
+  values: readonly unknown[],
+  since: Date,
+  minReviews: number,
+): GameItem[] {
+  return values
+    .flatMap((value) => {
+      const game = toGameItem(value);
+      const parsed = itemSchema.safeParse(value);
+      if (!game || !parsed.success) {
+        return [];
+      }
+      const {
+        content_descriptorids: descriptors,
+        release,
+        reviews,
+      } = parsed.data;
+      const releasedAt = (release?.steam_release_date ?? 0) * 1000;
+      const reviewCount = reviews?.summary_filtered?.review_count ?? 0;
+      return releasedAt >= since.getTime() &&
+        reviewCount >= minReviews &&
+        !descriptors?.includes(NUDITY_DESCRIPTOR)
+        ? [{ game, releasedAt }]
+        : [];
+    })
+    .sort((a, b) => b.releasedAt - a.releasedAt)
+    .map(({ game }) => game);
+}
+
+/** Steam's own list of new releases has everything: popularity sorts it out. */
+export async function fetchRecentGames(
+  since: Date,
+  minReviews: number,
+): Promise<GameItem[]> {
+  const values = await fetchRawItems(QUERY_URL, {
+    query: {
+      start: 0,
+      count: POPULAR_POOL,
+      sort: BY_POPULARITY,
+      filters: {
+        released_only: true,
+        type_filters: { include_games: true },
+      },
+    },
+  });
+  return selectRecentGames(values, since, minReviews);
+}
+
+/** Wide picture and short summary, for the banner. */
+export async function fetchGameBanners(
+  ids: readonly number[],
+  locale: 'pt' | 'en',
+): Promise<Map<string, { backdropUrl: string; summary: string }>> {
+  const values = await fetchRawItems(ITEMS_URL, {
+    ids: ids.map((appid) => ({ appid })),
+    context: {
+      ...ITEM_OPTIONS.context,
+      language: locale === 'pt' ? 'portuguese' : 'english',
+    },
+  });
+  return new Map(
+    values.flatMap((value) => {
+      const parsed = itemSchema.safeParse(value);
+      if (!parsed.success) {
+        return [];
+      }
+      const { appid, assets, basic_info: info } = parsed.data;
+      const file = assets.library_hero_2x ?? assets.library_hero;
+      const summary = cleanText(info?.short_description ?? '');
+      return file && summary
+        ? [
+            [
+              String(appid),
+              {
+                backdropUrl:
+                  ASSETS_URL +
+                  assets.asset_url_format.replace('${FILENAME}', file),
+                summary,
+              },
+            ] as const,
+          ]
+        : [];
+    }),
+  );
 }
 
 export async function fetchMostPlayedIds(): Promise<number[]> {

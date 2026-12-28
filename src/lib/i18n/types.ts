@@ -33,6 +33,14 @@ export interface LandingPillarCopy {
   description: string;
 }
 
+/** The steps of a section, when they differ from the ones on the home page. */
+export interface HowItWorksCopy {
+  subtitle: string;
+  chatMessage: string;
+  chatReply: string;
+  items: readonly LandingPillarCopy[];
+}
+
 export interface LegalSectionCopy {
   title: string;
   body: string;
@@ -122,6 +130,15 @@ export interface Dictionary {
     books: string;
   };
   games: {
+    hero: {
+      titleBefore: string;
+      titleAccent: string;
+      titleAfter: string;
+      subtitle: string;
+    };
+    howItWorks: HowItWorksCopy;
+    recentTitle: string;
+    recentSubtitle: string;
     completed: string;
     markPlayed: string;
     markPlayedAriaPrefix: string;
@@ -162,6 +179,13 @@ export interface Dictionary {
     unavailableHint: string;
   };
   books: {
+    hero: {
+      titleBefore: string;
+      titleAccent: string;
+      titleAfter: string;
+      subtitle: string;
+    };
+    howItWorks: HowItWorksCopy;
     emptyTitle: string;
     emptyHint: string;
     title: string;
@@ -267,6 +291,8 @@ export interface Dictionary {
     pillarsSection: {
       title: string;
       subtitle: string;
+      /** On the steps that are not available yet. */
+      soon: string;
       bento: {
         searchQuery: string;
         added: string;

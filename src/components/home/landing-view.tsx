@@ -1,33 +1,32 @@
 'use client';
 
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import Image from 'next/image';
 import Link from 'next/link';
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from 'react';
+import { useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { CatalogCardDetails } from '@/components/home/catalog-card-details';
+import {
+  HERO_BATCH_SIZE,
+  HeroStage,
+  type HeroSlide,
+} from '@/components/home/hero-stage';
 import { HowItWorks } from '@/components/home/how-it-works';
 import { LandingDetailsDialog } from '@/components/home/landing-details-dialog';
+import {
+  CATALOG_CARD_VISUALS,
+  PosterArtworkSvg,
+} from '@/components/home/poster-artwork';
 import { useReloadRotation } from '@/components/home/use-reload-rotation';
 import { useI18n } from '@/components/providers/preferences-provider';
 import {
   CINEMA_EASE,
   CinemaReveal,
-  CinemaStagger,
-  CinemaStaggerItem,
   SlidingTabPill,
 } from '@/components/shared/motion-primitives';
 import { SiteFooter } from '@/components/shared/site-footer';
 import { SiteHeader } from '@/components/shared/site-header';
 import { LandingSearch } from '@/components/home/landing-search';
-import type { UnifiedMediaItem } from '@/types/media';
+import type { SiteSection, UnifiedMediaItem } from '@/types/media';
 import type {
   HeroShowcaseItem,
   ShowcaseMediaId,
@@ -41,9 +40,6 @@ interface SessionUsernameProps {
 
 type FormatFilterKey = 'all' | 'movie' | 'tv' | 'anime';
 
-const HERO_AUTOPLAY_MS = 6500;
-const HERO_BATCH_SIZE = 5;
-const HERO_ROTATION_INTERVAL_MS = 5 * 60 * 1000;
 const HERO_BATCH_STORAGE_KEY = 'koma-hero-batch-idx';
 const CATALOG_SET_SIZE = 7;
 /** Below `xl` the grid has 2, 3 or 6 columns: 6 covers leave no gap. */
@@ -55,14 +51,19 @@ const CATALOG_SET_STORAGE_KEY = 'koma-catalog-set-idx';
 export function LandingHeroActions({
   username,
   isPrivate = false,
-}: SessionUsernameProps & { isPrivate?: boolean }) {
+  section = 'entertainment',
+}: SessionUsernameProps & { isPrivate?: boolean; section?: SiteSection }) {
   const { t } = useI18n();
 
   if (username) {
     return (
       <div className="flex min-w-0 flex-wrap items-center gap-3">
         <Link
-          href="/library"
+          href={
+            section === 'entertainment'
+              ? '/library'
+              : `/library?section=${section}`
+          }
           className="group inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-semibold leading-none whitespace-nowrap text-accent-ink transition duration-200 hover:bg-accent-hover active:scale-[0.985] sm:px-6 dark:bg-[#912F40] dark:text-[#FFFFFA] dark:hover:bg-[#A9394C]"
         >
           <span>{t.landing.ctaPrimaryAuth}</span>
@@ -158,40 +159,6 @@ export function LandingFinalActions({ username }: SessionUsernameProps) {
   );
 }
 
-const CATALOG_CARD_VISUALS: Record<
-  string,
-  {
-    gradient: string;
-    motif:
-      'astral' | 'eclipse' | 'corridor' | 'threads' | 'horizon' | 'botanical';
-  }
-> = {
-  frieren: {
-    gradient: 'from-[#180E25] via-[#3F1F5C] to-[#702632]',
-    motif: 'astral',
-  },
-  'dune-2': {
-    gradient: 'from-[#1A0A0B] via-[#702632] to-[#B57C14]',
-    motif: 'eclipse',
-  },
-  severance: {
-    gradient: 'from-[#0A131E] via-[#1B3A57] to-[#40434E]',
-    motif: 'corridor',
-  },
-  'past-lives': {
-    gradient: 'from-[#141321] via-[#3A2742] to-[#912F40]',
-    motif: 'threads',
-  },
-  shogun: {
-    gradient: 'from-[#150B0E] via-[#531E29] to-[#40434E]',
-    motif: 'horizon',
-  },
-  apothecary: {
-    gradient: 'from-[#12161E] via-[#4C2446] to-[#912F40]',
-    motif: 'botanical',
-  },
-};
-
 const FORMAT_BADGE_OVERLAY: Record<'movie' | 'tv' | 'anime', string> = {
   movie: 'border-[#DF5B72]/45 text-[#F69AA9]',
   tv: 'border-[#5896F0]/45 text-[#9CD3F8]',
@@ -210,337 +177,6 @@ const STATUS_DOT_CLASSES: Record<'completed' | 'watching' | 'planned', string> =
     watching: 'bg-status-watching',
     planned: 'bg-status-planned',
   };
-
-function PosterArtworkSvg({
-  motif,
-}: {
-  motif:
-    'astral' | 'eclipse' | 'corridor' | 'threads' | 'horizon' | 'botanical';
-}) {
-  if (motif === 'eclipse') {
-    return (
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 180 270"
-        className="absolute inset-0 h-full w-full opacity-90"
-      >
-        <circle cx="90" cy="102" r="44" fill="#EAB34B" fillOpacity="0.24" />
-        <circle cx="96" cy="102" r="36" fill="#080705" fillOpacity="0.9" />
-        <path
-          d="M0 198 Q64 166 180 210 L180 270 L0 270 Z"
-          fill="#120708"
-          fillOpacity="0.72"
-        />
-        <path
-          d="M0 222 Q98 190 180 230 L180 270 L0 270 Z"
-          fill="#080705"
-          fillOpacity="0.88"
-        />
-      </svg>
-    );
-  }
-
-  if (motif === 'corridor') {
-    return (
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 180 270"
-        className="absolute inset-0 h-full w-full opacity-85"
-      >
-        <rect
-          x="32"
-          y="42"
-          width="116"
-          height="186"
-          fill="none"
-          stroke="#FFFFFA"
-          strokeOpacity="0.22"
-          strokeWidth="1.4"
-        />
-        <rect
-          x="56"
-          y="72"
-          width="68"
-          height="128"
-          fill="none"
-          stroke="#5896F0"
-          strokeOpacity="0.45"
-          strokeWidth="1.4"
-        />
-        <line
-          x1="90"
-          y1="26"
-          x2="90"
-          y2="244"
-          stroke="#FFFFFA"
-          strokeOpacity="0.24"
-          strokeWidth="1.2"
-        />
-        <circle cx="90" cy="136" r="14" fill="#5896F0" fillOpacity="0.32" />
-      </svg>
-    );
-  }
-
-  if (motif === 'astral') {
-    return (
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 180 270"
-        className="absolute inset-0 h-full w-full opacity-90"
-      >
-        <circle
-          cx="90"
-          cy="112"
-          r="50"
-          fill="none"
-          stroke="#C084FC"
-          strokeOpacity="0.36"
-          strokeWidth="1.4"
-        />
-        <circle
-          cx="90"
-          cy="112"
-          r="30"
-          fill="none"
-          stroke="#EAB34B"
-          strokeOpacity="0.45"
-          strokeDasharray="4 4"
-          strokeWidth="1.2"
-        />
-        <path
-          d="M90 54 L96 106 L142 112 L96 118 L90 170 L84 118 L38 112 L84 106 Z"
-          fill="#FFFFFA"
-          fillOpacity="0.34"
-        />
-      </svg>
-    );
-  }
-
-  if (motif === 'horizon') {
-    return (
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 180 270"
-        className="absolute inset-0 h-full w-full opacity-85"
-      >
-        <circle cx="90" cy="96" r="34" fill="#912F40" fillOpacity="0.55" />
-        <line
-          x1="16"
-          y1="140"
-          x2="164"
-          y2="140"
-          stroke="#FFFFFA"
-          strokeOpacity="0.32"
-          strokeWidth="1.2"
-        />
-        <path
-          d="M28 176 L90 124 L152 176 L152 270 L28 270 Z"
-          fill="#080705"
-          fillOpacity="0.72"
-        />
-      </svg>
-    );
-  }
-
-  if (motif === 'botanical') {
-    return (
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 180 270"
-        className="absolute inset-0 h-full w-full opacity-85"
-      >
-        <circle
-          cx="90"
-          cy="118"
-          r="46"
-          fill="none"
-          stroke="#DF5B72"
-          strokeOpacity="0.38"
-          strokeWidth="1.4"
-        />
-        <path
-          d="M90 66 C118 96, 118 140, 90 170 C62 140, 62 96, 90 66 Z"
-          fill="#EAB34B"
-          fillOpacity="0.22"
-        />
-        <circle cx="90" cy="118" r="8" fill="#FFFFFA" fillOpacity="0.6" />
-      </svg>
-    );
-  }
-
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 180 270"
-      className="absolute inset-0 h-full w-full opacity-85"
-    >
-      <path
-        d="M18 205 C62 118, 118 118, 162 64"
-        fill="none"
-        stroke="#EAB34B"
-        strokeOpacity="0.55"
-        strokeWidth="2"
-      />
-      <path
-        d="M18 68 C70 132, 112 138, 162 206"
-        fill="none"
-        stroke="#FFFFFA"
-        strokeOpacity="0.3"
-        strokeWidth="1.5"
-      />
-      <circle cx="90" cy="136" r="7" fill="#DF5B72" fillOpacity="0.88" />
-    </svg>
-  );
-}
-
-function HeroStageBackdrop({
-  slideId,
-}: {
-  slideId: 'dune' | 'severance' | 'frieren';
-}) {
-  if (slideId === 'dune') {
-    return (
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 960 540"
-        preserveAspectRatio="xMidYMid slice"
-        className="h-full w-full"
-      >
-        <defs>
-          <radialGradient id="koma-dune-sun" cx="72%" cy="38%" r="48%">
-            <stop offset="0%" stopColor="#EAB34B" stopOpacity="0.45" />
-            <stop offset="48%" stopColor="#912F40" stopOpacity="0.42" />
-            <stop offset="100%" stopColor="#080705" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-        <rect width="960" height="540" fill="url(#koma-dune-sun)" />
-        <circle cx="690" cy="210" r="126" fill="#EAB34B" fillOpacity="0.16" />
-        <circle cx="712" cy="210" r="102" fill="#080705" fillOpacity="0.84" />
-        <circle
-          cx="690"
-          cy="210"
-          r="158"
-          fill="none"
-          stroke="#FFFFFA"
-          strokeOpacity="0.1"
-          strokeWidth="1.2"
-        />
-        <path
-          d="M280 540 Q520 355 960 430 L960 540 Z"
-          fill="#702632"
-          fillOpacity="0.28"
-        />
-        <path
-          d="M360 540 Q660 400 960 480 L960 540 Z"
-          fill="#080705"
-          fillOpacity="0.85"
-        />
-      </svg>
-    );
-  }
-
-  if (slideId === 'severance') {
-    return (
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 960 540"
-        preserveAspectRatio="xMidYMid slice"
-        className="h-full w-full"
-      >
-        <defs>
-          <radialGradient id="koma-sev-glow" cx="74%" cy="44%" r="50%">
-            <stop offset="0%" stopColor="#5896F0" stopOpacity="0.34" />
-            <stop offset="50%" stopColor="#40434E" stopOpacity="0.32" />
-            <stop offset="100%" stopColor="#080705" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-        <rect width="960" height="540" fill="url(#koma-sev-glow)" />
-        <rect
-          x="470"
-          y="64"
-          width="390"
-          height="412"
-          fill="none"
-          stroke="#FFFFFA"
-          strokeOpacity="0.12"
-          strokeWidth="1.5"
-        />
-        <rect
-          x="535"
-          y="112"
-          width="260"
-          height="316"
-          fill="none"
-          stroke="#5896F0"
-          strokeOpacity="0.28"
-          strokeWidth="1.5"
-        />
-        <rect
-          x="595"
-          y="162"
-          width="140"
-          height="216"
-          fill="none"
-          stroke="#912F40"
-          strokeOpacity="0.45"
-          strokeWidth="1.5"
-        />
-        <line
-          x1="665"
-          y1="30"
-          x2="665"
-          y2="510"
-          stroke="#FFFFFA"
-          strokeOpacity="0.14"
-          strokeWidth="1.2"
-        />
-      </svg>
-    );
-  }
-
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 960 540"
-      preserveAspectRatio="xMidYMid slice"
-      className="h-full w-full"
-    >
-      <defs>
-        <radialGradient id="koma-frieren-glow" cx="73%" cy="42%" r="52%">
-          <stop offset="0%" stopColor="#912F40" stopOpacity="0.48" />
-          <stop offset="45%" stopColor="#702632" stopOpacity="0.36" />
-          <stop offset="100%" stopColor="#080705" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <rect width="960" height="540" fill="url(#koma-frieren-glow)" />
-      <circle
-        cx="685"
-        cy="240"
-        r="160"
-        fill="none"
-        stroke="#C084FC"
-        strokeOpacity="0.22"
-        strokeWidth="1.4"
-      />
-      <circle
-        cx="685"
-        cy="240"
-        r="108"
-        fill="none"
-        stroke="#EAB34B"
-        strokeOpacity="0.32"
-        strokeDasharray="6 6"
-        strokeWidth="1.4"
-      />
-      <path
-        d="M685 88 L702 224 L832 240 L702 256 L685 392 L668 256 L538 240 L668 224 Z"
-        fill="#FFFFFA"
-        fillOpacity="0.15"
-      />
-      <circle cx="685" cy="240" r="18" fill="#DF5B72" fillOpacity="0.52" />
-    </svg>
-  );
-}
 
 const HERO_SLIDE_MEDIA_IDS: Record<
   'dune' | 'severance' | 'frieren',
@@ -561,19 +197,6 @@ interface LandingViewProps {
   headerNavSlot: ReactNode;
   heroCtaSlot: ReactNode;
   finalCtaSlot: ReactNode;
-}
-
-interface ResolvedHeroSlide {
-  id: string;
-  fallbackBackdropId: 'dune' | 'severance' | 'frieren';
-  fallbackVisualKey: ShowcaseMediaId;
-  title: string;
-  formatKey: 'movie' | 'tv' | 'anime';
-  year: string;
-  score: string;
-  synopsis: string;
-  posterUrl: string | null;
-  backdropUrl: string | null;
 }
 
 const FORMAT_FALLBACK_VISUAL: Record<
@@ -694,12 +317,6 @@ export function LandingView({
   finalCtaSlot,
 }: LandingViewProps) {
   const { locale, t } = useI18n();
-  const prefersReducedMotion = Boolean(useReducedMotion());
-  const [batchIndex, setBatchIndex] = useState(0);
-  const [activeSlideIndex, setActiveSlideIndex] = useState(0);
-  const [isHeroPanelHovered, setIsHeroPanelHovered] = useState(false);
-  const [isHeroPanelFocused, setIsHeroPanelFocused] = useState(false);
-  const isHeroPaused = isHeroPanelHovered || isHeroPanelFocused;
   const [catalogFormat, setCatalogFormat] = useState<FormatFilterKey>('all');
   const [openedItem, setOpenedItem] = useState<UnifiedMediaItem | null>(null);
   const catalogSetIndex = useReloadRotation(
@@ -718,182 +335,47 @@ export function LandingView({
     () => new Set(),
   );
 
-  const hasHandledMountBatchRef = useRef(false);
-  const resolvedMountBatchRef = useRef<number | null>(null);
-  const batchIndexRef = useRef(0);
-
   const ctaPosterUrls = useMemo(
     () =>
-      (heroPool ?? []).flatMap(({ posterUrl }) => (posterUrl ? [posterUrl] : [])),
+      (heroPool ?? []).flatMap(({ posterUrl }) =>
+        posterUrl ? [posterUrl] : [],
+      ),
     [heroPool],
   );
 
-  const hasDynamicHeroPool = Boolean(
-    heroPool && heroPool.length >= HERO_BATCH_SIZE,
-  );
-  const totalHeroBatches =
-    hasDynamicHeroPool && heroPool
-      ? Math.ceil(heroPool.length / HERO_BATCH_SIZE)
-      : 1;
-  const canRotateHeroBatches = Boolean(
-    hasDynamicHeroPool && heroPool && heroPool.length > HERO_BATCH_SIZE,
-  );
-
-  const advanceHeroBatch = useCallback(() => {
-    if (!canRotateHeroBatches) {
-      return;
-    }
-
-    const nextBatch = (batchIndexRef.current + 1) % totalHeroBatches;
-    batchIndexRef.current = nextBatch;
-    try {
-      window.sessionStorage.setItem(HERO_BATCH_STORAGE_KEY, String(nextBatch));
-    } catch {
-      // Ignore storage errors in restricted browsing contexts.
-    }
-    setBatchIndex(nextBatch);
-    setActiveSlideIndex(0);
-  }, [canRotateHeroBatches, totalHeroBatches]);
-
-  useEffect(() => {
-    if (!canRotateHeroBatches) {
-      return;
-    }
-
-    if (!hasHandledMountBatchRef.current) {
-      hasHandledMountBatchRef.current = true;
-      try {
-        const stored = window.sessionStorage.getItem(HERO_BATCH_STORAGE_KEY);
-        if (stored === null) {
-          window.sessionStorage.setItem(HERO_BATCH_STORAGE_KEY, '0');
-          resolvedMountBatchRef.current = 0;
-        } else {
-          const parsed = Number.parseInt(stored, 10);
-          const current =
-            Number.isFinite(parsed) && parsed >= 0
-              ? parsed % totalHeroBatches
-              : 0;
-          const nextBatch = (current + 1) % totalHeroBatches;
-          window.sessionStorage.setItem(
-            HERO_BATCH_STORAGE_KEY,
-            String(nextBatch),
-          );
-          resolvedMountBatchRef.current = nextBatch;
-        }
-      } catch {
-        resolvedMountBatchRef.current = 0;
-      }
-    }
-
-    const targetBatch = resolvedMountBatchRef.current;
-    if (targetBatch === null || targetBatch === 0) {
-      return;
-    }
-
-    const frameId = window.requestAnimationFrame(() => {
-      batchIndexRef.current = targetBatch;
-      resolvedMountBatchRef.current = null;
-      setBatchIndex(targetBatch);
-      setActiveSlideIndex(0);
-    });
-
-    return () => {
-      window.cancelAnimationFrame(frameId);
-    };
-  }, [canRotateHeroBatches, totalHeroBatches]);
-
-  useEffect(() => {
-    if (!canRotateHeroBatches) {
-      return;
-    }
-
-    const intervalId = window.setInterval(
-      advanceHeroBatch,
-      HERO_ROTATION_INTERVAL_MS,
-    );
-
-    return () => {
-      window.clearInterval(intervalId);
-    };
-  }, [advanceHeroBatch, canRotateHeroBatches]);
-
-  const slides: ResolvedHeroSlide[] = useMemo(() => {
-    if (hasDynamicHeroPool && heroPool) {
-      const normalizedBatch = batchIndex % totalHeroBatches;
-      const startIndex = (normalizedBatch * HERO_BATCH_SIZE) % heroPool.length;
-      const batchItems = Array.from(
-        { length: HERO_BATCH_SIZE },
-        (_, offset) => heroPool[(startIndex + offset) % heroPool.length],
-      );
-
-      return batchItems.map((item) => {
-        const fallback = FORMAT_FALLBACK_VISUAL[item.formatKey];
-
-        return {
-          id: item.id,
-          fallbackBackdropId: fallback.backdropId,
-          fallbackVisualKey: fallback.visualKey,
-          title: item.title,
-          formatKey: item.formatKey,
-          year: item.year,
-          score: item.score,
-          synopsis:
-            locale === 'pt'
-              ? (item.synopsisPt ?? item.synopsis)
-              : item.synopsis,
-          posterUrl: item.posterUrl,
-          backdropUrl: item.backdropUrl,
-        };
-      });
+  const heroSlides = useMemo((): HeroSlide[] => {
+    if (heroPool && heroPool.length >= HERO_BATCH_SIZE) {
+      return heroPool.map((item) => ({
+        id: item.id,
+        ...FORMAT_FALLBACK_VISUAL[item.formatKey],
+        title: item.title,
+        meta: `${t.common.formats[item.formatKey]} · ${item.year}`,
+        dotClass: FORMAT_DOT_CLASSES[item.formatKey],
+        score: item.score,
+        synopsis:
+          locale === 'pt' ? (item.synopsisPt ?? item.synopsis) : item.synopsis,
+        posterUrl: item.posterUrl,
+        backdropUrl: item.backdropUrl,
+      }));
     }
 
     return t.landing.heroShowcase.slides.map((slide) => {
       const mediaId = HERO_SLIDE_MEDIA_IDS[slide.id];
       const artwork = showcaseMedia?.[mediaId];
-
       return {
         id: slide.id,
-        fallbackBackdropId: slide.id,
-        fallbackVisualKey: mediaId,
+        backdropId: slide.id,
+        visualKey: mediaId,
         title: slide.title,
-        formatKey: slide.formatKey,
-        year: slide.year,
+        meta: `${t.common.formats[slide.formatKey]} · ${slide.year}`,
+        dotClass: FORMAT_DOT_CLASSES[slide.formatKey],
         score: slide.score,
         synopsis: slide.synopsis,
         posterUrl: artwork?.posterUrl ?? null,
         backdropUrl: artwork?.backdropUrl ?? null,
       };
     });
-  }, [
-    batchIndex,
-    hasDynamicHeroPool,
-    heroPool,
-    locale,
-    showcaseMedia,
-    t.landing.heroShowcase.slides,
-    totalHeroBatches,
-  ]);
-
-  const slideCount = slides.length;
-  const safeSlideIndex = activeSlideIndex < slideCount ? activeSlideIndex : 0;
-
-  useEffect(() => {
-    if (prefersReducedMotion || isHeroPaused || slideCount <= 1) {
-      return;
-    }
-
-    const timer = window.setTimeout(() => {
-      setActiveSlideIndex((prev) => (prev + 1) % slideCount);
-    }, HERO_AUTOPLAY_MS);
-
-    return () => window.clearTimeout(timer);
-  }, [
-    activeSlideIndex,
-    batchIndex,
-    isHeroPaused,
-    prefersReducedMotion,
-    slideCount,
-  ]);
+  }, [heroPool, locale, showcaseMedia, t]);
 
   const markImageFailed = (imageKey: string) => {
     setFailedImages((prev) => {
@@ -904,42 +386,6 @@ export function LandingView({
       next.add(imageKey);
       return next;
     });
-  };
-
-  const activeSlide = slides[safeSlideIndex] ?? slides[0];
-  const activeHeroVisual =
-    CATALOG_CARD_VISUALS[activeSlide.fallbackVisualKey] ??
-    CATALOG_CARD_VISUALS.frieren;
-
-  const heroBackdropKey = `hero-backdrop:${activeSlide.id}`;
-  const heroBackdropPosterKey = `hero-backdrop-poster:${activeSlide.id}`;
-  const useHeroBackdrop =
-    Boolean(activeSlide.backdropUrl) && !failedImages.has(heroBackdropKey);
-  const useHeroPosterBackdrop =
-    !useHeroBackdrop &&
-    Boolean(activeSlide.posterUrl) &&
-    !failedImages.has(heroBackdropPosterKey);
-  const heroStageImageUrl = useHeroBackdrop
-    ? activeSlide.backdropUrl
-    : useHeroPosterBackdrop
-      ? activeSlide.posterUrl
-      : null;
-  const heroStageImageErrorKey = useHeroBackdrop
-    ? heroBackdropKey
-    : heroBackdropPosterKey;
-
-  const heroThumbKey = `hero-thumb:${activeSlide.id}`;
-  const heroThumbUrl =
-    activeSlide.posterUrl && !failedImages.has(heroThumbKey)
-      ? activeSlide.posterUrl
-      : null;
-
-  const handlePrevSlide = () => {
-    setActiveSlideIndex((prev) => (prev - 1 + slideCount) % slideCount);
-  };
-
-  const handleNextSlide = () => {
-    setActiveSlideIndex((prev) => (prev + 1) % slideCount);
   };
 
   const catalogTabs: { key: FormatFilterKey; label: string }[] = [
@@ -990,285 +436,12 @@ export function LandingView({
       />
 
       <main className="relative flex min-w-0 flex-1 flex-col">
-        {/* Full-Bleed Velvet Cinema Hero Stage */}
-        <section className="relative flex min-h-[76vh] w-full flex-col justify-end overflow-hidden border-b border-line bg-canvas text-ink lg:min-h-[84vh] dark:bg-[#080705] dark:text-[#FFFFFA]">
-          {/* Crossfading Cinema Stage Backdrop with Ken Burns */}
-          <div
-            aria-hidden="true"
-            className="hero-backdrop-mask pointer-events-none absolute inset-y-0 right-0 w-full overflow-hidden lg:w-[82%]"
-          >
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={activeSlide.id}
-                initial={{ opacity: 0, scale: 1.03 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.75, ease: CINEMA_EASE }}
-                className="absolute inset-0"
-              >
-                {heroStageImageUrl ? (
-                  <Image
-                    src={heroStageImageUrl}
-                    alt=""
-                    fill
-                    priority
-                    sizes="(min-width: 1024px) 82vw, 100vw"
-                    className="animate-ken-burns object-cover object-center opacity-60 sm:opacity-70 lg:opacity-95 dark:opacity-65"
-                    onError={() => markImageFailed(heroStageImageErrorKey)}
-                  />
-                ) : (
-                  <div className="animate-ken-burns h-full w-full opacity-60 sm:opacity-70 lg:opacity-95 dark:opacity-100">
-                    <HeroStageBackdrop
-                      slideId={activeSlide.fallbackBackdropId}
-                    />
-                  </div>
-                )}
-              </motion.div>
-            </AnimatePresence>
-
-            <div className="absolute inset-0 bg-gradient-to-t from-canvas via-canvas/55 to-canvas/15 lg:from-canvas/85 lg:via-transparent lg:via-20% lg:to-transparent dark:from-[#080705] dark:via-transparent dark:to-[#080705]/55" />
-            <div className="absolute inset-0 bg-[#080705]/60 lg:hidden" />
-          </div>
-
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
-            style={{
-              backgroundImage:
-                'radial-gradient(520px circle at 64% 84%, rgba(234, 179, 75, 0.08), transparent 62%)',
-            }}
-          />
-
-          <div className="relative z-10 mx-auto flex w-full max-w-[1920px] flex-1 flex-col justify-end px-4 py-12 sm:px-6 sm:py-16 lg:px-10 lg:pt-20 lg:pb-[clamp(6rem,18vh,13rem)]">
-            <div className="grid min-w-0 items-end gap-10 lg:grid-cols-12">
-              <CinemaStagger
-                immediate
-                staggerChildren={0.08}
-                className="min-w-0 space-y-6 lg:col-span-7 xl:col-span-6"
-              >
-                <CinemaStaggerItem y={18} className="space-y-4">
-                  <h1 className="font-display text-4xl font-extrabold tracking-tight text-ink sm:text-5xl lg:text-6xl xl:text-[64px] xl:leading-[1.01] dark:text-[#FFFFFA]">
-                    {t.landing.titleBefore}{' '}
-                    <span className="text-accent-bright">
-                      {t.landing.titleAccent}
-                    </span>
-                    {t.landing.titleAfter}
-                  </h1>
-                  <p className="max-w-xl text-base leading-relaxed text-ink-secondary sm:text-lg dark:text-[#C9CBD6]">
-                    {t.landing.subtitle}
-                  </p>
-                </CinemaStaggerItem>
-
-                <CinemaStaggerItem y={14} className="pt-1">
-                  {heroCtaSlot}
-                </CinemaStaggerItem>
-              </CinemaStagger>
-
-              {/* Right-side Featured Work Glass Card & Animated Slide Controls */}
-              <CinemaReveal
-                immediate
-                delay={0.16}
-                y={18}
-                className="flex min-w-0 flex-col items-stretch justify-end gap-4 lg:col-span-5 lg:items-end xl:col-span-6"
-              >
-                {/* Autoplay pauses only while this card is in use */}
-                <div
-                  onMouseEnter={() => setIsHeroPanelHovered(true)}
-                  onMouseLeave={() => setIsHeroPanelHovered(false)}
-                  onFocus={(event) => {
-                    // A mouse click also focuses; only keyboard focus pauses.
-                    if (event.target.matches(':focus-visible')) {
-                      setIsHeroPanelFocused(true);
-                    }
-                  }}
-                  onBlur={(event) => {
-                    if (
-                      !event.currentTarget.contains(event.relatedTarget as Node)
-                    ) {
-                      setIsHeroPanelFocused(false);
-                    }
-                  }}
-                  className="w-full min-w-0 max-w-md rounded-2xl border border-[#8F9BB3] bg-white/95 p-4 text-ink shadow-[0_24px_56px_-14px_rgba(15,17,23,0.32)] backdrop-blur-xl sm:p-5 dark:border-white/20 dark:bg-[#101014]/82 dark:text-[#FFFFFA] dark:shadow-[inset_0_1px_0_rgba(255,255,250,0.12),0_22px_48px_-20px_rgba(0,0,0,0.8)]"
-                >
-                  <div className="mb-3 flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-secondary dark:text-[#B4B6C2]">
-                      <span className="h-1.5 w-1.5 rounded-full bg-accent-bright dark:bg-[#DF5B72]" />
-                      {t.landing.heroShowcase.featuredLabel}
-                    </span>
-                    <span className="text-xs tabular-nums text-ink-muted dark:text-[#7B7E8C]">
-                      {String(safeSlideIndex + 1).padStart(2, '0')} /{' '}
-                      {String(slideCount).padStart(2, '0')}
-                    </span>
-                  </div>
-
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={activeSlide.id}
-                      initial={{ opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -6 }}
-                      transition={{ duration: 0.35, ease: CINEMA_EASE }}
-                      className="flex items-start gap-3.5"
-                    >
-                      <div
-                        className={`relative aspect-[2/3] w-16 shrink-0 overflow-hidden rounded-xl border border-line bg-gradient-to-br shadow-md dark:border-white/15 dark:shadow-lg ${activeHeroVisual.gradient}`}
-                      >
-                        {heroThumbUrl ? (
-                          <Image
-                            src={heroThumbUrl}
-                            alt={activeSlide.title}
-                            fill
-                            sizes="64px"
-                            className="object-cover"
-                            onError={() => markImageFailed(heroThumbKey)}
-                          />
-                        ) : (
-                          <PosterArtworkSvg motif={activeHeroVisual.motif} />
-                        )}
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-start justify-between gap-2.5">
-                          <div className="min-w-0 space-y-1">
-                            <div className="flex items-center gap-2">
-                              <span
-                                className={`h-2 w-2 shrink-0 rounded-full ${FORMAT_DOT_CLASSES[activeSlide.formatKey]}`}
-                              />
-                              <span className="truncate text-xs font-semibold text-ink-secondary dark:text-[#B4B6C2]">
-                                {t.common.formats[activeSlide.formatKey]} ·{' '}
-                                {activeSlide.year}
-                              </span>
-                            </div>
-                            <h2 className="line-clamp-2 font-display text-xl font-extrabold leading-tight tracking-tight text-ink sm:text-2xl dark:text-[#FFFFFA]">
-                              {activeSlide.title}
-                            </h2>
-                          </div>
-
-                          <span className="inline-flex h-8 shrink-0 items-center rounded-lg border border-gold/40 bg-gold-soft px-2.5 text-xs font-bold tabular-nums text-gold dark:border-[#EAB34B]/45 dark:bg-[#EAB34B]/15 dark:text-[#EAB34B]">
-                            ★ {activeSlide.score}
-                          </span>
-                        </div>
-
-                        <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-ink-secondary dark:text-[#B4B6C2]">
-                          {activeSlide.synopsis}
-                        </p>
-                      </div>
-                    </motion.div>
-                  </AnimatePresence>
-
-                  {/* Slide Selectors with Animated Autoplay Progress Bar */}
-                  <div className="mt-4 flex items-center justify-between gap-3 border-t border-line pt-4 dark:border-white/10">
-                    <div className="flex items-center gap-1.5 sm:gap-2">
-                      {slides.map((slide, idx) => {
-                        const isActive = idx === safeSlideIndex;
-                        return (
-                          <button
-                            key={slide.id}
-                            type="button"
-                            aria-label={`${t.landing.heroShowcase.selectSlideAriaPrefix}: ${slide.title}`}
-                            aria-pressed={isActive}
-                            onClick={() => setActiveSlideIndex(idx)}
-                            className={`relative h-2 overflow-hidden rounded-full transition-all duration-300 ${
-                              isActive
-                                ? 'w-8 bg-subtle sm:w-12 dark:bg-white/20'
-                                : 'w-2 bg-subtle hover:bg-line-strong sm:w-3 dark:bg-white/20 dark:hover:bg-white/40'
-                            }`}
-                          >
-                            {isActive ? (
-                              prefersReducedMotion || isHeroPaused ? (
-                                <span className="absolute inset-0 rounded-full bg-accent-bright dark:bg-[#DF5B72]" />
-                              ) : (
-                                <motion.span
-                                  key={`progress-${batchIndex}-${safeSlideIndex}`}
-                                  initial={{ scaleX: 0 }}
-                                  animate={{ scaleX: 1 }}
-                                  transition={{
-                                    duration: HERO_AUTOPLAY_MS / 1000,
-                                    ease: 'linear',
-                                  }}
-                                  className="absolute inset-0 origin-left rounded-full bg-gradient-to-r from-accent-bright to-gold dark:from-[#DF5B72] dark:to-[#EAB34B]"
-                                />
-                              )
-                            ) : null}
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                      {canRotateHeroBatches ? (
-                        <button
-                          type="button"
-                          onClick={advanceHeroBatch}
-                          aria-label={t.landing.heroShowcase.refreshBatchAria}
-                          title={t.landing.heroShowcase.refreshBatchAria}
-                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface text-ink shadow-xs transition hover:border-accent-bright hover:bg-elevated active:scale-95 sm:h-10 sm:w-10 dark:border-white/15 dark:bg-[#181920]/90 dark:text-[#FFFFFA] dark:hover:border-[#DF5B72]/70 dark:hover:bg-[#232530]"
-                        >
-                          <svg
-                            aria-hidden="true"
-                            viewBox="0 0 20 20"
-                            fill="none"
-                            className="h-4 w-4"
-                          >
-                            <path
-                              d="M15.75 10a5.75 5.75 0 1 1-1.39-3.75M15.75 4.25v2.5h-2.5"
-                              stroke="currentColor"
-                              strokeWidth="1.75"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                          </svg>
-                        </button>
-                      ) : null}
-                      <button
-                        type="button"
-                        onClick={handlePrevSlide}
-                        aria-label={t.landing.heroShowcase.previousSlideAria}
-                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface text-ink shadow-xs transition hover:border-accent-bright hover:bg-elevated active:scale-95 sm:h-10 sm:w-10 dark:border-white/15 dark:bg-[#181920]/90 dark:text-[#FFFFFA] dark:hover:border-[#DF5B72]/70 dark:hover:bg-[#232530]"
-                      >
-                        <svg
-                          aria-hidden="true"
-                          viewBox="0 0 20 20"
-                          fill="none"
-                          className="h-4 w-4"
-                        >
-                          <path
-                            d="M12.5 5.5L8 10l4.5 4.5"
-                            stroke="currentColor"
-                            strokeWidth="1.8"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </svg>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleNextSlide}
-                        aria-label={t.landing.heroShowcase.nextSlideAria}
-                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface text-ink shadow-xs transition hover:border-accent-bright hover:bg-elevated active:scale-95 sm:h-10 sm:w-10 dark:border-white/15 dark:bg-[#181920]/90 dark:text-[#FFFFFA] dark:hover:border-[#DF5B72]/70 dark:hover:bg-[#232530]"
-                      >
-                        <svg
-                          aria-hidden="true"
-                          viewBox="0 0 20 20"
-                          fill="none"
-                          className="h-4 w-4"
-                        >
-                          <path
-                            d="M7.5 5.5L12 10l-4.5 4.5"
-                            stroke="currentColor"
-                            strokeWidth="1.8"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </svg>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </CinemaReveal>
-            </div>
-          </div>
-        </section>
+        <HeroStage
+          slides={heroSlides}
+          storageKey={HERO_BATCH_STORAGE_KEY}
+          copy={t.landing}
+          ctaSlot={heroCtaSlot}
+        />
 
         {/* Unified Catalog Grid */}
         <section className="mx-auto w-full max-w-[1920px] px-4 py-12 sm:px-6 sm:py-16 lg:px-10">
@@ -1342,7 +515,9 @@ export function LandingView({
                           CATALOG_CARD_VISUALS[
                             FORMAT_FALLBACK_VISUAL[card.formatKey].visualKey
                           ];
-                        const progressPct = getCatalogProgressPct(card.progress);
+                        const progressPct = getCatalogProgressPct(
+                          card.progress,
+                        );
                         const posterKey = `catalog:${card.id}`;
                         const posterUrl =
                           showcaseMedia?.[card.id as ShowcaseMediaId]
@@ -1477,7 +652,28 @@ export function LandingView({
           </div>
         </section>
 
-        <HowItWorks showcaseMedia={showcaseMedia} />
+        <HowItWorks
+          section="entertainment"
+          subtitle={t.landing.pillarsSection.subtitle}
+          items={t.landing.pillarsSection.items}
+          examples={{
+            query: t.landing.pillarsSection.bento.searchQuery,
+            search: {
+              title: 'Sousou no Frieren',
+              year: 2023,
+              posterUrl: showcaseMedia?.frieren?.posterUrl,
+            },
+            progress: {
+              title: 'Severance',
+              year: 2022,
+              posterUrl: showcaseMedia?.severance?.posterUrl,
+            },
+            chat: {
+              message: t.landing.pillarsSection.bento.chatMessage,
+              reply: t.landing.pillarsSection.bento.chatReply,
+            },
+          }}
+        />
 
         {/* Final Cinematographic CTA Banner */}
         <section className="mx-auto w-full max-w-[1920px] px-4 py-12 sm:px-6 sm:py-16 lg:px-10">

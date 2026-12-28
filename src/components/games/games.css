@@ -113,17 +113,38 @@
 .game-stage .book-3d-inside .book-page { padding: 13px 16px; background: var(--case-inner); }
 .game-stage .book-3d-right .book-page { padding: 0; overflow: hidden; background: var(--case-inner); }
 
-.game-leaflet { min-height: 100%; overflow: hidden; border-radius: 3px; background: #f1ede4; color: #1a1c22; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55); }
-.game-leaflet-picture { aspect-ratio: 16 / 6.6; background: #1a1c22; }
+.game-leaflet { display: flex; flex-direction: column; overflow: hidden; border-radius: 3px; background: linear-gradient(160deg, #f8f5ee, #ebe5d8); color: #1a1c22; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55); }
+.game-leaflet-picture { position: relative; aspect-ratio: 16 / 7; background: #1a1c22; }
+.game-leaflet-picture::after { position: absolute; inset: 0; background: linear-gradient(transparent 55%, rgba(10, 12, 18, 0.55)); content: ''; }
 .game-leaflet-picture img { width: 100%; height: 100%; object-fit: cover; }
-.game-leaflet-body { padding: 16px 18px 20px; }
-.game-leaflet-scores { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.game-leaflet-scores > div { flex: 1; padding: 7px 8px; border-radius: 8px; background: var(--case-dark); color: #fff; text-align: center; }
-.game-leaflet-scores dd { font-size: 15px; font-weight: 800; white-space: nowrap; }
-.game-leaflet-scores dt { font-size: 11px; }
-.game-leaflet-facts { margin-top: 14px; border-top: 1px solid rgba(26, 28, 34, 0.2); font-size: 13px; }
-.game-leaflet-facts > div { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; border-bottom: 1px solid rgba(26, 28, 34, 0.12); }
-.game-leaflet-facts dd { font-weight: 700; text-align: right; }
+.game-leaflet-body { display: flex; flex-direction: column; padding: 14px 20px 14px; border-top: 4px solid var(--case-main); }
+.game-leaflet-title { overflow: hidden; font-size: 23px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; text-wrap: balance; overflow-wrap: break-word; }
+.game-leaflet-scores { display: flex; gap: 8px; margin-top: 11px; }
+.game-leaflet-scores > div { flex: 1; min-width: 0; padding: 7px 6px; border-radius: 9px; background: var(--case-dark); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25); color: #fff; text-align: center; }
+.game-leaflet-scores > div[data-gold] { background: linear-gradient(160deg, #f7d27a, #eab34b 45%, #c98f24); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 3px 9px rgba(180, 125, 25, 0.4); color: #241802; }
+.game-leaflet-scores dd { font-size: 16px; font-weight: 800; line-height: 1.25; white-space: nowrap; }
+.game-leaflet-scores dt { font-size: 11px; font-weight: 600; }
+.game-leaflet-heading { margin-top: 13px; font-size: 12px; font-weight: 700; }
+.game-leaflet-summary { margin-top: 4px; font-size: 14px; line-height: 1.5; overflow-wrap: break-word; }
+.game-leaflet-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 16px; margin-top: 13px; padding-top: 11px; border-top: 1px solid rgba(26, 28, 34, 0.2); font-size: 13px; line-height: 1.3; }
+.game-leaflet-facts dt { color: #5a5d68; font-size: 11px; }
+.game-leaflet-facts dd { overflow: hidden; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+/* In the case the paper always fits: the picture takes the room that is left,
+   and a long summary is cut before anything scrolls. */
+.game-stage .book-3d-inside .book-page { overflow: hidden; }
+.book-3d .game-leaflet { height: 100%; }
+.book-3d .game-leaflet-picture { flex: 1 1 0; min-height: 17%; aspect-ratio: auto; }
+.book-3d .game-leaflet-body { flex: 0 1 auto; min-height: 0; }
+.book-3d .game-leaflet-body > * { flex: none; }
+.book-3d .game-leaflet-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.book-3d .game-leaflet-summary { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 7; }
+@media (max-height: 760px) {
+  .book-3d .game-leaflet-body { padding-block: 10px; }
+  .book-3d .game-leaflet-title { font-size: 20px; }
+  .book-3d .game-leaflet-summary { font-size: 13px; line-height: 1.45; }
+}
+@media (max-height: 640px) { .book-3d .game-leaflet-summary { -webkit-line-clamp: 6; } }
+@media (max-height: 540px) { .book-3d .game-leaflet-summary { -webkit-line-clamp: 3; } }
 
 /* ---------- leaflet clips ---------- */
 .game-leaflet { position: relative; }
@@ -174,3 +195,11 @@
 .game-trailer-thumb:hover, .game-trailer-thumb[aria-current] { opacity: 1; }
 .game-trailer-thumb[aria-current] { box-shadow: 0 0 0 3px var(--accent-bright); }
 .game-trailer :is(.game-trailer-arrow, .game-trailer-thumb):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* ---------- disc on "how it works" ---------- */
+.game-disc-demo { position: relative; width: 172px; aspect-ratio: 1; margin: 0 auto; border-radius: 50%; background: #14171f; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.7); }
+.game-disc-demo > span { position: absolute; inset: 0; border-radius: 50%; }
+.game-disc-demo .game-disc-face { animation: game-disc-spin 7s cubic-bezier(0.2, 0.5, 0.3, 1) infinite both; }
+.game-disc-demo .game-disc-hub { inset: 34%; border: 2px solid rgba(255, 255, 255, 0.45); background: radial-gradient(circle, #1b5fd6 0 10%, #1450bd 11% 27%, #07090d 28% 31%, #d5dae4 32% 36%, rgba(205, 211, 222, 0.6) 37% 58%, rgba(240, 243, 248, 0.88) 60%); }
+.game-disc-demo > .game-disc-play { inset: auto auto 9% 50%; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 99px; background: rgba(8, 10, 15, 0.88); box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.55); color: #fff; font-size: 12px; font-weight: 700; line-height: 1; white-space: nowrap; transform: translateX(-50%); }
+@media (prefers-reduced-motion: reduce) { .game-disc-demo .game-disc-face { animation: none; } }

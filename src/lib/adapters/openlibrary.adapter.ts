@@ -185,6 +185,36 @@ export class OpenLibraryAdapter implements MediaProviderAdapter {
   }
 }
 
+/** Cover and readers' score (1 to 5) of known books, by work number. */
+export async function fetchBookScores(
+  ids: readonly string[],
+): Promise<Map<string, { coverUrl: string | null; rating: number | null }>> {
+  const { docs } = searchResponseSchema.parse(
+    await fetchJson(
+      '/search.json',
+      {
+        q: `key:(${ids.map((id) => `/works/OL${id}W`).join(' OR ')})`,
+        fields: 'key,title,cover_i,ratings_average',
+        limit: String(ids.length),
+      },
+      NEW_BOOKS_TIMEOUT_MS,
+    ),
+  );
+  return new Map(
+    toDocs(docs).flatMap((doc) => {
+      const book = normalizeBook(doc);
+      return book
+        ? [
+            [
+              book.externalId,
+              { coverUrl: book.posterUrl, rating: doc.ratings_average ?? null },
+            ] as const,
+          ]
+        : [];
+    }),
+  );
+}
+
 /** What Open Library readers are opening this week, with cover and pages. */
 export async function fetchTrendingBooks(
   limit: number,

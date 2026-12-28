@@ -11,12 +11,32 @@ import {
   CinemaStagger,
   CinemaStaggerItem,
 } from '@/components/shared/motion-primitives';
-import type { ShowcaseMediaMap } from '@/lib/showcase/showcase-media';
-import type { EntryStatus } from '@/types/media';
+import type { LandingPillarCopy } from '@/lib/i18n/types';
+import type { EntryStatus, SiteSection } from '@/types/media';
 import { DemoCursor, useDemoLoop, type DemoStep } from './demo-loop';
 
-const DEMO_EPISODES = 19;
-const DEMO_EPISODE = 16;
+/** The title that the search and progress examples use. */
+export interface DemoTitle {
+  title: string;
+  year: number;
+  posterUrl: string | null | undefined;
+}
+
+const DOT_CLASSES: Record<SiteSection, string> = {
+  entertainment: 'bg-format-anime',
+  games: 'bg-format-game',
+  books: 'bg-format-book',
+};
+
+/** How far the example is; a game has no episodes nor pages to count. */
+const DEMO_PROGRESS: Record<
+  SiteSection,
+  { step: string; done: number; total: number } | null
+> = {
+  entertainment: { step: '+1', done: 16, total: 19 },
+  games: null,
+  books: { step: '+10', done: 210, total: 310 },
+};
 
 const DEMO_SCORES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 
@@ -86,9 +106,22 @@ function AccountDemo() {
   );
 }
 
-function SearchDemo({ posterUrl }: { posterUrl: string | null | undefined }) {
+function SearchDemo({
+  section,
+  query,
+  item,
+}: {
+  section: SiteSection;
+  query: string;
+  item: DemoTitle;
+}) {
   const { t } = useI18n();
-  const { added, searchQuery } = t.landing.pillarsSection.bento;
+  const { added } = t.landing.pillarsSection.bento;
+  const format = {
+    entertainment: t.common.formats.anime,
+    games: t.common.formats.game,
+    books: t.common.formats.book,
+  }[section];
   const { ref, step } = useDemoLoop(SEARCH_STEPS);
   const isAdded = step.value;
 
@@ -100,7 +133,13 @@ function SearchDemo({ posterUrl }: { posterUrl: string | null | undefined }) {
           fill="none"
           className="h-4 w-4 shrink-0 text-ink-secondary"
         >
-          <circle cx="7" cy="7" r="4.25" stroke="currentColor" strokeWidth="1.5" />
+          <circle
+            cx="7"
+            cy="7"
+            r="4.25"
+            stroke="currentColor"
+            strokeWidth="1.5"
+          />
           <path
             d="M10.25 10.25 13.5 13.5"
             stroke="currentColor"
@@ -108,17 +147,19 @@ function SearchDemo({ posterUrl }: { posterUrl: string | null | undefined }) {
             strokeLinecap="round"
           />
         </svg>
-        <span className="truncate text-sm text-ink">{searchQuery}</span>
+        <span className="truncate text-sm text-ink">{query}</span>
       </div>
       <div className="flex items-center gap-3 rounded-xl border border-line bg-elevated/70 p-2.5">
-        <DemoPoster src={posterUrl} />
+        <DemoPoster src={item.posterUrl} />
         <div className="min-w-0 flex-1">
           <p className="truncate font-display text-sm font-bold text-ink">
-            Sousou no Frieren
+            {item.title}
           </p>
           <p className="mt-1 flex items-center gap-1.5 text-xs text-ink-muted">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-format-anime" />
-            {t.common.formats.anime} · 2023
+            <span
+              className={`h-1.5 w-1.5 shrink-0 rounded-full ${DOT_CLASSES[section]}`}
+            />
+            {format} · {item.year}
           </p>
         </div>
         {/* Both labels share the cell, so the row keeps its width. */}
@@ -130,14 +171,10 @@ function SearchDemo({ posterUrl }: { posterUrl: string | null | undefined }) {
               : 'border-transparent bg-accent text-accent-ink'
           } ${step.isPressed ? 'scale-93' : ''}`}
         >
-          <span
-            className={`transition-opacity ${isAdded ? 'opacity-0' : ''}`}
-          >
+          <span className={`transition-opacity ${isAdded ? 'opacity-0' : ''}`}>
             {t.library.search.add}
           </span>
-          <span
-            className={`transition-opacity ${isAdded ? '' : 'opacity-0'}`}
-          >
+          <span className={`transition-opacity ${isAdded ? '' : 'opacity-0'}`}>
             ✓ {added}
           </span>
         </span>
@@ -147,43 +184,62 @@ function SearchDemo({ posterUrl }: { posterUrl: string | null | undefined }) {
   );
 }
 
-function ProgressDemo({ posterUrl }: { posterUrl: string | null | undefined }) {
+function ProgressDemo({
+  section,
+  item,
+}: {
+  section: SiteSection;
+  item: DemoTitle;
+}) {
   const { t } = useI18n();
+  const progress = DEMO_PROGRESS[section];
+  const statusLabels = {
+    ...t.common.statuses,
+    watching: {
+      entertainment: t.common.statuses.watching,
+      games: t.common.statuses.playing,
+      books: t.common.statuses.reading,
+    }[section],
+  };
   const { ref, step } = useDemoLoop(SCORE_STEPS);
   const score = step.value;
 
   return (
     <div ref={ref} aria-hidden="true" className="relative space-y-3">
       <div className="flex items-center gap-3">
-        <DemoPoster src={posterUrl} />
+        <DemoPoster src={item.posterUrl} />
         <div className="min-w-0 flex-1">
           <p className="truncate font-display text-sm font-bold text-ink">
-            Severance
+            {item.title}
           </p>
           <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-status-watching">
             <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
-            {t.common.statuses.watching}
+            {statusLabels.watching}
           </p>
           <p className="mt-1 text-xs font-bold tabular-nums text-gold">
             ★ {score ?? '—'} / 10
           </p>
         </div>
-        <span className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl border border-accent-bright/65 bg-accent px-3.5 text-sm font-bold text-accent-ink ring-1 ring-accent-bright/40">
-          +1
-        </span>
+        {progress ? (
+          <span className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl border border-accent-bright/65 bg-accent px-3.5 text-sm font-bold text-accent-ink ring-1 ring-accent-bright/40">
+            {progress.step}
+          </span>
+        ) : null}
       </div>
 
-      <div className="flex items-center gap-3">
-        <div className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-elevated">
-          <div
-            className="h-full rounded-full bg-status-watching"
-            style={{ width: `${(DEMO_EPISODE / DEMO_EPISODES) * 100}%` }}
-          />
+      {progress ? (
+        <div className="flex items-center gap-3">
+          <div className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-elevated">
+            <div
+              className="h-full rounded-full bg-status-watching"
+              style={{ width: `${(progress.done / progress.total) * 100}%` }}
+            />
+          </div>
+          <span className="shrink-0 text-xs font-semibold tabular-nums text-ink-secondary">
+            {progress.done} / {progress.total}
+          </span>
         </div>
-        <span className="shrink-0 text-xs font-semibold tabular-nums text-ink-secondary">
-          {DEMO_EPISODE} / {DEMO_EPISODES}
-        </span>
-      </div>
+      ) : null}
 
       <div className="flex gap-1.5">
         {DEMO_STATUSES.map((value) => (
@@ -195,7 +251,7 @@ function ProgressDemo({ posterUrl }: { posterUrl: string | null | undefined }) {
                 : 'border-line-strong bg-surface text-ink-secondary'
             }`}
           >
-            {t.common.statuses[value]}
+            {statusLabels[value]}
           </span>
         ))}
       </div>
@@ -331,10 +387,7 @@ function PrivacyDemo() {
   );
 }
 
-function ChatDemo() {
-  const { t } = useI18n();
-  const { chatMessage, chatReply } = t.landing.pillarsSection.bento;
-
+function ChatDemo({ message, reply }: { message: string; reply: string }) {
   return (
     <div aria-hidden="true" className="space-y-3 text-sm leading-snug">
       <div className="flex items-end gap-2.5">
@@ -346,31 +399,57 @@ function ChatDemo() {
           className="h-9 w-9 shrink-0 rounded-xl object-cover"
         />
         <p className="max-w-[80%] rounded-2xl rounded-bl-md border border-line bg-elevated px-3.5 py-2.5 text-ink">
-          {chatMessage}
+          {message}
         </p>
       </div>
       <p className="ml-auto w-fit max-w-[80%] rounded-2xl rounded-br-md bg-accent px-3.5 py-2.5 text-accent-ink">
-        {chatReply}
+        {reply}
       </p>
     </div>
   );
 }
 
-/** What the site does, each step with a small example using the real labels. */
+export interface HowItWorksExamples {
+  /** What is typed in the search box. */
+  query: string;
+  search: DemoTitle;
+  progress: DemoTitle;
+  chat: { message: string; reply: string };
+}
+
+/** What each section does, each step with a small example. */
 export function HowItWorks({
-  showcaseMedia,
+  section,
+  subtitle,
+  items,
+  examples,
+  fourthDemo = <ProfileDemo />,
+  canSave = true,
 }: {
-  showcaseMedia?: ShowcaseMediaMap;
+  section: SiteSection;
+  subtitle: string;
+  items: readonly LandingPillarCopy[];
+  examples: HowItWorksExamples;
+  fourthDemo?: ReactNode;
+  /** Without it, the steps about saving say that they come later. */
+  canSave?: boolean;
 }) {
   const { t } = useI18n();
   const demos: Record<string, ReactNode> = {
     '01': <AccountDemo />,
-    '02': <SearchDemo posterUrl={showcaseMedia?.frieren?.posterUrl} />,
-    '03': <ProgressDemo posterUrl={showcaseMedia?.severance?.posterUrl} />,
-    '04': <ProfileDemo />,
+    '02': (
+      <SearchDemo
+        section={section}
+        query={examples.query}
+        item={examples.search}
+      />
+    ),
+    '03': <ProgressDemo section={section} item={examples.progress} />,
+    '04': fourthDemo,
     '05': <PrivacyDemo />,
-    '06': <ChatDemo />,
+    '06': <ChatDemo {...examples.chat} />,
   };
+  const soonSteps = canSave ? [] : ['02', '03'];
 
   return (
     <section className="border-t border-line bg-surface/35">
@@ -380,12 +459,12 @@ export function HowItWorks({
             {t.landing.pillarsSection.title}
           </h2>
           <p className="max-w-2xl text-sm leading-relaxed text-ink-secondary sm:text-base">
-            {t.landing.pillarsSection.subtitle}
+            {subtitle}
           </p>
         </CinemaReveal>
 
         <CinemaStagger className="mt-8 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-[repeat(2,minmax(0,1fr))] lg:grid-cols-[repeat(3,minmax(0,1fr))] lg:gap-5">
-          {t.landing.pillarsSection.items.map((pillar) => (
+          {items.map((pillar) => (
             <CinemaStaggerItem key={pillar.number} className="flex min-w-0">
               <article className="velvet-surface flex w-full min-w-0 flex-col overflow-hidden rounded-2xl border-line-strong transition duration-300 hover:border-accent-bright/45">
                 <div className="flex min-h-52 flex-1 flex-col justify-center border-b border-line bg-canvas/85 p-4 sm:p-5">
@@ -403,6 +482,11 @@ export function HowItWorks({
                   <div className="min-w-0">
                     <h3 className="font-display text-lg font-bold leading-8 text-ink">
                       {pillar.title}
+                      {soonSteps.includes(pillar.number) ? (
+                        <span className="ml-2 inline-block rounded-md bg-gold-soft px-2 py-1 align-middle text-xs font-semibold leading-none text-gold">
+                          {t.landing.pillarsSection.soon}
+                        </span>
+                      ) : null}
                     </h3>
                     <p className="mt-1 text-sm leading-relaxed text-ink-secondary">
                       {pillar.description}

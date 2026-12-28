@@ -1,10 +1,12 @@
 import { cacheLife } from 'next/cache';
-import type { GameDetails, GameItem } from '@/types/games';
+import type { GameBanner, GameDetails, GameItem } from '@/types/games';
 import {
+  fetchGameBanners,
   fetchGameDetails,
   fetchGames,
   fetchGameSearch,
   fetchMostPlayedIds,
+  fetchRecentGames,
 } from './steam';
 
 /**
@@ -36,8 +38,13 @@ const PS4_CLASSICS: ReadonlyMap<number, number> = new Map([
 ]);
 /** Grand Theft Auto V Enhanced: the same game as the one above. */
 const REPEATED_IDS = [3240220];
-const MOST_PLAYED_POOL = 60;
-const MAX_MOST_PLAYED = 24;
+const MOST_PLAYED_POOL = 90;
+const MAX_MOST_PLAYED = 40;
+const BANNER_COUNT = 15;
+const RECENT_DAYS = 90;
+const RECENT_MIN_REVIEWS = 2000;
+const MAX_RECENT = 24;
+const DAY_MS = 24 * 60 * 60 * 1000;
 const RETRY_SOON = { stale: 60, revalidate: 60, expire: 3600 };
 
 function logFailure(scope: string, error: unknown): void {
@@ -69,6 +76,63 @@ export async function getClassicGames(): Promise<GameItem[]> {
     }
   } catch (error) {
     logFailure('getClassicGames', error);
+  }
+  cacheLife(RETRY_SOON);
+  return [];
+}
+
+/** The first classics, with what the banner needs in both languages. */
+export async function getGameBanners(): Promise<GameBanner[]> {
+  'use cache';
+
+  try {
+    const ids = [...PS4_CLASSICS.keys()].slice(0, BANNER_COUNT);
+    const [games, pt, en] = await Promise.all([
+      fetchGames(ids),
+      fetchGameBanners(ids, 'pt'),
+      fetchGameBanners(ids, 'en'),
+    ]);
+    const banners = games.flatMap((game) => {
+      const english = en.get(game.id);
+      return english
+        ? [
+            {
+              ...withOriginalYear(game),
+              backdropUrl: english.backdropUrl,
+              summary: {
+                pt: pt.get(game.id)?.summary ?? english.summary,
+                en: english.summary,
+              },
+            },
+          ]
+        : [];
+    });
+    if (banners.length > 0) {
+      cacheLife('days');
+      return banners;
+    }
+  } catch (error) {
+    logFailure('getGameBanners', error);
+  }
+  cacheLife(RETRY_SOON);
+  return [];
+}
+
+/** The latest releases that people are already talking about. */
+export async function getRecentGames(): Promise<GameItem[]> {
+  'use cache';
+
+  try {
+    const since = new Date(Date.now() - RECENT_DAYS * DAY_MS);
+    const games = (await fetchRecentGames(since, RECENT_MIN_REVIEWS)).filter(
+      (game) => !PS4_CLASSICS.has(Number(game.id)),
+    );
+    if (games.length > 0) {
+      cacheLife('hours');
+      return games.slice(0, MAX_RECENT);
+    }
+  } catch (error) {
+    logFailure('getRecentGames', error);
   }
   cacheLife(RETRY_SOON);
   return [];
