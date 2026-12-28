@@ -62,10 +62,36 @@ type TypeFilter = 'all' | MediaType;
 type SortOption = 'updated_desc' | 'score_desc' | 'title_asc';
 
 interface LibraryStatsSummary {
+  totalMoviesWatched: number;
   totalEpisodesWatched: number;
   averageScore: number | null;
   ratedCount: number;
   scoreSum: number;
+}
+
+/** What an entry adds to the watched totals: one movie, or its episodes. */
+function countWatched({ media, status, progress }: UserEntryDTO): number {
+  if (media.type === 'movie') {
+    return status === 'completed' ? 1 : 0;
+  }
+  return progress;
+}
+
+function addWatched(
+  stats: LibraryStatsSummary,
+  type: MediaType,
+  delta: number,
+): Pick<LibraryStatsSummary, 'totalMoviesWatched' | 'totalEpisodesWatched'> {
+  const { totalMoviesWatched, totalEpisodesWatched } = stats;
+  return type === 'movie'
+    ? {
+        totalMoviesWatched: Math.max(0, totalMoviesWatched + delta),
+        totalEpisodesWatched,
+      }
+    : {
+        totalMoviesWatched,
+        totalEpisodesWatched: Math.max(0, totalEpisodesWatched + delta),
+      };
 }
 
 function computeAverageScore(
@@ -364,8 +390,8 @@ export function LibraryWorkspace({
   const trackedStatusRef = useRef<Map<string, EntryStatus>>(
     new Map(initialEntries.map((entry) => [entry.id, entry.status])),
   );
-  const trackedProgressRef = useRef<Map<string, number>>(
-    new Map(initialEntries.map((entry) => [entry.id, entry.progress])),
+  const trackedWatchedRef = useRef<Map<string, number>>(
+    new Map(initialEntries.map((entry) => [entry.id, countWatched(entry)])),
   );
   const trackedScoreRef = useRef<Map<string, number | null>>(
     new Map(initialEntries.map((entry) => [entry.id, entry.score])),
@@ -573,20 +599,21 @@ export function LibraryWorkspace({
     [],
   );
 
-  const transitionProgressCount = useCallback(
-    ({ id, media, progress: nextProgress }: UserEntryDTO) => {
-      const prevProgress = trackedProgressRef.current.get(id);
-      if (prevProgress === nextProgress) {
+  const transitionWatchedCount = useCallback(
+    (entry: UserEntryDTO) => {
+      const prevWatched = trackedWatchedRef.current.get(entry.id);
+      const nextWatched = countWatched(entry);
+      if (prevWatched === nextWatched) {
         return;
       }
-      trackedProgressRef.current.set(id, nextProgress);
-      if (prevProgress === undefined || media.type === 'movie') {
+      trackedWatchedRef.current.set(entry.id, nextWatched);
+      if (prevWatched === undefined) {
         return;
       }
-      const delta = nextProgress - prevProgress;
+      const delta = nextWatched - prevWatched;
       setStatsSummary((prev) => ({
         ...prev,
-        totalEpisodesWatched: Math.max(0, prev.totalEpisodesWatched + delta),
+        ...addWatched(prev, entry.media.type, delta),
       }));
     },
     [],
@@ -708,7 +735,7 @@ export function LibraryWorkspace({
           }
           if ((pendingMutationsCountRef.current.get(incoming.id) ?? 0) === 0) {
             trackedStatusRef.current.set(incoming.id, incoming.status);
-            trackedProgressRef.current.set(incoming.id, incoming.progress);
+            trackedWatchedRef.current.set(incoming.id, countWatched(incoming));
             trackedScoreRef.current.set(incoming.id, incoming.score);
           }
         }
@@ -831,7 +858,7 @@ export function LibraryWorkspace({
           }
           if ((pendingMutationsCountRef.current.get(incoming.id) ?? 0) === 0) {
             trackedStatusRef.current.set(incoming.id, incoming.status);
-            trackedProgressRef.current.set(incoming.id, incoming.progress);
+            trackedWatchedRef.current.set(incoming.id, countWatched(incoming));
             trackedScoreRef.current.set(incoming.id, incoming.score);
           }
         }
@@ -876,7 +903,7 @@ export function LibraryWorkspace({
     (created: UserEntryDTO) => {
       confirmedEntriesRef.current.set(created.id, created);
       trackedStatusRef.current.set(created.id, created.status);
-      trackedProgressRef.current.set(created.id, created.progress);
+      trackedWatchedRef.current.set(created.id, countWatched(created));
       trackedScoreRef.current.set(created.id, created.score);
 
       registerKnownMediaKeys([created]);
@@ -1034,15 +1061,15 @@ export function LibraryWorkspace({
       if (!trackedStatusRef.current.has(entryId)) {
         trackedStatusRef.current.set(entryId, current.status);
       }
-      if (!trackedProgressRef.current.has(entryId)) {
-        trackedProgressRef.current.set(entryId, current.progress);
+      if (!trackedWatchedRef.current.has(entryId)) {
+        trackedWatchedRef.current.set(entryId, countWatched(current));
       }
       if (!trackedScoreRef.current.has(entryId)) {
         trackedScoreRef.current.set(entryId, current.score);
       }
 
       transitionStatusCount(entryId, optimisticResult.nextEntry.status);
-      transitionProgressCount(optimisticResult.nextEntry);
+      transitionWatchedCount(optimisticResult.nextEntry);
       transitionScoreSummary(entryId, optimisticResult.nextEntry.score);
 
       const remainsVisible = entryMatchesActiveFilters(
@@ -1068,7 +1095,7 @@ export function LibraryWorkspace({
 
       const restoreConfirmedEntry = (fallbackConfirmed: UserEntryDTO) => {
         transitionStatusCount(entryId, fallbackConfirmed.status);
-        transitionProgressCount(fallbackConfirmed);
+        transitionWatchedCount(fallbackConfirmed);
         transitionScoreSummary(entryId, fallbackConfirmed.score);
 
         setEntries((prev) => {
@@ -1136,7 +1163,7 @@ export function LibraryWorkspace({
               (pendingMutationsCountRef.current.get(entryId) ?? 1) - 1;
             if (remaining <= 0) {
               transitionStatusCount(entryId, serverConfirmed.status);
-              transitionProgressCount(serverConfirmed);
+              transitionWatchedCount(serverConfirmed);
               transitionScoreSummary(entryId, serverConfirmed.score);
               setEntries((prev) => {
                 const matchesNow = entryMatchesActiveFilters(
@@ -1185,7 +1212,7 @@ export function LibraryWorkspace({
       t.library.messages.maxProgressSuffix,
       t.library.messages.updateFailed,
       t.library.messages.updateRollbackNetworkError,
-      transitionProgressCount,
+      transitionWatchedCount,
       transitionScoreSummary,
       transitionStatusCount,
     ],
@@ -1195,10 +1222,8 @@ export function LibraryWorkspace({
   const applyEntryRemoval = useCallback((entry: UserEntryDTO) => {
     const deletedStatus =
       trackedStatusRef.current.get(entry.id) ?? entry.status;
-    const deletedEpisodes =
-      entry.media.type === 'movie'
-        ? 0
-        : (trackedProgressRef.current.get(entry.id) ?? entry.progress);
+    const deletedWatched =
+      trackedWatchedRef.current.get(entry.id) ?? countWatched(entry);
     const deletedScore = trackedScoreRef.current.has(entry.id)
       ? (trackedScoreRef.current.get(entry.id) ?? null)
       : entry.score;
@@ -1206,7 +1231,7 @@ export function LibraryWorkspace({
     const mediaKey = extractEntryMediaKey(entry);
 
     trackedStatusRef.current.delete(entry.id);
-    trackedProgressRef.current.delete(entry.id);
+    trackedWatchedRef.current.delete(entry.id);
     trackedScoreRef.current.delete(entry.id);
     setStatusCounts((prev) => ({
       ...prev,
@@ -1227,10 +1252,7 @@ export function LibraryWorkspace({
           ? Math.max(0, prev.scoreSum - deletedScore)
           : prev.scoreSum;
       return {
-        totalEpisodesWatched: Math.max(
-          0,
-          prev.totalEpisodesWatched - deletedEpisodes,
-        ),
+        ...addWatched(prev, deletedType, -deletedWatched),
         ratedCount: nextRatedCount,
         scoreSum: nextScoreSum,
         averageScore: computeAverageScore(nextScoreSum, nextRatedCount),
@@ -1351,7 +1373,7 @@ export function LibraryWorkspace({
         const latestConfirmed =
           confirmedEntriesRef.current.get(entryId) ?? confirmedSnapshot;
         trackedStatusRef.current.set(entryId, latestConfirmed.status);
-        trackedProgressRef.current.set(entryId, latestConfirmed.progress);
+        trackedWatchedRef.current.set(entryId, countWatched(latestConfirmed));
         trackedScoreRef.current.set(entryId, latestConfirmed.score);
         setStatusCounts((prev) => ({
           ...prev,
@@ -1372,11 +1394,11 @@ export function LibraryWorkspace({
               ? prev.scoreSum + latestConfirmed.score
               : prev.scoreSum;
           return {
-            totalEpisodesWatched:
-              prev.totalEpisodesWatched +
-              (latestConfirmed.media.type === 'movie'
-                ? 0
-                : latestConfirmed.progress),
+            ...addWatched(
+              prev,
+              latestConfirmed.media.type,
+              countWatched(latestConfirmed),
+            ),
             ratedCount: nextRatedCount,
             scoreSum: nextScoreSum,
             averageScore: computeAverageScore(nextScoreSum, nextRatedCount),
@@ -1815,6 +1837,14 @@ export function LibraryWorkspace({
               <dl className="space-y-1.5 text-sm">
                 <div className="flex items-baseline justify-between gap-3">
                   <dt className="text-ink-secondary">
+                    {t.library.moviesWatched}
+                  </dt>
+                  <dd className="font-bold tabular-nums text-ink">
+                    {statsSummary.totalMoviesWatched.toLocaleString(intlLocale)}
+                  </dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-3">
+                  <dt className="text-ink-secondary">
                     {t.library.episodesAccumulated}
                   </dt>
                   <dd className="font-bold tabular-nums text-ink">
@@ -1879,6 +1909,14 @@ export function LibraryWorkspace({
           {/* Mobile Compact Summary & Share Strip */}
           <div className="velvet-surface flex min-w-0 items-center justify-between gap-2.5 rounded-2xl px-3.5 py-2.5 lg:hidden">
             <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+              <span className="inline-flex min-w-0 items-baseline gap-1.5">
+                <span className="text-ink-muted">
+                  {t.library.moviesWatched}
+                </span>
+                <span className="font-bold tabular-nums text-ink">
+                  {statsSummary.totalMoviesWatched.toLocaleString(intlLocale)}
+                </span>
+              </span>
               <span className="inline-flex min-w-0 items-baseline gap-1.5">
                 <span className="text-ink-muted">
                   {t.library.episodesAccumulated}

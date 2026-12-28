@@ -156,6 +156,8 @@ export interface ScoreDistributionItem {
 
 export interface UserProfileStatsDTO {
   totalEntries: number;
+  totalMoviesWatched: number;
+  /** Series and anime only. */
   totalEpisodesWatched: number;
   averageScore: number | null;
   ratedCount: number;

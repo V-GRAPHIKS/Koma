@@ -43,6 +43,7 @@ const samplePublicProfile: PublicProfileResponse = {
   },
   stats: {
     totalEntries: 3,
+    totalMoviesWatched: 1,
     totalEpisodesWatched: 91,
     averageScore: 9,
     ratedCount: 2,

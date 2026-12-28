@@ -99,6 +99,7 @@ async function AuthenticatedLibrary() {
       initialStatusCounts={initialStatusCounts}
       initialTypeCounts={initialTypeCounts}
       initialStatsSummary={{
+        totalMoviesWatched: stats.totalMoviesWatched,
         totalEpisodesWatched: stats.totalEpisodesWatched,
         averageScore: stats.averageScore,
         ratedCount: stats.ratedCount,

@@ -313,6 +313,7 @@ export interface Dictionary {
     statusSectionTitle: string;
     formatSectionTitle: string;
     quickSummaryTitle: string;
+    moviesWatched: string;
     episodesAccumulated: string;
     averageScoreLabel: string;
     signOut: string;
@@ -691,14 +692,14 @@ export interface Dictionary {
       inUnifiedLibrary: string;
       completed: string;
       ofTotal: string;
+      moviesWatched: string;
+      moviesOf: string;
       episodesWatched: string;
       accumulatedProgress: string;
       averageScore: string;
       ratedSingular: string;
       ratedPlural: string;
       byFormatTitle: string;
-      titlesCountSingular: string;
-      titlesCountLabel: string;
       byStatusTitle: string;
       scoreDistTitle: string;
       ratingsCountSingular: string;

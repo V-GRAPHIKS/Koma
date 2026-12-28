@@ -49,6 +49,7 @@ interface StatusCountRow {
 interface TypeCountRow {
   type: MediaType;
   count: number;
+  completed: number;
   progress: number;
 }
 
@@ -119,12 +120,15 @@ export function buildUserProfileStatsDTO(params: {
     anime: 0,
   };
 
+  let totalMoviesWatched = 0;
   let totalEpisodesWatched = 0;
   for (const row of params.typeRows) {
     if (ALL_MEDIA_TYPES.includes(row.type)) {
       byType[row.type] = Number(row.count);
-      // A watched movie has a progress of 1, but it is not an episode.
-      if (row.type !== 'movie') {
+      // A movie keeps its progress when moved back to planned: go by status.
+      if (row.type === 'movie') {
+        totalMoviesWatched += Number(row.completed);
+      } else {
         totalEpisodesWatched += Number(row.progress);
       }
     }
@@ -146,6 +150,7 @@ export function buildUserProfileStatsDTO(params: {
 
   return {
     totalEntries,
+    totalMoviesWatched,
     totalEpisodesWatched,
     averageScore,
     ratedCount,
@@ -272,6 +277,7 @@ export async function getUserProfileStats(
       .select({
         type: mediaItems.type,
         count: sql<number>`COUNT(*)::int`,
+        completed: sql<number>`(COUNT(*) FILTER (WHERE ${userEntries.status} = 'completed'))::int`,
         progress: sql<number>`COALESCE(SUM(${userEntries.progress}), 0)::int`,
       })
       .from(userEntries)

@@ -165,9 +165,9 @@ describe('profile.service', () => {
               innerJoin: () => ({
                 where: () => ({
                   groupBy: async () => [
-                    { type: 'anime', count: 8, progress: 148 },
+                    { type: 'anime', count: 8, completed: 4, progress: 148 },
                     // Movies are not episodes, so they stay out of the total.
-                    { type: 'movie', count: 4, progress: 4 },
+                    { type: 'movie', count: 4, completed: 3, progress: 4 },
                   ],
                 }),
               }),
@@ -194,6 +194,7 @@ describe('profile.service', () => {
       expect(selectMock).toHaveBeenCalledTimes(4);
       expect(stats).toEqual({
         totalEntries: 12,
+        totalMoviesWatched: 3,
         totalEpisodesWatched: 148,
         averageScore: 8.4,
         ratedCount: 5,
@@ -238,6 +239,7 @@ describe('profile.service', () => {
       });
 
       expect(emptyStats.totalEntries).toBe(0);
+      expect(emptyStats.totalMoviesWatched).toBe(0);
       expect(emptyStats.totalEpisodesWatched).toBe(0);
       expect(emptyStats.averageScore).toBeNull();
       expect(emptyStats.ratedCount).toBe(0);
