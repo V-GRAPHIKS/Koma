@@ -1,103 +1,40 @@
 'use client';
 
+import { motion } from 'framer-motion';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
+import {
+  pickRotationSet,
+  useReloadRotationIndex,
+} from '@/components/home/use-reload-rotation';
 import { useI18n } from '@/components/providers/preferences-provider';
 import { KomaLogo } from '@/components/shared/koma-logo';
 import { CinemaReveal } from '@/components/shared/motion-primitives';
-import type {
-  ShowcaseMediaId,
-  ShowcaseMediaMap,
-} from '@/lib/showcase/showcase-media';
+import type { AuthWallPoster } from '@/lib/showcase/showcase-media';
 
 interface AuthVisualPanelProps {
-  showcaseMedia?: ShowcaseMediaMap;
+  posters: readonly AuthWallPoster[];
 }
 
-interface MarqueePosterCard {
-  id: ShowcaseMediaId;
-  title: string;
-  year: string;
-  score: string;
-  gradient: string;
-}
+const POSTERS_PER_VISIT = 10;
+const ROTATION_STORAGE_KEY = 'koma-auth-posters';
 
-const LEFT_COLUMN_POSTERS: readonly MarqueePosterCard[] = [
-  {
-    id: 'dune-2',
-    title: 'Dune: Part Two',
-    year: '2024',
-    score: '9.2',
-    gradient: 'from-[#1A0A0B] via-[#702632] to-[#B57C14]',
-  },
-  {
-    id: 'frieren',
-    title: 'Sousou no Frieren',
-    year: '2023',
-    score: '10',
-    gradient: 'from-[#180E25] via-[#3F1F5C] to-[#702632]',
-  },
-  {
-    id: 'shogun',
-    title: 'Shōgun',
-    year: '2024',
-    score: '9.1',
-    gradient: 'from-[#150B0E] via-[#531E29] to-[#40434E]',
-  },
-];
-
-const RIGHT_COLUMN_POSTERS: readonly MarqueePosterCard[] = [
-  {
-    id: 'severance',
-    title: 'Severance',
-    year: '2025',
-    score: '9.1',
-    gradient: 'from-[#0A131E] via-[#1B3A57] to-[#40434E]',
-  },
-  {
-    id: 'past-lives',
-    title: 'Past Lives',
-    year: '2023',
-    score: '9.0',
-    gradient: 'from-[#141321] via-[#3A2742] to-[#912F40]',
-  },
-  {
-    id: 'apothecary',
-    title: 'Kusuriya no Hitorigoto',
-    year: '2024',
-    score: '9.0',
-    gradient: 'from-[#12161E] via-[#4C2446] to-[#912F40]',
-  },
-];
-
-function MarqueePosterTile({
-  card,
-  posterUrl,
-  hasFailed,
-  onFail,
-}: {
-  card: MarqueePosterCard;
-  posterUrl: string | null;
-  hasFailed: boolean;
-  onFail: (id: ShowcaseMediaId) => void;
-}) {
-  const showRealPoster = Boolean(posterUrl) && !hasFailed;
+function MarqueePosterTile({ poster }: { poster: AuthWallPoster }) {
+  const [hasFailed, setHasFailed] = useState(false);
 
   return (
-    <div
-      className={`relative aspect-[2/3] w-full overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br shadow-2xl ${card.gradient}`}
-    >
-      {showRealPoster && posterUrl ? (
+    <div className="relative aspect-[2/3] w-full overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#180E25] via-[#3F1F5C] to-[#702632] shadow-2xl">
+      {hasFailed ? null : (
         <Image
-          src={posterUrl}
+          src={poster.posterUrl}
           alt=""
           fill
           sizes="220px"
           className="object-cover"
-          onError={() => onFail(card.id)}
+          onError={() => setHasFailed(true)}
         />
-      ) : null}
+      )}
 
       <div
         aria-hidden="true"
@@ -105,37 +42,51 @@ function MarqueePosterTile({
       />
 
       <div className="absolute right-2.5 top-2.5 z-10 inline-flex h-6 items-center rounded-md border border-[#EAB34B]/40 bg-black/70 px-1.5 text-xs font-bold tabular-nums text-[#EAB34B] backdrop-blur-md">
-        ★ {card.score}
+        ★ {poster.score}
       </div>
 
       <div className="absolute inset-x-3 bottom-3 z-10">
         <p className="truncate font-display text-xs font-bold text-[#FFFFFA]">
-          {card.title}
+          {poster.title}
         </p>
         <p className="text-xs tabular-nums text-[#B4B6C2]">
-          {card.year}
+          {poster.year}
         </p>
       </div>
     </div>
   );
 }
 
-export function AuthVisualPanel({ showcaseMedia }: AuthVisualPanelProps) {
-  const { t } = useI18n();
-  const [failedImages, setFailedImages] = useState<Set<string>>(
-    () => new Set(),
+/** The posters twice in a row, so the loop has no visible seam. */
+function MarqueeColumn({
+  posters,
+  animationClass,
+}: {
+  posters: readonly AuthWallPoster[];
+  animationClass: string;
+}) {
+  return (
+    <div className={`${animationClass} flex flex-col gap-4 self-start pb-4`}>
+      {[...posters, ...posters].map((poster, index) => (
+        <MarqueePosterTile key={`${poster.id}-${index}`} poster={poster} />
+      ))}
+    </div>
   );
+}
 
-  const markImageFailed = (imageKey: ShowcaseMediaId) => {
-    setFailedImages((prev) => {
-      if (prev.has(imageKey)) {
-        return prev;
-      }
-      const next = new Set(prev);
-      next.add(imageKey);
-      return next;
-    });
-  };
+export function AuthVisualPanel({ posters }: AuthVisualPanelProps) {
+  const { t } = useI18n();
+  const setIndex = useReloadRotationIndex(
+    ROTATION_STORAGE_KEY,
+    Math.ceil(posters.length / POSTERS_PER_VISIT),
+    { advanceOnReturn: true },
+  );
+  // Nothing until the set is known, so one set never flashes before another.
+  const visiblePosters =
+    setIndex === null
+      ? []
+      : pickRotationSet(posters, setIndex, POSTERS_PER_VISIT);
+  const middle = Math.ceil(visiblePosters.length / 2);
 
   return (
     <div className="relative hidden min-w-0 flex-col justify-between overflow-hidden border-r border-line bg-[#080705] p-10 text-[#FFFFFA] lg:col-span-6 lg:flex xl:col-span-7 xl:p-14">
@@ -144,35 +95,24 @@ export function AuthVisualPanel({ showcaseMedia }: AuthVisualPanelProps) {
         aria-hidden="true"
         className="velvet-marquee-mask pointer-events-none absolute inset-y-0 right-4 w-[62%] overflow-hidden xl:right-8 xl:w-[58%]"
       >
-        <div className="grid h-full grid-cols-2 gap-4">
-          <div className="animate-vertical-marquee flex flex-col gap-4">
-            {[...LEFT_COLUMN_POSTERS, ...LEFT_COLUMN_POSTERS].map(
-              (card, idx) => (
-                <MarqueePosterTile
-                  key={`${card.id}-left-${idx}`}
-                  card={card}
-                  posterUrl={showcaseMedia?.[card.id]?.posterUrl ?? null}
-                  hasFailed={failedImages.has(card.id)}
-                  onFail={markImageFailed}
-                />
-              ),
-            )}
-          </div>
-
-          <div className="animate-vertical-marquee-reverse flex flex-col gap-4">
-            {[...RIGHT_COLUMN_POSTERS, ...RIGHT_COLUMN_POSTERS].map(
-              (card, idx) => (
-                <MarqueePosterTile
-                  key={`${card.id}-right-${idx}`}
-                  card={card}
-                  posterUrl={showcaseMedia?.[card.id]?.posterUrl ?? null}
-                  hasFailed={failedImages.has(card.id)}
-                  onFail={markImageFailed}
-                />
-              ),
-            )}
-          </div>
-        </div>
+        {visiblePosters.length > 0 ? (
+          <motion.div
+            key={setIndex}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.6 }}
+            className="grid h-full grid-cols-2 gap-4"
+          >
+            <MarqueeColumn
+              posters={visiblePosters.slice(0, middle)}
+              animationClass="animate-vertical-marquee"
+            />
+            <MarqueeColumn
+              posters={visiblePosters.slice(middle)}
+              animationClass="animate-vertical-marquee-reverse"
+            />
+          </motion.div>
+        ) : null}
       </div>
 
       {/* Obsidian Vignette + Crimson Radial Glow for Crisp Foreground Contrast */}

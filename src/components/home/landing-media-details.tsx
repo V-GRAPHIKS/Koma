@@ -1,7 +1,14 @@
 'use client';
 
 import Image from 'next/image';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { ImageLightbox } from '@/components/home/image-lightbox';
 import {
   LandingLibraryButton,
   type LibraryChangeHandler,
@@ -234,6 +241,44 @@ function Trailer({
         </button>
       )}
     </div>
+  );
+}
+
+function Gallery({ images, title }: { images: string[]; title: string }) {
+  const { t } = useI18n();
+  const [openedImage, setOpenedImage] = useState<string | null>(null);
+  const closeImage = useCallback(() => setOpenedImage(null), []);
+
+  return (
+    <>
+      <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-3">
+        {images.map((image, index) => (
+          <li
+            key={image}
+            className="relative aspect-video overflow-hidden rounded-xl border border-line bg-elevated transition hover:border-accent-bright/70"
+          >
+            <RemoteImage
+              src={image}
+              alt=""
+              sizes="(min-width: 768px) 290px, (min-width: 640px) 50vw, 100vw"
+            />
+            <button
+              type="button"
+              onClick={() => setOpenedImage(image)}
+              aria-label={`${t.landing.search.enlargeImage} ${index + 1}/${images.length}`}
+              className="absolute inset-0 cursor-zoom-in rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-bright"
+            />
+          </li>
+        ))}
+      </ul>
+      {openedImage ? (
+        <ImageLightbox
+          src={openedImage}
+          alt={`${t.landing.search.gallery} — ${title}`}
+          onClose={closeImage}
+        />
+      ) : null}
+    </>
   );
 }
 
@@ -488,20 +533,7 @@ export function LandingMediaDetails({
 
               {details.images.length > 0 ? (
                 <Section title={t.landing.search.gallery}>
-                  <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-3">
-                    {details.images.map((image) => (
-                      <li
-                        key={image}
-                        className="relative aspect-video overflow-hidden rounded-xl border border-line bg-elevated"
-                      >
-                        <RemoteImage
-                          src={image}
-                          alt=""
-                          sizes="(min-width: 768px) 290px, (min-width: 640px) 50vw, 100vw"
-                        />
-                      </li>
-                    ))}
-                  </ul>
+                  <Gallery images={details.images} title={details.title} />
                 </Section>
               ) : null}
             </>

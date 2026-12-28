@@ -8,8 +8,8 @@ import {
   type SignInMethods,
 } from '@/lib/auth/sign-in-methods';
 import {
-  getShowcaseMedia,
-  type ShowcaseMediaMap,
+  getAuthWallPosters,
+  type AuthWallPoster,
 } from '@/lib/showcase/showcase-media';
 
 export const metadata: Metadata = {
@@ -31,27 +31,27 @@ function AuthSplitSkeleton() {
 }
 
 async function GuestOnlyRegister({
-  showcaseMedia,
+  posters,
   methods,
 }: {
-  showcaseMedia: ShowcaseMediaMap;
+  posters: AuthWallPoster[];
   methods: SignInMethods;
 }) {
   const session = await getSessionFromHeaders();
   if (session) {
     redirect('/library');
   }
-  return <RegisterForm showcaseMedia={showcaseMedia} methods={methods} />;
+  return <RegisterForm posters={posters} methods={methods} />;
 }
 
 export default async function RegisterPage() {
-  const showcaseMedia = await getShowcaseMedia();
+  const posters = await getAuthWallPosters();
   const methods = getSignInMethods();
 
   return (
     <Suspense fallback={<AuthSplitSkeleton />}>
       <GuestOnlyRegister
-        showcaseMedia={showcaseMedia}
+        posters={posters}
         methods={methods}
       />
     </Suspense>

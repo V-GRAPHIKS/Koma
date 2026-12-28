@@ -266,12 +266,12 @@ input[type="search"]::-webkit-search-results-decoration {
 }
 
 .animate-vertical-marquee {
-  animation: vertical-marquee 44s linear infinite;
+  animation: vertical-marquee 72s linear infinite;
   will-change: transform;
 }
 
 .animate-vertical-marquee-reverse {
-  animation: vertical-marquee-reverse 48s linear infinite;
+  animation: vertical-marquee-reverse 80s linear infinite;
   will-change: transform;
 }
 

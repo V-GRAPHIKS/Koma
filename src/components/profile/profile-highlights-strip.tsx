@@ -55,9 +55,9 @@ export function ProfileHighlightsStrip({
 
       <CinemaStagger
         staggerChildren={0.08}
-        className="grid min-w-0 grid-cols-[repeat(2,minmax(0,1fr))] gap-3.5 sm:gap-5 lg:grid-cols-[repeat(4,minmax(0,1fr))]"
+        className="grid min-w-0 grid-cols-[repeat(2,minmax(0,1fr))] gap-3.5 sm:gap-5 lg:grid-cols-[repeat(4,minmax(0,1fr))] xl:grid-cols-[repeat(6,minmax(0,1fr))]"
       >
-        {highlights.slice(0, 4).map((entry, index) => {
+        {highlights.slice(0, 6).map((entry, index) => {
           const rank = index + 1;
           const rankLabel = `#0${rank}`;
           const isTopOne = rank === 1;
@@ -66,7 +66,12 @@ export function ProfileHighlightsStrip({
           );
 
           return (
-            <CinemaStaggerItem key={entry.id} y={18} className="min-w-0">
+            <CinemaStaggerItem
+              key={entry.id}
+              y={18}
+              // The last two only complete the wider row.
+              className={index < 4 ? 'min-w-0' : 'hidden min-w-0 xl:block'}
+            >
               <button
                 type="button"
                 onClick={() => setSelectedHighlight(entry)}
@@ -85,7 +90,7 @@ export function ProfileHighlightsStrip({
                       src={entry.media.posterUrl}
                       alt={entry.media.title}
                       fill
-                      sizes="(max-width: 640px) 46vw, (max-width: 1024px) 32vw, 25vw"
+                      sizes="(min-width: 1280px) 16vw, (min-width: 1024px) 25vw, 46vw"
                       className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
                     />
                   ) : (

@@ -36,7 +36,6 @@ export class PrivateProfileError extends Error {
 
 interface GlobalTotalsRow {
   totalEntries: number;
-  totalEpisodesWatched: number;
   ratedCount: number;
   scoreSum?: number;
   averageScore: string | number | null;
@@ -50,6 +49,7 @@ interface StatusCountRow {
 interface TypeCountRow {
   type: MediaType;
   count: number;
+  progress: number;
 }
 
 interface ScoreCountRow {
@@ -93,9 +93,6 @@ export function buildUserProfileStatsDTO(params: {
   scoreRows: readonly ScoreCountRow[];
 }): UserProfileStatsDTO {
   const totalEntries = Number(params.totalsRow?.totalEntries ?? 0);
-  const totalEpisodesWatched = Number(
-    params.totalsRow?.totalEpisodesWatched ?? 0,
-  );
   const ratedCount = Number(params.totalsRow?.ratedCount ?? 0);
   const scoreSum = Number(params.totalsRow?.scoreSum ?? 0);
   const averageScore = normalizeAverageScore(
@@ -122,9 +119,14 @@ export function buildUserProfileStatsDTO(params: {
     anime: 0,
   };
 
+  let totalEpisodesWatched = 0;
   for (const row of params.typeRows) {
     if (ALL_MEDIA_TYPES.includes(row.type)) {
       byType[row.type] = Number(row.count);
+      // A watched movie has a progress of 1, but it is not an episode.
+      if (row.type !== 'movie') {
+        totalEpisodesWatched += Number(row.progress);
+      }
     }
   }
 
@@ -250,7 +252,6 @@ export async function getUserProfileStats(
     db
       .select({
         totalEntries: sql<number>`COUNT(*)::int`,
-        totalEpisodesWatched: sql<number>`COALESCE(SUM(${userEntries.progress}), 0)::int`,
         ratedCount: sql<number>`COUNT(${userEntries.score})::int`,
         scoreSum: sql<number>`COALESCE(SUM(${userEntries.score}), 0)::int`,
         averageScore: sql<string | null>`ROUND(AVG(${userEntries.score})::numeric, 2)`,
@@ -271,6 +272,7 @@ export async function getUserProfileStats(
       .select({
         type: mediaItems.type,
         count: sql<number>`COUNT(*)::int`,
+        progress: sql<number>`COALESCE(SUM(${userEntries.progress}), 0)::int`,
       })
       .from(userEntries)
       .innerJoin(mediaItems, eq(userEntries.mediaItemId, mediaItems.id))
@@ -384,7 +386,7 @@ export async function getPublicUserProfile(
 
   const [stats, highlights, entries] = await Promise.all([
     getUserProfileStats(profile.id),
-    getUserProfileHighlights(profile.id, 4),
+    getUserProfileHighlights(profile.id, 6),
     listUserEntries(profile.id, query),
   ]);
 

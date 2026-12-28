@@ -137,7 +137,6 @@ describe('profile.service', () => {
               where: async () => [
                 {
                   totalEntries: 12,
-                  totalEpisodesWatched: 148,
                   ratedCount: 5,
                   scoreSum: 42,
                   averageScore: '8.40',
@@ -166,8 +165,9 @@ describe('profile.service', () => {
               innerJoin: () => ({
                 where: () => ({
                   groupBy: async () => [
-                    { type: 'anime', count: 8 },
-                    { type: 'movie', count: 4 },
+                    { type: 'anime', count: 8, progress: 148 },
+                    // Movies are not episodes, so they stay out of the total.
+                    { type: 'movie', count: 4, progress: 4 },
                   ],
                 }),
               }),
@@ -228,7 +228,6 @@ describe('profile.service', () => {
       const emptyStats = buildUserProfileStatsDTO({
         totalsRow: {
           totalEntries: 0,
-          totalEpisodesWatched: 0,
           ratedCount: 0,
           scoreSum: 0,
           averageScore: null,
@@ -388,7 +387,6 @@ describe('profile.service', () => {
               where: async () => [
                 {
                   totalEntries: 1,
-                  totalEpisodesWatched: 28,
                   ratedCount: 1,
                   scoreSum: 10,
                   averageScore: '10.00',
@@ -411,7 +409,9 @@ describe('profile.service', () => {
             from: () => ({
               innerJoin: () => ({
                 where: () => ({
-                  groupBy: async () => [{ type: 'anime', count: 1 }],
+                  groupBy: async () => [
+                    { type: 'anime', count: 1, progress: 28 },
+                  ],
                 }),
               }),
             }),

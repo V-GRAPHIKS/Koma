@@ -118,6 +118,8 @@ export interface Dictionary {
       characters: string;
       voiceLabel: string;
       gallery: string;
+      enlargeImage: string;
+      closeImage: string;
       perEpisode: string;
       season: string;
       seasons: string;

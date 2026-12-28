@@ -5,8 +5,8 @@ import { ForgotPasswordForm } from '@/components/auth/forgot-password-form';
 import { getSessionFromHeaders } from '@/lib/auth';
 import { isPasswordAuthEnabled } from '@/lib/auth/sign-in-methods';
 import {
-  getShowcaseMedia,
-  type ShowcaseMediaMap,
+  getAuthWallPosters,
+  type AuthWallPoster,
 } from '@/lib/showcase/showcase-media';
 
 export const metadata: Metadata = {
@@ -28,15 +28,15 @@ function AuthSplitSkeleton() {
 }
 
 async function GuestOnlyForgotPassword({
-  showcaseMedia,
+  posters,
 }: {
-  showcaseMedia: ShowcaseMediaMap;
+  posters: AuthWallPoster[];
 }) {
   const session = await getSessionFromHeaders();
   if (session) {
     redirect('/library');
   }
-  return <ForgotPasswordForm showcaseMedia={showcaseMedia} />;
+  return <ForgotPasswordForm posters={posters} />;
 }
 
 export default async function ForgotPasswordPage() {
@@ -44,11 +44,11 @@ export default async function ForgotPasswordPage() {
     redirect('/login');
   }
 
-  const showcaseMedia = await getShowcaseMedia();
+  const posters = await getAuthWallPosters();
 
   return (
     <Suspense fallback={<AuthSplitSkeleton />}>
-      <GuestOnlyForgotPassword showcaseMedia={showcaseMedia} />
+      <GuestOnlyForgotPassword posters={posters} />
     </Suspense>
   );
 }

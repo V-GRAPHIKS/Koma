@@ -61,6 +61,12 @@ export interface HeroShowcaseItem {
   backdropUrl: string;
 }
 
+/** The little a poster on the sign-in pages needs. */
+export type AuthWallPoster = Pick<
+  HeroShowcaseItem,
+  'id' | 'title' | 'year' | 'score' | 'posterUrl'
+>;
+
 interface HeroCandidate {
   item: HeroShowcaseItem;
   loadSynopsisPt: (signal: AbortSignal) => Promise<string | null>;
@@ -995,6 +1001,19 @@ export async function getLandingSearchRecommendations(): Promise<
   UnifiedMediaItem[]
 > {
   return heroPoolToUnifiedMediaItems(await getTrendingPool());
+}
+
+/** Up to 30 posters for the sign-in pages, from the same cached titles. */
+export async function getAuthWallPosters(): Promise<AuthWallPoster[]> {
+  return (await getTrendingPool()).map(
+    ({ id, title, year, score, posterUrl }) => ({
+      id,
+      title,
+      year,
+      score,
+      posterUrl,
+    }),
+  );
 }
 
 export function heroPoolToUnifiedMediaItems(

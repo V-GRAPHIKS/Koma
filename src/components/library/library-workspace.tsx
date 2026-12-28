@@ -562,13 +562,13 @@ export function LibraryWorkspace({
   );
 
   const transitionProgressCount = useCallback(
-    (entryId: string, nextProgress: number) => {
-      const prevProgress = trackedProgressRef.current.get(entryId);
+    ({ id, media, progress: nextProgress }: UserEntryDTO) => {
+      const prevProgress = trackedProgressRef.current.get(id);
       if (prevProgress === nextProgress) {
         return;
       }
-      trackedProgressRef.current.set(entryId, nextProgress);
-      if (prevProgress === undefined) {
+      trackedProgressRef.current.set(id, nextProgress);
+      if (prevProgress === undefined || media.type === 'movie') {
         return;
       }
       const delta = nextProgress - prevProgress;
@@ -1030,7 +1030,7 @@ export function LibraryWorkspace({
       }
 
       transitionStatusCount(entryId, optimisticResult.nextEntry.status);
-      transitionProgressCount(entryId, optimisticResult.nextEntry.progress);
+      transitionProgressCount(optimisticResult.nextEntry);
       transitionScoreSummary(entryId, optimisticResult.nextEntry.score);
 
       const remainsVisible = entryMatchesActiveFilters(
@@ -1056,7 +1056,7 @@ export function LibraryWorkspace({
 
       const restoreConfirmedEntry = (fallbackConfirmed: UserEntryDTO) => {
         transitionStatusCount(entryId, fallbackConfirmed.status);
-        transitionProgressCount(entryId, fallbackConfirmed.progress);
+        transitionProgressCount(fallbackConfirmed);
         transitionScoreSummary(entryId, fallbackConfirmed.score);
 
         setEntries((prev) => {
@@ -1124,7 +1124,7 @@ export function LibraryWorkspace({
               (pendingMutationsCountRef.current.get(entryId) ?? 1) - 1;
             if (remaining <= 0) {
               transitionStatusCount(entryId, serverConfirmed.status);
-              transitionProgressCount(entryId, serverConfirmed.progress);
+              transitionProgressCount(serverConfirmed);
               transitionScoreSummary(entryId, serverConfirmed.score);
               setEntries((prev) => {
                 const matchesNow = entryMatchesActiveFilters(
@@ -1183,8 +1183,10 @@ export function LibraryWorkspace({
   const applyEntryRemoval = useCallback((entry: UserEntryDTO) => {
     const deletedStatus =
       trackedStatusRef.current.get(entry.id) ?? entry.status;
-    const deletedProgress =
-      trackedProgressRef.current.get(entry.id) ?? entry.progress;
+    const deletedEpisodes =
+      entry.media.type === 'movie'
+        ? 0
+        : (trackedProgressRef.current.get(entry.id) ?? entry.progress);
     const deletedScore = trackedScoreRef.current.has(entry.id)
       ? (trackedScoreRef.current.get(entry.id) ?? null)
       : entry.score;
@@ -1215,7 +1217,7 @@ export function LibraryWorkspace({
       return {
         totalEpisodesWatched: Math.max(
           0,
-          prev.totalEpisodesWatched - deletedProgress,
+          prev.totalEpisodesWatched - deletedEpisodes,
         ),
         ratedCount: nextRatedCount,
         scoreSum: nextScoreSum,
@@ -1359,7 +1361,10 @@ export function LibraryWorkspace({
               : prev.scoreSum;
           return {
             totalEpisodesWatched:
-              prev.totalEpisodesWatched + latestConfirmed.progress,
+              prev.totalEpisodesWatched +
+              (latestConfirmed.media.type === 'movie'
+                ? 0
+                : latestConfirmed.progress),
             ratedCount: nextRatedCount,
             scoreSum: nextScoreSum,
             averageScore: computeAverageScore(nextScoreSum, nextRatedCount),

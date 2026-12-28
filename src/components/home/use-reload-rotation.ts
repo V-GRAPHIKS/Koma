@@ -17,15 +17,20 @@ export function pickRotationSet<T>(
 /**
  * Index in `[0, total)` that advances once per page load and wraps around.
  * Null on the server and on hydration, until the stored index is read.
+ * Pages stay mounted when the user leaves them, so `advanceOnReturn` is what
+ * also advances the index on coming back without a reload.
  */
 export function useReloadRotationIndex(
   storageKey: string,
   total: number,
+  { advanceOnReturn = false }: { advanceOnReturn?: boolean } = {},
 ): number | null {
   const [index, setIndex] = useState<number | null>(null);
   const resolvedRef = useRef<number | null>(null);
+  const forgetTimerRef = useRef<number | undefined>(undefined);
 
   useEffect(() => {
+    window.clearTimeout(forgetTimerRef.current);
     if (total <= 1) {
       return;
     }
@@ -48,8 +53,16 @@ export function useReloadRotationIndex(
 
     const target = resolvedRef.current;
     const frameId = window.requestAnimationFrame(() => setIndex(target));
-    return () => window.cancelAnimationFrame(frameId);
-  }, [storageKey, total]);
+    return () => {
+      window.cancelAnimationFrame(frameId);
+      if (advanceOnReturn) {
+        // Deferred, so an effect that re-runs at once keeps its index.
+        forgetTimerRef.current = window.setTimeout(() => {
+          resolvedRef.current = null;
+        });
+      }
+    };
+  }, [advanceOnReturn, storageKey, total]);
 
   return total <= 1 ? 0 : index;
 }

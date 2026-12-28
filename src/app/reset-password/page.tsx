@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { ResetPasswordForm } from '@/components/auth/reset-password-form';
 import { isPasswordAuthEnabled } from '@/lib/auth/sign-in-methods';
-import { getShowcaseMedia } from '@/lib/showcase/showcase-media';
+import { getAuthWallPosters } from '@/lib/showcase/showcase-media';
 
 export const metadata: Metadata = {
   title: 'Nova palavra-passe — Koma',
@@ -28,11 +28,11 @@ export default async function ResetPasswordPage() {
     redirect('/login');
   }
 
-  const showcaseMedia = await getShowcaseMedia();
+  const posters = await getAuthWallPosters();
 
   return (
     <Suspense fallback={<AuthSplitSkeleton />}>
-      <ResetPasswordForm showcaseMedia={showcaseMedia} />
+      <ResetPasswordForm posters={posters} />
     </Suspense>
   );
 }

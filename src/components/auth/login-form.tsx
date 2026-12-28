@@ -14,7 +14,7 @@ import { LocaleControls } from '@/components/shared/locale-controls';
 import { SiteFooterLinks } from '@/components/shared/site-footer-links';
 import { authClient } from '@/lib/auth-client';
 import type { SignInMethods } from '@/lib/auth/sign-in-methods';
-import type { ShowcaseMediaMap } from '@/lib/showcase/showcase-media';
+import type { AuthWallPoster } from '@/lib/showcase/showcase-media';
 import { AuthVisualPanel } from './auth-visual-panel';
 import { ConfirmEmailNotice } from './confirm-email-notice';
 import { LegalAgreement } from './legal-agreement';
@@ -56,11 +56,11 @@ function extractAuthClientErrorMessage(
 }
 
 interface LoginFormProps {
-  showcaseMedia?: ShowcaseMediaMap;
+  posters: AuthWallPoster[];
   methods: SignInMethods;
 }
 
-export function LoginForm({ showcaseMedia, methods }: LoginFormProps) {
+export function LoginForm({ posters, methods }: LoginFormProps) {
   const router = useRouter();
   const { t } = useI18n();
   const [email, setEmail] = useState('');
@@ -146,7 +146,7 @@ export function LoginForm({ showcaseMedia, methods }: LoginFormProps) {
 
   return (
     <div className="grid min-h-screen w-full min-w-0 flex-1 overflow-x-clip bg-canvas text-ink lg:grid-cols-12">
-      <AuthVisualPanel showcaseMedia={showcaseMedia} />
+      <AuthVisualPanel posters={posters} />
 
       <div className="flex min-w-0 flex-col justify-between px-4 py-5 sm:px-8 lg:col-span-6 xl:col-span-5 xl:px-14">
         <div className="flex h-14 min-w-0 items-center justify-between gap-2 sm:gap-3">
