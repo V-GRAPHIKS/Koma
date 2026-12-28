@@ -201,19 +201,19 @@ describe('fetchShowcaseMediaUncached', () => {
       'dune-2': {
         posterUrl: 'https://image.tmdb.org/t/p/w500/dune-part-two.jpg',
         backdropUrl:
-          'https://image.tmdb.org/t/p/w1280/dune-part-two-backdrop.jpg',
+          'https://image.tmdb.org/t/p/original/dune-part-two-backdrop.jpg',
       },
       'past-lives': {
         posterUrl: 'https://image.tmdb.org/t/p/w500/past-lives.jpg',
-        backdropUrl: 'https://image.tmdb.org/t/p/w1280/past-lives-backdrop.jpg',
+        backdropUrl: 'https://image.tmdb.org/t/p/original/past-lives-backdrop.jpg',
       },
       severance: {
         posterUrl: 'https://image.tmdb.org/t/p/w500/severance.jpg',
-        backdropUrl: 'https://image.tmdb.org/t/p/w1280/severance-backdrop.jpg',
+        backdropUrl: 'https://image.tmdb.org/t/p/original/severance-backdrop.jpg',
       },
       shogun: {
         posterUrl: 'https://image.tmdb.org/t/p/w500/shogun.jpg',
-        backdropUrl: 'https://image.tmdb.org/t/p/w1280/shogun-backdrop.jpg',
+        backdropUrl: 'https://image.tmdb.org/t/p/original/shogun-backdrop.jpg',
       },
     });
   });
@@ -615,7 +615,7 @@ describe('fetchHeroShowcasePoolUncached', () => {
       synopsis: 'Paul Atreides unites with the Fremen across Arrakis.',
       synopsisPt: 'Sinopse 693134.',
       posterUrl: 'https://image.tmdb.org/t/p/w500/dune2-poster.jpg',
-      backdropUrl: 'https://image.tmdb.org/t/p/w1280/dune2-backdrop.jpg',
+      backdropUrl: 'https://image.tmdb.org/t/p/original/dune2-backdrop.jpg',
     });
 
     expect(pool[2]).toEqual({
@@ -869,7 +869,7 @@ describe('heroPoolToUnifiedMediaItems', () => {
         synopsis: 'Paul Atreides unites with the Fremen.',
         synopsisPt: null,
         posterUrl: 'https://image.tmdb.org/t/p/w500/dune2.jpg',
-        backdropUrl: 'https://image.tmdb.org/t/p/w1280/dune2-bd.jpg',
+        backdropUrl: 'https://image.tmdb.org/t/p/original/dune2-bd.jpg',
       },
       {
         id: 'tmdb:tv:95396',
@@ -885,7 +885,7 @@ describe('heroPoolToUnifiedMediaItems', () => {
         synopsis: 'Memories surgically divided between work and home.',
         synopsisPt: null,
         posterUrl: 'https://image.tmdb.org/t/p/w500/severance.jpg',
-        backdropUrl: 'https://image.tmdb.org/t/p/w1280/severance-bd.jpg',
+        backdropUrl: 'https://image.tmdb.org/t/p/original/severance-bd.jpg',
       },
       {
         id: 'anilist:anime:154587',

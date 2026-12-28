@@ -112,7 +112,8 @@ query HeroTrendingAnime {
 const ANILIST_GRAPHQL_URL = 'https://graphql.anilist.co';
 const TMDB_API_BASE_URL = 'https://api.themoviedb.org/3';
 const TMDB_POSTER_BASE_URL = 'https://image.tmdb.org/t/p/w500';
-const TMDB_BACKDROP_BASE_URL = 'https://image.tmdb.org/t/p/w1280';
+// The hero is wider than TMDB's largest preset; next/image resizes the original.
+const TMDB_BACKDROP_BASE_URL = 'https://image.tmdb.org/t/p/original';
 const SHOWCASE_FETCH_TIMEOUT_MS = 3500;
 
 const ALLOWED_SHOWCASE_IMAGE_HOSTS = new Set<string>([
