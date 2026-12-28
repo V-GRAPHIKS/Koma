@@ -26,12 +26,14 @@ export const mediaSourceEnum = pgEnum('media_source', [
   'tmdb',
   'anilist',
   'openlibrary',
+  'steam',
 ]);
 export const mediaTypeEnum = pgEnum('media_type', [
   'movie',
   'tv',
   'anime',
   'book',
+  'game',
 ]);
 export const profileImageKindEnum = pgEnum(
   'profile_image_kind',

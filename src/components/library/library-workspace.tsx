@@ -20,6 +20,7 @@ import { LandingDetailsDialog } from '@/components/home/landing-details-dialog';
 import { useReloadRotationIndex } from '@/components/home/use-reload-rotation';
 import { LibraryBookshelf } from '@/components/books/bookshelf';
 import { LibraryBookStage } from '@/components/books/library-book-stage';
+import { GameStage } from '@/components/games/game-stage';
 import { useI18n } from '@/components/providers/preferences-provider';
 import { AccountMenu } from '@/components/shared/account-menu';
 import { EnlargeableAvatar } from '@/components/shared/enlargeable-avatar';
@@ -32,18 +33,28 @@ import {
 import { useDialogScroll } from '@/components/shared/use-dialog-scroll';
 import { useFocusTrap } from '@/components/shared/use-focus-trap';
 import { useSearchAllPages } from '@/components/shared/use-search-all-pages';
+import { SectionTabs } from '@/components/shared/section-tabs';
 import { LocaleControls } from '@/components/shared/locale-controls';
 import {
   VirtualizedMediaGrid,
   type MediaGridViewMode,
 } from '@/components/shared/virtualized-media-grid';
-import { BOOKS_IN_LIBRARY } from '@/lib/books/library-support';
 import { authClient } from '@/lib/auth-client';
+import {
+  computeAverageScore,
+  getSection,
+  LIBRARY_SECTIONS,
+  type LibraryStatsSummary,
+  type SectionSummaries,
+  type SectionSummary,
+} from '@/lib/entries/library-sections';
 import { getRequestError } from '@/lib/i18n/request-error';
 import type { MediaReferenceInput } from '@/lib/validation/entries';
+import type { GameItem } from '@/types/games';
 import type {
   EntryStatus,
   MediaType,
+  SiteSection,
   UnifiedMediaItem,
   UserEntryDTO,
 } from '@/types/media';
@@ -69,16 +80,6 @@ type StatusFilter = 'all' | EntryStatus;
 type TypeFilter = 'all' | MediaType;
 type SortOption = 'updated_desc' | 'score_desc' | 'title_asc';
 
-interface LibraryStatsSummary {
-  totalMoviesWatched: number;
-  totalEpisodesWatched: number;
-  totalBooksRead: number;
-  totalPagesRead: number;
-  averageScore: number | null;
-  ratedCount: number;
-  scoreSum: number;
-}
-
 type WatchedTotals = Pick<
   LibraryStatsSummary,
   | 'totalMoviesWatched'
@@ -88,13 +89,17 @@ type WatchedTotals = Pick<
 >;
 
 /** What an entry adds to the totals: one movie, its episodes or its pages. */
-function countWatched({ media, status, progress }: UserEntryDTO): WatchedTotals {
+function countWatched({
+  media,
+  status,
+  progress,
+}: UserEntryDTO): WatchedTotals {
   const isCompleted = status === 'completed' ? 1 : 0;
   const isBook = media.type === 'book';
-  const isMovie = media.type === 'movie';
+  const hasEpisodes = media.type === 'tv' || media.type === 'anime';
   return {
-    totalMoviesWatched: isMovie ? isCompleted : 0,
-    totalEpisodesWatched: isMovie || isBook ? 0 : progress,
+    totalMoviesWatched: media.type === 'movie' ? isCompleted : 0,
+    totalEpisodesWatched: hasEpisodes ? progress : 0,
     totalBooksRead: isBook ? isCompleted : 0,
     totalPagesRead: isBook ? progress : 0,
   };
@@ -116,14 +121,34 @@ function addWatched(
   };
 }
 
-function computeAverageScore(
-  scoreSum: number,
-  ratedCount: number,
-): number | null {
-  if (ratedCount <= 0 || scoreSum <= 0) {
-    return null;
-  }
-  return Math.round((scoreSum / ratedCount) * 100) / 100;
+type SectionsUpdate = (sections: SectionSummaries) => SectionSummaries;
+
+/** Changes the counts of the section that holds this type of title. */
+function updateCounts(
+  type: MediaType,
+  update: (
+    counts: SectionSummary['statusCounts'],
+  ) => SectionSummary['statusCounts'],
+): SectionsUpdate {
+  const key = getSection(type);
+  return (sections) => ({
+    ...sections,
+    [key]: {
+      ...sections[key],
+      statusCounts: update(sections[key].statusCounts),
+    },
+  });
+}
+
+function updateStats(
+  type: MediaType,
+  update: (stats: LibraryStatsSummary) => LibraryStatsSummary,
+): SectionsUpdate {
+  const key = getSection(type);
+  return (sections) => ({
+    ...sections,
+    [key]: { ...sections[key], stats: update(sections[key].stats) },
+  });
 }
 
 function isEditableKeyboardTarget(target: EventTarget | null): boolean {
@@ -145,9 +170,9 @@ interface LibraryWorkspaceProps {
   initialEntries: UserEntryDTO[];
   initialNextCursor: string | null;
   savedMedia: MediaReferenceInput[];
-  initialStatusCounts: Record<StatusFilter, number>;
+  initialSection: SiteSection;
+  initialSections: SectionSummaries;
   initialTypeCounts: Record<MediaType, number>;
-  initialStatsSummary: LibraryStatsSummary;
   recommendations?: UnifiedMediaItem[];
 }
 
@@ -170,6 +195,7 @@ const FORMAT_DOT_CLASSES: Record<TypeFilter, string> = {
   tv: 'bg-format-tv',
   anime: 'bg-format-anime',
   book: 'bg-format-book',
+  game: 'bg-format-game',
 };
 
 const VIEW_MODE_STORAGE_KEY = 'koma-library-view';
@@ -247,7 +273,11 @@ function entryMatchesActiveFilters(
   entry: UserEntryDTO,
   statusFilter: StatusFilter,
   typeFilter: TypeFilter,
+  section: SiteSection,
 ): boolean {
+  if (getSection(entry.media.type) !== section) {
+    return false;
+  }
   if (statusFilter !== 'all' && entry.status !== statusFilter) {
     return false;
   }
@@ -344,9 +374,9 @@ export function LibraryWorkspace({
   initialEntries,
   initialNextCursor,
   savedMedia,
-  initialStatusCounts,
+  initialSection,
+  initialSections,
   initialTypeCounts,
-  initialStatsSummary,
   recommendations = [],
 }: LibraryWorkspaceProps) {
   const router = useRouter();
@@ -356,12 +386,11 @@ export function LibraryWorkspace({
   const [nextCursor, setNextCursor] = useState<string | null>(
     initialNextCursor,
   );
-  const [statusCounts, setStatusCounts] =
-    useState<Record<StatusFilter, number>>(initialStatusCounts);
+  const [section, setSection] = useState<SiteSection>(initialSection);
+  const [sections, setSections] = useState<SectionSummaries>(initialSections);
+  const { statusCounts, stats: statsSummary } = sections[section];
   const [typeCounts, setTypeCounts] =
     useState<Record<MediaType, number>>(initialTypeCounts);
-  const [statsSummary, setStatsSummary] =
-    useState<LibraryStatsSummary>(initialStatsSummary);
   const [knownMediaKeys, setKnownMediaKeys] = useState<Set<string>>(
     () =>
       new Set(
@@ -380,7 +409,7 @@ export function LibraryWorkspace({
   const pendingFriendRequests = friends.lists?.incoming.length ?? 0;
   const [sortOption, setSortOption] = useState<SortOption>('updated_desc');
   const [localQuery, setLocalQuery] = useState('');
-  const isBooksView = typeFilter === 'book';
+  const isBooksView = section === 'books';
   const mediaViewMode = useSyncExternalStore<MediaGridViewMode>(
     subscribeViewMode,
     readStoredViewMode,
@@ -413,6 +442,7 @@ export function LibraryWorkspace({
   const [selectedEntryId, setSelectedEntryId] = useState<string | null>(null);
   /** The book taken out of the shelf view. */
   const [openBookId, setOpenBookId] = useState<string | null>(null);
+  const [openGame, setOpenGame] = useState<GameItem | null>(null);
   const [profileUser, setProfileUser] = useState<EditableUserProfile>(user);
   // The page stays mounted, so edits made on the profile page arrive as props.
   const [receivedUser, setReceivedUser] = useState(user);
@@ -440,6 +470,7 @@ export function LibraryWorkspace({
   const entriesRef = useRef<UserEntryDTO[]>(initialEntries);
   const statusFilterRef = useRef<StatusFilter>('all');
   const typeFilterRef = useRef<TypeFilter>('all');
+  const sectionRef = useRef<SiteSection>(initialSection);
   const isInitialMountRef = useRef(true);
   const filterGenerationRef = useRef(0);
   const loadMoreAbortRef = useRef<AbortController | null>(null);
@@ -479,6 +510,10 @@ export function LibraryWorkspace({
   }, [typeFilter]);
 
   useEffect(() => {
+    sectionRef.current = section;
+  }, [section]);
+
+  useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const opensSettings = params.get('settings') === '1';
     const opensFriends = params.get('friends') === '1';
@@ -512,6 +547,7 @@ export function LibraryWorkspace({
       if (
         selectedEntryId !== null ||
         openBookId !== null ||
+        openGame !== null ||
         suggestionDetails !== null ||
         isProfileModalOpen ||
         isMobileFilterSheetOpen
@@ -555,6 +591,7 @@ export function LibraryWorkspace({
     isSpotlightOpen,
     selectedEntryId,
     openBookId,
+    openGame,
     suggestionDetails,
   ]);
 
@@ -645,57 +682,57 @@ export function LibraryWorkspace({
     [],
   );
 
-  const transitionStatusCount = useCallback(
-    (entryId: string, nextStatus: EntryStatus) => {
-      const prevStatus = trackedStatusRef.current.get(entryId);
-      if (prevStatus === nextStatus) {
-        return;
-      }
-      trackedStatusRef.current.set(entryId, nextStatus);
-      if (!prevStatus) {
-        return;
-      }
-      setStatusCounts((prev) => ({
+  const transitionStatusCount = useCallback((entry: UserEntryDTO) => {
+    const { id: entryId, status: nextStatus } = entry;
+    const prevStatus = trackedStatusRef.current.get(entryId);
+    if (prevStatus === nextStatus) {
+      return;
+    }
+    trackedStatusRef.current.set(entryId, nextStatus);
+    if (!prevStatus) {
+      return;
+    }
+    setSections(
+      updateCounts(entry.media.type, (prev) => ({
         ...prev,
         [prevStatus]: Math.max(0, prev[prevStatus] - 1),
         [nextStatus]: prev[nextStatus] + 1,
-      }));
-    },
-    [],
-  );
+      })),
+    );
+  }, []);
 
-  const transitionWatchedCount = useCallback(
-    (entry: UserEntryDTO) => {
-      const prevWatched = trackedWatchedRef.current.get(entry.id);
-      const nextWatched = countWatched(entry);
-      trackedWatchedRef.current.set(entry.id, nextWatched);
-      if (prevWatched === undefined) {
-        return;
-      }
-      setStatsSummary((prev) =>
+  const transitionWatchedCount = useCallback((entry: UserEntryDTO) => {
+    const prevWatched = trackedWatchedRef.current.get(entry.id);
+    const nextWatched = countWatched(entry);
+    trackedWatchedRef.current.set(entry.id, nextWatched);
+    if (prevWatched === undefined) {
+      return;
+    }
+    setSections(
+      updateStats(entry.media.type, (prev) =>
         addWatched(addWatched(prev, nextWatched, 1), prevWatched, -1),
-      );
-    },
-    [],
-  );
+      ),
+    );
+  }, []);
 
-  const transitionScoreSummary = useCallback(
-    (entryId: string, nextScore: number | null) => {
-      if (!trackedScoreRef.current.has(entryId)) {
-        trackedScoreRef.current.set(entryId, nextScore);
-        return;
-      }
-      const prevScore = trackedScoreRef.current.get(entryId) ?? null;
-      if (prevScore === nextScore) {
-        return;
-      }
+  const transitionScoreSummary = useCallback((entry: UserEntryDTO) => {
+    const { id: entryId, score: nextScore } = entry;
+    if (!trackedScoreRef.current.has(entryId)) {
       trackedScoreRef.current.set(entryId, nextScore);
+      return;
+    }
+    const prevScore = trackedScoreRef.current.get(entryId) ?? null;
+    if (prevScore === nextScore) {
+      return;
+    }
+    trackedScoreRef.current.set(entryId, nextScore);
 
-      const ratedDelta =
-        (nextScore !== null ? 1 : 0) - (prevScore !== null ? 1 : 0);
-      const sumDelta = (nextScore ?? 0) - (prevScore ?? 0);
+    const ratedDelta =
+      (nextScore !== null ? 1 : 0) - (prevScore !== null ? 1 : 0);
+    const sumDelta = (nextScore ?? 0) - (prevScore ?? 0);
 
-      setStatsSummary((prev) => {
+    setSections(
+      updateStats(entry.media.type, (prev) => {
         const nextRatedCount = Math.max(0, prev.ratedCount + ratedDelta);
         const nextScoreSum = Math.max(0, prev.scoreSum + sumDelta);
         return {
@@ -704,10 +741,9 @@ export function LibraryWorkspace({
           scoreSum: nextScoreSum,
           averageScore: computeAverageScore(nextScoreSum, nextRatedCount),
         };
-      });
-    },
-    [],
-  );
+      }),
+    );
+  }, []);
 
   const buildQueryString = useCallback(
     (cursor?: string) => {
@@ -723,6 +759,8 @@ export function LibraryWorkspace({
       }
       if (typeFilter !== 'all') {
         params.set('type', typeFilter);
+      } else {
+        params.set('section', section);
       }
       if (cursor) {
         params.set('cursor', cursor);
@@ -730,7 +768,7 @@ export function LibraryWorkspace({
 
       return params.toString();
     },
-    [sortOption, statusFilter, typeFilter],
+    [section, sortOption, statusFilter, typeFilter],
   );
 
   // Next keeps this page alive when leaving it: reload if the library changed
@@ -821,12 +859,7 @@ export function LibraryWorkspace({
     return () => {
       controller.abort();
     };
-  }, [
-    buildQueryString,
-    registerKnownMediaKeys,
-    showErrorToast,
-    t,
-  ]);
+  }, [buildQueryString, registerKnownMediaKeys, showErrorToast, t]);
 
   const handleCopyPublicUrl = useCallback(async () => {
     try {
@@ -989,6 +1022,7 @@ export function LibraryWorkspace({
           created,
           statusFilterRef.current,
           typeFilterRef.current,
+          sectionRef.current,
         )
       ) {
         setEntries((prev) => {
@@ -1008,11 +1042,13 @@ export function LibraryWorkspace({
     async (item: UnifiedMediaItem) => {
       const mediaKey = buildMediaKey(item.source, item.externalId, item.type);
       setAddingKeys((prev) => new Set(prev).add(mediaKey));
-      setStatusCounts((prev) => ({
-        ...prev,
-        all: prev.all + 1,
-        planned: prev.planned + 1,
-      }));
+      setSections(
+        updateCounts(item.type, (prev) => ({
+          ...prev,
+          all: prev.all + 1,
+          planned: prev.planned + 1,
+        })),
+      );
       setTypeCounts((prev) => ({
         ...prev,
         [item.type]: prev[item.type] + 1,
@@ -1034,11 +1070,13 @@ export function LibraryWorkspace({
         });
 
         if (!response.ok) {
-          setStatusCounts((prev) => ({
-            ...prev,
-            all: Math.max(0, prev.all - 1),
-            planned: Math.max(0, prev.planned - 1),
-          }));
+          setSections(
+            updateCounts(item.type, (prev) => ({
+              ...prev,
+              all: Math.max(0, prev.all - 1),
+              planned: Math.max(0, prev.planned - 1),
+            })),
+          );
           setTypeCounts((prev) => ({
             ...prev,
             [item.type]: Math.max(0, prev[item.type] - 1),
@@ -1057,33 +1095,39 @@ export function LibraryWorkspace({
         const created = (await response.json()) as UserEntryDTO;
 
         if (created.score !== null) {
-          setStatsSummary((prev) => {
-            const nextRatedCount = prev.ratedCount + 1;
-            const nextScoreSum = prev.scoreSum + (created.score ?? 0);
-            return {
-              ...prev,
-              ratedCount: nextRatedCount,
-              scoreSum: nextScoreSum,
-              averageScore: computeAverageScore(nextScoreSum, nextRatedCount),
-            };
-          });
+          setSections(
+            updateStats(item.type, (prev) => {
+              const nextRatedCount = prev.ratedCount + 1;
+              const nextScoreSum = prev.scoreSum + (created.score ?? 0);
+              return {
+                ...prev,
+                ratedCount: nextRatedCount,
+                scoreSum: nextScoreSum,
+                averageScore: computeAverageScore(nextScoreSum, nextRatedCount),
+              };
+            }),
+          );
         }
 
         if (created.status !== 'planned') {
-          setStatusCounts((prev) => ({
-            ...prev,
-            planned: Math.max(0, prev.planned - 1),
-            [created.status]: prev[created.status] + 1,
-          }));
+          setSections(
+            updateCounts(item.type, (prev) => ({
+              ...prev,
+              planned: Math.max(0, prev.planned - 1),
+              [created.status]: prev[created.status] + 1,
+            })),
+          );
         }
 
         applyCreatedEntry(created);
       } catch {
-        setStatusCounts((prev) => ({
-          ...prev,
-          all: Math.max(0, prev.all - 1),
-          planned: Math.max(0, prev.planned - 1),
-        }));
+        setSections(
+          updateCounts(item.type, (prev) => ({
+            ...prev,
+            all: Math.max(0, prev.all - 1),
+            planned: Math.max(0, prev.planned - 1),
+          })),
+        );
         setTypeCounts((prev) => ({
           ...prev,
           [item.type]: Math.max(0, prev[item.type] - 1),
@@ -1097,11 +1141,7 @@ export function LibraryWorkspace({
         });
       }
     },
-    [
-      applyCreatedEntry,
-      showErrorToast,
-      t,
-    ],
+    [applyCreatedEntry, showErrorToast, t],
   );
 
   const handleUpdateEntry = useCallback(
@@ -1142,14 +1182,15 @@ export function LibraryWorkspace({
         trackedScoreRef.current.set(entryId, current.score);
       }
 
-      transitionStatusCount(entryId, optimisticResult.nextEntry.status);
+      transitionStatusCount(optimisticResult.nextEntry);
       transitionWatchedCount(optimisticResult.nextEntry);
-      transitionScoreSummary(entryId, optimisticResult.nextEntry.score);
+      transitionScoreSummary(optimisticResult.nextEntry);
 
       const remainsVisible = entryMatchesActiveFilters(
         optimisticResult.nextEntry,
         statusFilterRef.current,
         typeFilterRef.current,
+        sectionRef.current,
       );
 
       const nextList = remainsVisible
@@ -1168,15 +1209,16 @@ export function LibraryWorkspace({
         patchQueuesRef.current.get(entryId) ?? Promise.resolve();
 
       const restoreConfirmedEntry = (fallbackConfirmed: UserEntryDTO) => {
-        transitionStatusCount(entryId, fallbackConfirmed.status);
+        transitionStatusCount(fallbackConfirmed);
         transitionWatchedCount(fallbackConfirmed);
-        transitionScoreSummary(entryId, fallbackConfirmed.score);
+        transitionScoreSummary(fallbackConfirmed);
 
         setEntries((prev) => {
           const matchesNow = entryMatchesActiveFilters(
             fallbackConfirmed,
             statusFilterRef.current,
             typeFilterRef.current,
+            sectionRef.current,
           );
           const alreadyPresent = prev.some((item) => item.id === entryId);
 
@@ -1237,14 +1279,15 @@ export function LibraryWorkspace({
             const remaining =
               (pendingMutationsCountRef.current.get(entryId) ?? 1) - 1;
             if (remaining <= 0) {
-              transitionStatusCount(entryId, serverConfirmed.status);
+              transitionStatusCount(serverConfirmed);
               transitionWatchedCount(serverConfirmed);
-              transitionScoreSummary(entryId, serverConfirmed.score);
+              transitionScoreSummary(serverConfirmed);
               setEntries((prev) => {
                 const matchesNow = entryMatchesActiveFilters(
                   serverConfirmed,
                   statusFilterRef.current,
                   typeFilterRef.current,
+                  sectionRef.current,
                 );
                 let next: UserEntryDTO[];
                 if (matchesNow) {
@@ -1305,31 +1348,35 @@ export function LibraryWorkspace({
     trackedStatusRef.current.delete(entry.id);
     trackedWatchedRef.current.delete(entry.id);
     trackedScoreRef.current.delete(entry.id);
-    setStatusCounts((prev) => ({
-      ...prev,
-      all: Math.max(0, prev.all - 1),
-      [deletedStatus]: Math.max(0, prev[deletedStatus] - 1),
-    }));
+    setSections(
+      updateCounts(entry.media.type, (prev) => ({
+        ...prev,
+        all: Math.max(0, prev.all - 1),
+        [deletedStatus]: Math.max(0, prev[deletedStatus] - 1),
+      })),
+    );
     setTypeCounts((prev) => ({
       ...prev,
       [deletedType]: Math.max(0, prev[deletedType] - 1),
     }));
-    setStatsSummary((prev) => {
-      const nextRatedCount =
-        deletedScore !== null
-          ? Math.max(0, prev.ratedCount - 1)
-          : prev.ratedCount;
-      const nextScoreSum =
-        deletedScore !== null
-          ? Math.max(0, prev.scoreSum - deletedScore)
-          : prev.scoreSum;
-      return {
-        ...addWatched(prev, deletedWatched, -1),
-        ratedCount: nextRatedCount,
-        scoreSum: nextScoreSum,
-        averageScore: computeAverageScore(nextScoreSum, nextRatedCount),
-      };
-    });
+    setSections(
+      updateStats(entry.media.type, (prev) => {
+        const nextRatedCount =
+          deletedScore !== null
+            ? Math.max(0, prev.ratedCount - 1)
+            : prev.ratedCount;
+        const nextScoreSum =
+          deletedScore !== null
+            ? Math.max(0, prev.scoreSum - deletedScore)
+            : prev.scoreSum;
+        return {
+          ...addWatched(prev, deletedWatched, -1),
+          ratedCount: nextRatedCount,
+          scoreSum: nextScoreSum,
+          averageScore: computeAverageScore(nextScoreSum, nextRatedCount),
+        };
+      }),
+    );
     setKnownMediaKeys((prev) => {
       if (!prev.has(mediaKey)) {
         return prev;
@@ -1339,9 +1386,7 @@ export function LibraryWorkspace({
       return next;
     });
 
-    const remaining = entriesRef.current.filter(
-      (item) => item.id !== entry.id,
-    );
+    const remaining = entriesRef.current.filter((item) => item.id !== entry.id);
     entriesRef.current = remaining;
     setEntries(remaining);
   }, []);
@@ -1355,11 +1400,13 @@ export function LibraryWorkspace({
         return;
       }
 
-      setStatusCounts((prev) => ({
-        ...prev,
-        all: prev.all + 1,
-        [entry.status]: prev[entry.status] + 1,
-      }));
+      setSections(
+        updateCounts(entry.media.type, (prev) => ({
+          ...prev,
+          all: prev.all + 1,
+          [entry.status]: prev[entry.status] + 1,
+        })),
+      );
       setTypeCounts((prev) => ({
         ...prev,
         [entry.media.type]: prev[entry.media.type] + 1,
@@ -1447,31 +1494,35 @@ export function LibraryWorkspace({
         trackedStatusRef.current.set(entryId, latestConfirmed.status);
         trackedWatchedRef.current.set(entryId, countWatched(latestConfirmed));
         trackedScoreRef.current.set(entryId, latestConfirmed.score);
-        setStatusCounts((prev) => ({
-          ...prev,
-          all: prev.all + 1,
-          [latestConfirmed.status]: prev[latestConfirmed.status] + 1,
-        }));
+        setSections(
+          updateCounts(latestConfirmed.media.type, (prev) => ({
+            ...prev,
+            all: prev.all + 1,
+            [latestConfirmed.status]: prev[latestConfirmed.status] + 1,
+          })),
+        );
         setTypeCounts((prev) => ({
           ...prev,
           [latestConfirmed.media.type]: prev[latestConfirmed.media.type] + 1,
         }));
-        setStatsSummary((prev) => {
-          const nextRatedCount =
-            latestConfirmed.score !== null
-              ? prev.ratedCount + 1
-              : prev.ratedCount;
-          const nextScoreSum =
-            latestConfirmed.score !== null
-              ? prev.scoreSum + latestConfirmed.score
-              : prev.scoreSum;
-          return {
-            ...addWatched(prev, countWatched(latestConfirmed), 1),
-            ratedCount: nextRatedCount,
-            scoreSum: nextScoreSum,
-            averageScore: computeAverageScore(nextScoreSum, nextRatedCount),
-          };
-        });
+        setSections(
+          updateStats(latestConfirmed.media.type, (prev) => {
+            const nextRatedCount =
+              latestConfirmed.score !== null
+                ? prev.ratedCount + 1
+                : prev.ratedCount;
+            const nextScoreSum =
+              latestConfirmed.score !== null
+                ? prev.scoreSum + latestConfirmed.score
+                : prev.scoreSum;
+            return {
+              ...addWatched(prev, countWatched(latestConfirmed), 1),
+              ratedCount: nextRatedCount,
+              scoreSum: nextScoreSum,
+              averageScore: computeAverageScore(nextScoreSum, nextRatedCount),
+            };
+          }),
+        );
         registerKnownMediaKeys([latestConfirmed]);
 
         if (
@@ -1479,6 +1530,7 @@ export function LibraryWorkspace({
             latestConfirmed,
             statusFilterRef.current,
             typeFilterRef.current,
+            sectionRef.current,
           )
         ) {
           setEntries((prev) => {
@@ -1559,13 +1611,50 @@ export function LibraryWorkspace({
     }
   }
 
+  function handleSectionChange(next: SiteSection) {
+    setIsFriendsView(false);
+    if (next === section) {
+      return;
+    }
+    setSection(next);
+    setStatusFilter('all');
+    setTypeFilter('all');
+    setLocalQuery('');
+    // Nothing of the previous section stays while the next one loads.
+    entriesRef.current = [];
+    setEntries([]);
+    setNextCursor(null);
+    setIsLoadingFilter(true);
+
+    const params = new URLSearchParams(window.location.search);
+    if (next === 'entertainment') {
+      params.delete('section');
+    } else {
+      params.set('section', next);
+    }
+    const query = params.toString();
+    window.history.replaceState(
+      null,
+      '',
+      `${window.location.pathname}${query ? `?${query}` : ''}`,
+    );
+  }
+
   function handleFocusSearchMobile() {
     setIsSpotlightOpen(true);
   }
 
   const statusTabs: { value: StatusFilter; label: string }[] = [
     { value: 'all', label: t.common.statuses.all },
-    { value: 'watching', label: t.common.statuses.watching },
+    {
+      value: 'watching',
+      label:
+        section === 'books'
+          ? t.common.statuses.reading
+          : section === 'games'
+            ? t.common.statuses.playing
+            : t.common.statuses.watching,
+    },
     { value: 'completed', label: t.common.statuses.completedPlural },
     { value: 'planned', label: t.common.statuses.plannedPlural },
     { value: 'dropped', label: t.common.statuses.droppedPlural },
@@ -1592,15 +1681,6 @@ export function LibraryWorkspace({
       label: t.common.formats.anime,
       count: typeCounts.anime,
     },
-    ...(BOOKS_IN_LIBRARY
-      ? [
-          {
-            value: 'book' as const,
-            label: t.common.formats.books,
-            count: typeCounts.book,
-          },
-        ]
-      : []),
   ];
 
   const sortOptions: { value: SortOption; label: string }[] = [
@@ -1615,9 +1695,45 @@ export function LibraryWorkspace({
     : t.library.publicProfile;
   const totalForFormatBar = Math.max(
     1,
-    typeCounts.movie + typeCounts.tv + typeCounts.anime + typeCounts.book,
+    typeCounts.movie + typeCounts.tv + typeCounts.anime,
   );
   const hasAnyEntries = statusCounts.all > 0;
+  // Clearing empties every section, so it counts them all.
+  const libraryTotal = Object.values(typeCounts).reduce(
+    (sum, count) => sum + count,
+    0,
+  );
+  const summary: { label: string; value: string; isScore?: boolean }[] = [
+    ...(section === 'books'
+      ? [
+          { label: t.books.read, count: statsSummary.totalBooksRead },
+          { label: t.books.pagesRead, count: statsSummary.totalPagesRead },
+        ]
+      : section === 'games'
+        ? [{ label: t.games.completed, count: statusCounts.completed }]
+        : [
+            {
+              label: t.library.moviesWatched,
+              count: statsSummary.totalMoviesWatched,
+            },
+            {
+              label: t.library.episodesAccumulated,
+              count: statsSummary.totalEpisodesWatched,
+            },
+          ]
+    ).map(({ label, count }) => ({
+      label,
+      value: count.toLocaleString(intlLocale),
+    })),
+    {
+      label: t.library.averageScoreLabel,
+      value:
+        statsSummary.averageScore !== null
+          ? `★ ${statsSummary.averageScore.toFixed(1)}`
+          : '—',
+      isScore: true,
+    },
+  ];
   const hasAvatarImage =
     Boolean(profileUser.avatarUrl) && failedAvatarUrl !== profileUser.avatarUrl;
   const activeMobileFiltersCount =
@@ -1649,6 +1765,7 @@ export function LibraryWorkspace({
           <div className="hidden min-w-0 flex-1 items-center justify-start pl-4 lg:flex">
             <div className="w-full max-w-xl">
               <SpotlightSearchTrigger
+                section={section}
                 onClick={() => setIsSpotlightOpen(true)}
               />
             </div>
@@ -1669,6 +1786,13 @@ export function LibraryWorkspace({
           </div>
         </div>
       </header>
+      {LIBRARY_SECTIONS.length > 1 ? (
+        <SectionTabs
+          active={section}
+          sections={LIBRARY_SECTIONS}
+          onSelect={handleSectionChange}
+        />
+      ) : null}
 
       <div className="mx-auto flex w-full min-w-0 max-w-[1920px] flex-1">
         {/* Desktop Refined Editorial Sidebar (256px) */}
@@ -1731,7 +1855,9 @@ export function LibraryWorkspace({
                       onClick={() => void handleCopyPublicUrl()}
                       aria-label={t.library.copyLinkAria}
                       title={
-                        copiedProfileLink ? t.library.copied : t.library.copyLink
+                        copiedProfileLink
+                          ? t.library.copied
+                          : t.library.copyLink
                       }
                       className={`inline-flex h-9 min-w-0 items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-semibold transition ${
                         copiedProfileLink
@@ -1884,137 +2010,102 @@ export function LibraryWorkspace({
               </nav>
 
               {/* Format Navigation */}
-              <nav
-                aria-label={t.library.formatSectionTitle}
-                className="space-y-1"
-              >
-                <p className="px-2.5 pb-1 text-xs font-semibold text-ink-muted">
-                  {t.library.formatSectionTitle}
-                </p>
-                {typeFilters.map((format) => {
-                  const isActive = typeFilter === format.value;
-                  return (
-                    <button
-                      key={format.value}
-                      type="button"
-                      aria-pressed={isActive}
-                      onClick={() => {
-                        setIsFriendsView(false);
-                        setTypeFilter(format.value);
-                      }}
-                      className={`relative flex h-9 w-full items-center justify-between rounded-xl px-2.5 text-xs font-medium leading-none transition ${
-                        isActive
-                          ? 'bg-surface font-semibold text-ink ring-1 ring-line-strong'
-                          : 'text-ink-secondary hover:bg-surface/70 hover:text-ink'
-                      }`}
-                    >
-                      <span className="inline-flex items-center gap-2.5 truncate">
-                        <span
-                          className={`h-2 w-2 shrink-0 rounded-full ${FORMAT_DOT_CLASSES[format.value]}`}
-                        />
-                        <span className="truncate">{format.label}</span>
-                      </span>
-                      <span className="text-xs tabular-nums text-ink-muted">
-                        {format.count}
-                      </span>
-                    </button>
-                  );
-                })}
-              </nav>
+              {section === 'entertainment' ? (
+                <nav
+                  aria-label={t.library.formatSectionTitle}
+                  className="space-y-1"
+                >
+                  <p className="px-2.5 pb-1 text-xs font-semibold text-ink-muted">
+                    {t.library.formatSectionTitle}
+                  </p>
+                  {typeFilters.map((format) => {
+                    const isActive = typeFilter === format.value;
+                    return (
+                      <button
+                        key={format.value}
+                        type="button"
+                        aria-pressed={isActive}
+                        onClick={() => {
+                          setIsFriendsView(false);
+                          setTypeFilter(format.value);
+                        }}
+                        className={`relative flex h-9 w-full items-center justify-between rounded-xl px-2.5 text-xs font-medium leading-none transition ${
+                          isActive
+                            ? 'bg-surface font-semibold text-ink ring-1 ring-line-strong'
+                            : 'text-ink-secondary hover:bg-surface/70 hover:text-ink'
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-2.5 truncate">
+                          <span
+                            className={`h-2 w-2 shrink-0 rounded-full ${FORMAT_DOT_CLASSES[format.value]}`}
+                          />
+                          <span className="truncate">{format.label}</span>
+                        </span>
+                        <span className="text-xs tabular-nums text-ink-muted">
+                          {format.count}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </nav>
+              ) : null}
             </div>
 
             {/* Compact Summary Footer */}
             <div className="mt-6 space-y-3 border-t border-line pt-4">
               <dl className="space-y-1.5 text-sm">
-                <div className="flex items-baseline justify-between gap-3">
-                  <dt className="text-ink-secondary">
-                    {t.library.moviesWatched}
-                  </dt>
-                  <dd className="font-bold tabular-nums text-ink">
-                    {statsSummary.totalMoviesWatched.toLocaleString(intlLocale)}
-                  </dd>
-                </div>
-                <div className="flex items-baseline justify-between gap-3">
-                  <dt className="text-ink-secondary">
-                    {t.library.episodesAccumulated}
-                  </dt>
-                  <dd className="font-bold tabular-nums text-ink">
-                    {statsSummary.totalEpisodesWatched.toLocaleString(
-                      intlLocale,
-                    )}
-                  </dd>
-                </div>
-                {BOOKS_IN_LIBRARY ? (
-                  <>
-                    <div className="flex items-baseline justify-between gap-3">
-                      <dt className="text-ink-secondary">{t.books.read}</dt>
-                      <dd className="font-bold tabular-nums text-ink">
-                        {statsSummary.totalBooksRead.toLocaleString(intlLocale)}
-                      </dd>
-                    </div>
-                    <div className="flex items-baseline justify-between gap-3">
-                      <dt className="text-ink-secondary">{t.books.pagesRead}</dt>
-                      <dd className="font-bold tabular-nums text-ink">
-                        {statsSummary.totalPagesRead.toLocaleString(intlLocale)}
-                      </dd>
-                    </div>
-                  </>
-                ) : null}
-                <div className="flex items-baseline justify-between gap-3">
-                  <dt className="text-ink-secondary">
-                    {t.library.averageScoreLabel}
-                  </dt>
-                  <dd className="font-bold tabular-nums text-gold">
-                    {statsSummary.averageScore !== null
-                      ? `★ ${statsSummary.averageScore.toFixed(1)}`
-                      : '—'}
-                  </dd>
-                </div>
+                {summary.map(({ label, value, isScore }) => (
+                  <div
+                    key={label}
+                    className="flex items-baseline justify-between gap-3"
+                  >
+                    <dt className="text-ink-secondary">{label}</dt>
+                    <dd
+                      className={`font-bold tabular-nums ${isScore ? 'text-gold' : 'text-ink'}`}
+                    >
+                      {value}
+                    </dd>
+                  </div>
+                ))}
               </dl>
 
-              <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-subtle">
-                {hasAnyEntries ? (
-                  <>
-                    {typeCounts.movie > 0 ? (
-                      <div
-                        className="bg-format-movie transition-all"
-                        style={{
-                          width: `${(typeCounts.movie / totalForFormatBar) * 100}%`,
-                        }}
-                      />
-                    ) : null}
-                    {typeCounts.tv > 0 ? (
-                      <div
-                        className="bg-format-tv transition-all"
-                        style={{
-                          width: `${(typeCounts.tv / totalForFormatBar) * 100}%`,
-                        }}
-                      />
-                    ) : null}
-                    {typeCounts.anime > 0 ? (
-                      <div
-                        className="bg-format-anime transition-all"
-                        style={{
-                          width: `${(typeCounts.anime / totalForFormatBar) * 100}%`,
-                        }}
-                      />
-                    ) : null}
-                    {typeCounts.book > 0 ? (
-                      <div
-                        className="bg-format-book transition-all"
-                        style={{
-                          width: `${(typeCounts.book / totalForFormatBar) * 100}%`,
-                        }}
-                      />
-                    ) : null}
-                  </>
-                ) : null}
-              </div>
+              {section === 'entertainment' ? (
+                <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-subtle">
+                  {hasAnyEntries ? (
+                    <>
+                      {typeCounts.movie > 0 ? (
+                        <div
+                          className="bg-format-movie transition-all"
+                          style={{
+                            width: `${(typeCounts.movie / totalForFormatBar) * 100}%`,
+                          }}
+                        />
+                      ) : null}
+                      {typeCounts.tv > 0 ? (
+                        <div
+                          className="bg-format-tv transition-all"
+                          style={{
+                            width: `${(typeCounts.tv / totalForFormatBar) * 100}%`,
+                          }}
+                        />
+                      ) : null}
+                      {typeCounts.anime > 0 ? (
+                        <div
+                          className="bg-format-anime transition-all"
+                          style={{
+                            width: `${(typeCounts.anime / totalForFormatBar) * 100}%`,
+                          }}
+                        />
+                      ) : null}
+                    </>
+                  ) : null}
+                </div>
+              ) : null}
 
-              {hasAnyEntries ? (
+              {libraryTotal > 0 ? (
                 <ClearLibraryButton
                   variant="sidebar"
-                  total={statusCounts.all}
+                  total={libraryTotal}
                   onClear={handleClearLibrary}
                 />
               ) : null}
@@ -2026,38 +2117,28 @@ export function LibraryWorkspace({
         <main className="flex min-w-0 w-full flex-1 flex-col gap-4 px-4 pt-4 sm:px-6 lg:gap-5 lg:px-8 lg:pt-6">
           {/* Mobile Spotlight Search Trigger */}
           <div className="lg:hidden">
-            <SpotlightSearchTrigger onClick={() => setIsSpotlightOpen(true)} />
+            <SpotlightSearchTrigger
+              section={section}
+              onClick={() => setIsSpotlightOpen(true)}
+            />
           </div>
 
           {/* Mobile Compact Summary & Share Strip */}
           <div className="velvet-surface flex min-w-0 items-center justify-between gap-2.5 rounded-2xl px-3.5 py-2.5 lg:hidden">
             <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-              <span className="inline-flex min-w-0 items-baseline gap-1.5">
-                <span className="text-ink-muted">
-                  {t.library.moviesWatched}
+              {summary.map(({ label, value, isScore }) => (
+                <span
+                  key={label}
+                  className="inline-flex min-w-0 items-baseline gap-1.5"
+                >
+                  <span className="text-ink-muted">{label}</span>
+                  <span
+                    className={`font-bold tabular-nums ${isScore ? 'text-gold' : 'text-ink'}`}
+                  >
+                    {value}
+                  </span>
                 </span>
-                <span className="font-bold tabular-nums text-ink">
-                  {statsSummary.totalMoviesWatched.toLocaleString(intlLocale)}
-                </span>
-              </span>
-              <span className="inline-flex min-w-0 items-baseline gap-1.5">
-                <span className="text-ink-muted">
-                  {t.library.episodesAccumulated}
-                </span>
-                <span className="font-bold tabular-nums text-ink">
-                  {statsSummary.totalEpisodesWatched.toLocaleString(intlLocale)}
-                </span>
-              </span>
-              <span className="inline-flex min-w-0 items-baseline gap-1.5">
-                <span className="text-ink-muted">
-                  {t.library.averageScoreLabel}
-                </span>
-                <span className="font-bold tabular-nums text-gold">
-                  {statsSummary.averageScore !== null
-                    ? `★ ${statsSummary.averageScore.toFixed(1)}`
-                    : '—'}
-                </span>
-              </span>
+              ))}
             </div>
 
             <button
@@ -2155,10 +2236,10 @@ export function LibraryWorkspace({
                         <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent-bright" />
                         {t.library.updating}
                       </span>
-                    ) : hasAnyEntries ? (
+                    ) : libraryTotal > 0 ? (
                       <ClearLibraryButton
                         variant="toolbar"
-                        total={statusCounts.all}
+                        total={libraryTotal}
                         onClear={handleClearLibrary}
                       />
                     ) : null}
@@ -2449,21 +2530,25 @@ export function LibraryWorkspace({
                   </div>
                 ) : visibleEntries.length === 0 && !isEmptyShelf ? (
                   <div className="velvet-surface flex flex-col items-center justify-center rounded-3xl px-4 py-12 text-center sm:px-8 sm:py-14">
-                    {hasAnyEntries ? (
+                    {hasAnyEntries || section !== 'entertainment' ? (
                       <EmptyStateArt variant="frame" className="h-24 w-24" />
                     ) : null}
                     <p className="mt-4 font-display text-xl font-bold text-ink sm:text-2xl">
                       {!hasAnyEntries
-                        ? t.library.empty.libraryTitle
+                        ? section === 'entertainment'
+                          ? t.library.empty.libraryTitle
+                          : t[section].emptyTitle
                         : t.library.empty.filteredTitle}
                     </p>
                     <p className="mt-1.5 max-w-md text-sm leading-relaxed text-ink-secondary">
                       {!hasAnyEntries
-                        ? t.library.empty.libraryHint
+                        ? section === 'entertainment'
+                          ? t.library.empty.libraryHint
+                          : t[section].emptyHint
                         : t.library.empty.filteredHint}
                     </p>
 
-                    {hasAnyEntries ? null : (
+                    {hasAnyEntries || section !== 'entertainment' ? null : (
                       <LibrarySuggestions
                         pool={recommendations}
                         setIndex={suggestionsSetIndex}
@@ -2550,7 +2635,11 @@ export function LibraryWorkspace({
                             entry={entry}
                             variant={gridViewMode}
                             onUpdate={handleUpdateEntry}
-                            onOpenDetail={(clicked) => setSelectedEntryId(clicked.id)}
+                            onOpenDetail={(clicked) =>
+                              setSelectedEntryId(clicked.id)
+                            }
+                            onOpenGame={setOpenGame}
+                            isCaseOut={openGame?.id === entry.media.externalId}
                           />
                         )}
                       />
@@ -2620,43 +2709,45 @@ export function LibraryWorkspace({
               </div>
 
               {/* Format selection */}
-              <div className="space-y-2">
-                <p className="text-xs font-semibold text-ink-muted">
-                  {t.library.formatSectionTitle}
-                </p>
-                <div className="grid grid-cols-2 gap-2">
-                  {typeFilters.map((format) => {
-                    const isActive = typeFilter === format.value;
-                    return (
-                      <button
-                        key={format.value}
-                        type="button"
-                        aria-pressed={isActive}
-                        onClick={() => setTypeFilter(format.value)}
-                        className={`flex h-10 items-center justify-between rounded-xl border px-3 text-xs font-semibold transition ${
-                          isActive
-                            ? 'border-accent bg-accent text-accent-ink'
-                            : 'border-line-strong bg-surface text-ink shadow-xs dark:bg-canvas'
-                        }`}
-                      >
-                        <span className="inline-flex items-center gap-2 truncate">
-                          <span
-                            className={`h-2 w-2 shrink-0 rounded-full ${
-                              isActive
-                                ? 'bg-accent-ink'
-                                : FORMAT_DOT_CLASSES[format.value]
-                            }`}
-                          />
-                          <span className="truncate">{format.label}</span>
-                        </span>
-                        <span className="text-xs tabular-nums opacity-80">
-                          {format.count}
-                        </span>
-                      </button>
-                    );
-                  })}
+              {section === 'entertainment' ? (
+                <div className="space-y-2">
+                  <p className="text-xs font-semibold text-ink-muted">
+                    {t.library.formatSectionTitle}
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {typeFilters.map((format) => {
+                      const isActive = typeFilter === format.value;
+                      return (
+                        <button
+                          key={format.value}
+                          type="button"
+                          aria-pressed={isActive}
+                          onClick={() => setTypeFilter(format.value)}
+                          className={`flex h-10 items-center justify-between rounded-xl border px-3 text-xs font-semibold transition ${
+                            isActive
+                              ? 'border-accent bg-accent text-accent-ink'
+                              : 'border-line-strong bg-surface text-ink shadow-xs dark:bg-canvas'
+                          }`}
+                        >
+                          <span className="inline-flex items-center gap-2 truncate">
+                            <span
+                              className={`h-2 w-2 shrink-0 rounded-full ${
+                                isActive
+                                  ? 'bg-accent-ink'
+                                  : FORMAT_DOT_CLASSES[format.value]
+                              }`}
+                            />
+                            <span className="truncate">{format.label}</span>
+                          </span>
+                          <span className="text-xs tabular-nums opacity-80">
+                            {format.count}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
+              ) : null}
 
               {/* Sort selection */}
               <div className="space-y-2">
@@ -2740,7 +2831,7 @@ export function LibraryWorkspace({
                   onClick={() => {
                     setTypeFilter('all');
                     setSortOption('updated_desc');
-                    handleViewModeChange('gallery');
+                    handleViewModeChange(isBooksView ? 'shelf' : 'gallery');
                   }}
                   className="inline-flex h-11 items-center justify-center rounded-xl border border-line-strong bg-surface text-xs font-semibold text-ink shadow-xs transition hover:border-accent-bright/60 hover:bg-elevated dark:bg-elevated"
                 >
@@ -2956,7 +3047,8 @@ export function LibraryWorkspace({
       {/* Global Spotlight Search Modal */}
       <MediaSearchBar
         hideTrigger
-        initialType={isBooksView ? 'book' : 'all'}
+        section={section}
+        onOpenGame={setOpenGame}
         isOpen={isSpotlightOpen}
         onOpenChange={setIsSpotlightOpen}
         existingMediaKeys={knownMediaKeys}
@@ -2980,6 +3072,15 @@ export function LibraryWorkspace({
           onClosed={() => setOpenBookId(null)}
           onSave={handleUpdateEntry}
           onDelete={handleDeleteEntry}
+        />
+      ) : null}
+
+      {openGame ? (
+        <GameStage
+          key={openGame.id}
+          game={openGame}
+          onClosed={() => setOpenGame(null)}
+          onLibraryChange={handleLibraryChange}
         />
       ) : null}
 

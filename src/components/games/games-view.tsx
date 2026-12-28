@@ -9,7 +9,6 @@ import { SiteHeader } from '@/components/shared/site-header';
 import type { GameItem } from '@/types/games';
 import { GameCaseFront, GameCaseSpine } from './game-case-front';
 import { GameStage } from './game-stage';
-import './games.css';
 
 function GameRow({
   title,

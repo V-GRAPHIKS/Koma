@@ -2,7 +2,13 @@
 
 import { useCallback, useState } from 'react';
 import { BookStage } from '@/components/books/book-stage';
+import {
+  LandingLibraryButton,
+  type LibraryChangeHandler,
+} from '@/components/home/landing-library-button';
 import { useI18n } from '@/components/providers/preferences-provider';
+import { GAMES_IN_LIBRARY } from '@/lib/games/library-support';
+import { toMediaItem } from '@/lib/games/media-item';
 import { getGamePlatform } from '@/lib/games/platforms';
 import type { GameDetails, GameItem } from '@/types/games';
 import { GameCaseFront, GameCaseSpine } from './game-case-front';
@@ -41,7 +47,7 @@ function Leaflet({
       value: platform ? t.games.platforms[platform] : null,
     },
     { label: t.games.released, value: game.releaseYear },
-    { label: t.games.studio, value: game.studio },
+    { label: t.games.studio, value: game.studio ?? details?.studio },
     { label: t.games.genre, value: details?.genres.join(', ') },
   ].filter((fact) => fact.value);
   const picture = details?.images[0]?.thumbnailUrl;
@@ -95,9 +101,12 @@ function Leaflet({
 export function GameStage({
   game,
   onClosed,
+  onLibraryChange,
 }: {
   game: GameItem;
   onClosed: () => void;
+  /** For the library page, which updates in place instead of reloading. */
+  onLibraryChange?: LibraryChangeHandler;
 }) {
   const { t } = useI18n();
   const { details, isLoading } = useGameDetails(game.id);
@@ -151,6 +160,14 @@ export function GameStage({
             {isLoading || hasMedia ? null : (
               <p className="game-tray-hint">{t.games.noMedia}</p>
             )}
+            {GAMES_IN_LIBRARY ? (
+              <div className="text-center">
+                <LandingLibraryButton
+                  item={toMediaItem(game)}
+                  onChange={onLibraryChange}
+                />
+              </div>
+            ) : null}
           </div>
         }
       />

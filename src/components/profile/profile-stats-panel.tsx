@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { useI18n } from '@/components/providers/preferences-provider';
 import { CINEMA_EASE } from '@/components/shared/motion-primitives';
 import { BOOKS_IN_LIBRARY } from '@/lib/books/library-support';
+import { GAMES_IN_LIBRARY } from '@/lib/games/library-support';
 import type { UserProfileStatsDTO } from '@/types/media';
 
 interface ProfileStatsPanelProps {
@@ -324,6 +325,16 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
                     label: formats.books,
                     count: byType.book,
                     colorClass: 'bg-format-book',
+                  },
+                ]
+              : []),
+            ...(GAMES_IN_LIBRARY
+              ? [
+                  {
+                    key: 'game',
+                    label: formats.games,
+                    count: byType.game,
+                    colorClass: 'bg-format-game',
                   },
                 ]
               : []),

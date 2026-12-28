@@ -34,6 +34,7 @@ export async function GET(request: NextRequest) {
   const parsed = listEntriesQuerySchema.safeParse({
     status: searchParams.get('status'),
     type: searchParams.get('type'),
+    section: searchParams.get('section'),
     sort: searchParams.get('sort'),
     order: searchParams.get('order'),
     limit: searchParams.get('limit'),

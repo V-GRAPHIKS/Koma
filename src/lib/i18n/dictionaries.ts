@@ -37,12 +37,15 @@ export const dictionaries: Record<Locale, Dictionary> = {
         tvPlural: 'Séries',
         anime: 'Anime',
         book: 'Livro',
+        game: 'Jogo',
+        games: 'Jogos',
         books: 'Livros',
       },
       statuses: {
         all: 'Todos',
         watching: 'A ver',
         reading: 'A ler',
+        playing: 'A jogar',
         completed: 'Concluído',
         completedPlural: 'Concluídos',
         planned: 'Planeado',
@@ -85,6 +88,11 @@ export const dictionaries: Record<Locale, Dictionary> = {
       books: 'Livros',
     },
     games: {
+      completed: 'Jogos terminados',
+      markPlayed: 'Já joguei',
+      markPlayedAriaPrefix: 'Marcar como jogado:',
+      emptyTitle: 'Ainda não tens jogos',
+      emptyHint: 'Pesquisa um jogo e junta a primeira caixa à tua coleção.',
       searchPlaceholder: 'Pesquisar jogos…',
       searchAria: 'Pesquisa de jogos',
       searchHint: 'Escreve pelo menos 2 caracteres e escolhe um jogo para abrir a caixa.',
@@ -120,6 +128,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
       unavailableHint: 'O catálogo não respondeu. Tenta novamente daqui a pouco.',
     },
     books: {
+      emptyTitle: 'Ainda não tens livros',
+      emptyHint: 'Pesquisa um livro e põe o primeiro na tua estante.',
       title: 'Livros em destaque',
       subtitle:
         'Romances, mangá, programação, culinária e muito mais. Escolhe uma lombada para abrir o livro.',
@@ -1100,12 +1110,15 @@ export const dictionaries: Record<Locale, Dictionary> = {
         tvPlural: 'TV Series',
         anime: 'Anime',
         book: 'Book',
+        game: 'Game',
+        games: 'Games',
         books: 'Books',
       },
       statuses: {
         all: 'All',
         watching: 'Watching',
         reading: 'Reading',
+        playing: 'Playing',
         completed: 'Completed',
         completedPlural: 'Completed',
         planned: 'Planned',
@@ -1148,6 +1161,11 @@ export const dictionaries: Record<Locale, Dictionary> = {
       books: 'Books',
     },
     games: {
+      completed: 'Games finished',
+      markPlayed: 'Played',
+      markPlayedAriaPrefix: 'Mark as played:',
+      emptyTitle: 'No games yet',
+      emptyHint: 'Search for a game and add the first case to your collection.',
       searchPlaceholder: 'Search games…',
       searchAria: 'Game search',
       searchHint: 'Type at least 2 characters and pick a game to open its case.',
@@ -1183,6 +1201,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
       unavailableHint: 'The catalogue did not answer. Try again in a while.',
     },
     books: {
+      emptyTitle: 'No books yet',
+      emptyHint: 'Search for a book and put the first one on your shelf.',
       title: 'Featured books',
       subtitle:
         'Novels, manga, programming, cooking and much more. Pick a spine to open the book.',

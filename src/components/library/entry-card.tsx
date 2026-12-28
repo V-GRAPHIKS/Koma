@@ -2,11 +2,15 @@
 
 import { motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
+import { GameCaseFront } from '@/components/games/game-case-front';
 import { useI18n } from '@/components/providers/preferences-provider';
 import { KomaLogo } from '@/components/shared/koma-logo';
 import { SPRING_SNAPPY } from '@/components/shared/motion-primitives';
 import { PosterImage } from '@/components/shared/poster-image';
 import type { MediaGridViewMode } from '@/components/shared/virtualized-media-grid';
+import { toGame } from '@/lib/games/media-item';
+import type { Dictionary } from '@/lib/i18n/types';
+import type { GameItem } from '@/types/games';
 import type { EntryStatus, MediaType, UserEntryDTO } from '@/types/media';
 
 /** Pages added by one click: a book has hundreds of them. */
@@ -20,12 +24,28 @@ export interface EntryOptimisticPatch {
   isFavorite?: boolean;
 }
 
+/** "Watching", in the words of each type of title. */
+export function getWatchingLabel(
+  type: MediaType,
+  statuses: Dictionary['common']['statuses'],
+): string {
+  return type === 'book'
+    ? statuses.reading
+    : type === 'game'
+      ? statuses.playing
+      : statuses.watching;
+}
+
 interface EntryCardProps {
   entry: UserEntryDTO;
   variant?: MediaGridViewMode;
   readOnly?: boolean;
   onUpdate?: (entryId: string, patch: EntryOptimisticPatch) => void;
   onOpenDetail?: (entry: UserEntryDTO) => void;
+  /** Opens the case of a game from its cover, instead of the details. */
+  onOpenGame?: (game: GameItem) => void;
+  /** The case is open on screen: its place stays empty meanwhile. */
+  isCaseOut?: boolean;
 }
 
 export const ENTRY_STATUS_STYLES: Record<EntryStatus, string> = {
@@ -44,6 +64,7 @@ export const MEDIA_TYPE_BADGE_STYLES: Record<MediaType, string> = {
   tv: 'border-format-tv/35 bg-format-tv-soft text-format-tv',
   anime: 'border-format-anime/35 bg-format-anime-soft text-format-anime',
   book: 'border-format-book/35 bg-format-book-soft text-format-book',
+  game: 'border-format-game/35 bg-format-game-soft text-format-game',
 };
 
 const FORMAT_DOT_CLASSES: Record<MediaType, string> = {
@@ -51,6 +72,7 @@ const FORMAT_DOT_CLASSES: Record<MediaType, string> = {
   tv: 'bg-format-tv',
   anime: 'bg-format-anime',
   book: 'bg-format-book',
+  game: 'bg-format-game',
 };
 
 const STATUS_DOT_CLASSES: Record<EntryStatus, string> = {
@@ -87,6 +109,8 @@ export function EntryCard({
   readOnly = false,
   onUpdate,
   onOpenDetail,
+  onOpenGame,
+  isCaseOut = false,
 }: EntryCardProps) {
   const { t } = useI18n();
   const { media } = entry;
@@ -97,16 +121,24 @@ export function EntryCard({
   // Only in the owner's library: the profile has a section for favourites.
   const showsFavorite = entry.isFavorite && !readOnly;
   const isCompleted = entry.status === 'completed';
-  // A film is either seen or not: no episode count to show.
-  const isMovie = media.type === 'movie';
+  // A film or a game is either finished or not: no episode count to show.
+  const isGame = media.type === 'game';
+  const isSingle = media.type === 'movie' || isGame;
+  const game = isGame ? toGame(media) : null;
   const isBook = media.type === 'book';
   const step = isBook ? BOOK_PAGE_STEP : 1;
-  const incrementLabel = isMovie ? t.library.card.markWatched : `+${step}`;
-  const incrementAriaPrefix = isMovie
-    ? t.library.card.markWatchedAriaPrefix
-    : isBook
-      ? t.books.incrementAriaPrefix
-      : t.library.card.incrementAriaPrefix;
+  const incrementLabel = isGame
+    ? t.games.markPlayed
+    : isSingle
+      ? t.library.card.markWatched
+      : `+${step}`;
+  const incrementAriaPrefix = isGame
+    ? t.games.markPlayedAriaPrefix
+    : isSingle
+      ? t.library.card.markWatchedAriaPrefix
+      : isBook
+        ? t.books.incrementAriaPrefix
+        : t.library.card.incrementAriaPrefix;
   const decrementAriaPrefix = isBook
     ? t.books.decrementAriaPrefix
     : t.library.card.decrementAriaPrefix;
@@ -168,18 +200,27 @@ export function EntryCard({
         : 0;
 
   const canOpenDetail = Boolean(onOpenDetail);
+  const handlePosterClick = () => {
+    if (game && onOpenGame) {
+      onOpenGame(game);
+    } else {
+      onOpenDetail?.(entry);
+    }
+  };
+  const caseOrigin = game
+    ? { 'data-cover': game.id, 'data-out': isCaseOut || undefined }
+    : {};
 
   const typeLabels: Record<MediaType, string> = {
     movie: t.common.formats.movie,
     tv: t.common.formats.tv,
     anime: t.common.formats.anime,
     book: t.common.formats.book,
+    game: t.common.formats.game,
   };
 
   const statusLabels: Record<EntryStatus, string> = {
-    watching: isBook
-      ? t.common.statuses.reading
-      : t.common.statuses.watching,
+    watching: getWatchingLabel(media.type, t.common.statuses),
     completed: t.common.statuses.completed,
     planned: t.common.statuses.planned,
     dropped: t.common.statuses.dropped,
@@ -228,30 +269,35 @@ export function EntryCard({
 
           <button
             type="button"
+            {...caseOrigin}
             disabled={!canOpenDetail}
-            onClick={() => onOpenDetail?.(entry)}
+            onClick={handlePosterClick}
             aria-label={posterAriaLabel}
-            className={`relative block h-full w-full text-left ${
+            className={`relative block h-full w-full text-left data-[out]:invisible ${
               canOpenDetail
                 ? 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent'
                 : 'cursor-default'
             }`}
           >
-            <PosterImage
-              src={media.posterUrl}
-              alt={media.title}
-              fill
-              sizes="(min-width: 1560px) 14vw, (min-width: 1024px) 17vw, (min-width: 760px) 24vw, (min-width: 540px) 32vw, 48vw"
-              className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
-              fallback={
-                <div className="bg-koma-grid flex h-full w-full flex-col items-center justify-center gap-2 bg-elevated px-3 text-center">
-                  <KomaLogo variant="mark" size="sm" className="opacity-55" />
-                  <span className="text-xs font-semibold text-ink-muted">
-                    {t.library.card.noPoster}
-                  </span>
-                </div>
-              }
-            />
+            {game ? (
+              <GameCaseFront game={game} />
+            ) : (
+              <PosterImage
+                src={media.posterUrl}
+                alt={media.title}
+                fill
+                sizes="(min-width: 1560px) 14vw, (min-width: 1024px) 17vw, (min-width: 760px) 24vw, (min-width: 540px) 32vw, 48vw"
+                className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                fallback={
+                  <div className="bg-koma-grid flex h-full w-full flex-col items-center justify-center gap-2 bg-elevated px-3 text-center">
+                    <KomaLogo variant="mark" size="sm" className="opacity-55" />
+                    <span className="text-xs font-semibold text-ink-muted">
+                      {t.library.card.noPoster}
+                    </span>
+                  </div>
+                }
+              />
+            )}
 
             {/* Subtle bottom vignette for legibility */}
             <div
@@ -261,14 +307,21 @@ export function EntryCard({
           </button>
 
           {/* On a narrow card, whatever does not fit goes to a second line. */}
-          <div className="pointer-events-none absolute inset-x-2 top-2 z-10 flex flex-wrap items-center justify-end gap-1">
+          <div
+            className={`pointer-events-none absolute inset-x-2 z-10 flex flex-wrap items-center justify-end gap-1 ${
+              // Under the printed band of a case, not over its name.
+              game ? 'top-[12%]' : 'top-2'
+            }`}
+          >
             {/* Top-left: ultra-clean format badge in dark velvet glass */}
-            <span className="velvet-glass-dark mr-auto inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2 text-xs font-semibold tracking-wide text-[#FFFFFA]/95">
-              <span
-                className={`h-1.5 w-1.5 shrink-0 rounded-full ${FORMAT_DOT_CLASSES[media.type]}`}
-              />
-              <span>{typeLabels[media.type]}</span>
-            </span>
+            {game ? null : (
+              <span className="velvet-glass-dark mr-auto inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2 text-xs font-semibold tracking-wide text-[#FFFFFA]/95">
+                <span
+                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${FORMAT_DOT_CLASSES[media.type]}`}
+                />
+                <span>{typeLabels[media.type]}</span>
+              </span>
+            )}
 
             {/* Top-right: Champagne Gold score seal + subtle review micro-icon */}
             {entry.score !== null ? (
@@ -323,7 +376,9 @@ export function EntryCard({
               )
             ) : null}
 
-            {showsFavorite ? <FavoriteMark className="h-6 w-6 shadow-md" /> : null}
+            {showsFavorite ? (
+              <FavoriteMark className="h-6 w-6 shadow-md" />
+            ) : null}
           </div>
 
           {/* Editable Quick Controls */}
@@ -333,10 +388,10 @@ export function EntryCard({
               <div className="pointer-events-none absolute inset-x-2 bottom-2.5 z-20 hidden translate-y-2 opacity-0 transition-all duration-200 ease-out group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100 md:block">
                 <div
                   className={`velvet-glass-dark pointer-events-auto flex h-11 items-center gap-1 rounded-xl border-white/25 px-1.5 ${
-                    isMovie ? 'justify-center' : 'justify-between'
+                    isSingle ? 'justify-center' : 'justify-between'
                   }`}
                 >
-                  {isMovie ? null : (
+                  {isSingle ? null : (
                     <>
                       <button
                         type="button"
@@ -361,7 +416,7 @@ export function EntryCard({
                   )}
 
                   <div className="flex shrink-0 items-center gap-1">
-                    {isMovie && !canIncrement ? null : (
+                    {isSingle && !canIncrement ? null : (
                       <button
                         type="button"
                         disabled={!canIncrement}
@@ -412,7 +467,7 @@ export function EntryCard({
                   >
                     {incrementLabel}
                   </button>
-                ) : isMovie ? null : (
+                ) : isSingle ? null : (
                   <span className="velvet-glass-dark pointer-events-none inline-flex h-10 items-center rounded-xl border-white/25 px-2 text-xs font-semibold tabular-nums text-[#FFFFFA]">
                     {progressText}
                   </span>
@@ -486,7 +541,7 @@ export function EntryCard({
             <span className="min-w-0 truncate">
               {statusLabels[entry.status]}
               {media.releaseYear ? ` · ${media.releaseYear}` : ''}
-              {!isMovie && (maxEpisodes !== null || entry.progress > 0)
+              {!isSingle && (maxEpisodes !== null || entry.progress > 0)
                 ? ` · ${progressText}`
                 : ''}
             </span>
@@ -508,10 +563,11 @@ export function EntryCard({
       {/* Crisp compact poster */}
       <button
         type="button"
+        {...caseOrigin}
         disabled={!canOpenDetail}
-        onClick={() => onOpenDetail?.(entry)}
+        onClick={handlePosterClick}
         aria-label={posterAriaLabel}
-        className={`relative aspect-[2/3] w-11 shrink-0 overflow-hidden rounded-lg border border-line bg-elevated text-left sm:w-12 ${
+        className={`relative aspect-[2/3] w-11 shrink-0 overflow-hidden rounded-lg border border-line bg-elevated text-left data-[out]:invisible sm:w-12 ${
           canOpenDetail
             ? 'cursor-pointer transition group-hover:border-accent-bright/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent'
             : 'cursor-default'
@@ -566,9 +622,7 @@ export function EntryCard({
           </span>
           <span className="truncate">{statusLabels[entry.status]}</span>
           {media.releaseYear ? (
-            <span className="shrink-0 tabular-nums">
-              · {media.releaseYear}
-            </span>
+            <span className="shrink-0 tabular-nums">· {media.releaseYear}</span>
           ) : null}
           {entry.score !== null ? (
             <span className="inline-flex shrink-0 items-center rounded border border-gold/30 bg-gold-soft px-1.5 py-0.5 text-xs font-bold leading-none tabular-nums text-gold sm:hidden">
@@ -586,7 +640,7 @@ export function EntryCard({
           {showsFavorite ? <FavoriteMark className="h-5 w-5" /> : null}
         </div>
 
-        {isMovie ? null : (
+        {isSingle ? null : (
           <div className="flex min-w-0 items-center gap-2">
             <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-subtle">
               <div
@@ -620,7 +674,7 @@ export function EntryCard({
 
         {!readOnly ? (
           <>
-            {isMovie ? null : (
+            {isSingle ? null : (
               <button
                 type="button"
                 disabled={!canDecrement}
@@ -631,7 +685,7 @@ export function EntryCard({
                 −
               </button>
             )}
-            {isMovie && !canIncrement ? null : (
+            {isSingle && !canIncrement ? null : (
               <button
                 type="button"
                 disabled={!canIncrement}

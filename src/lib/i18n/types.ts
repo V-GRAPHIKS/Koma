@@ -70,6 +70,8 @@ export interface Dictionary {
       tvPlural: string;
       anime: string;
       book: string;
+      game: string;
+      games: string;
       books: string;
     };
     statuses: {
@@ -77,6 +79,7 @@ export interface Dictionary {
       watching: string;
       /** "Watching", for a book. */
       reading: string;
+      playing: string;
       completed: string;
       completedPlural: string;
       planned: string;
@@ -119,6 +122,11 @@ export interface Dictionary {
     books: string;
   };
   games: {
+    completed: string;
+    markPlayed: string;
+    markPlayedAriaPrefix: string;
+    emptyTitle: string;
+    emptyHint: string;
     searchPlaceholder: string;
     searchAria: string;
     searchHint: string;
@@ -154,6 +162,8 @@ export interface Dictionary {
     unavailableHint: string;
   };
   books: {
+    emptyTitle: string;
+    emptyHint: string;
     title: string;
     subtitle: string;
     searchPlaceholder: string;

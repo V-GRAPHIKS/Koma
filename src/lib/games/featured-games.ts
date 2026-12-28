@@ -52,6 +52,12 @@ function withOriginalYear(game: GameItem): GameItem {
   return { ...game, releaseYear };
 }
 
+/** One game, or null when Steam does not show it. */
+export async function getGame(id: string): Promise<GameItem | null> {
+  const [game] = await fetchGames([Number(id)]);
+  return game ? withOriginalYear(game) : null;
+}
+
 export async function getClassicGames(): Promise<GameItem[]> {
   'use cache';
 

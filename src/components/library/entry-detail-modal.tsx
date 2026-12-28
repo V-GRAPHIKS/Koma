@@ -24,6 +24,7 @@ import type {
 import {
   BOOK_PAGE_STEP,
   ENTRY_STATUS_STYLES,
+  getWatchingLabel,
   MEDIA_TYPE_BADGE_STYLES,
   type EntryOptimisticPatch,
 } from './entry-card';
@@ -75,6 +76,7 @@ function EntryDetailModalContent({
   const { media } = entry;
   const maxEpisodes = media.totalEpisodes;
   const isBook = media.type === 'book';
+  const isSingle = media.type === 'movie' || media.type === 'game';
   const step = isBook ? BOOK_PAGE_STEP : 1;
   const isTmdbTv = media.source === 'tmdb' && media.type === 'tv';
   const cachedSeasons = isTmdbTv
@@ -105,12 +107,11 @@ function EntryDetailModalContent({
     tv: t.common.formats.tv,
     anime: t.common.formats.anime,
     book: t.common.formats.book,
+    game: t.common.formats.game,
   };
 
   const statusLabels: Record<EntryStatus, string> = {
-    watching: isBook
-      ? t.common.statuses.reading
-      : t.common.statuses.watching,
+    watching: getWatchingLabel(media.type, t.common.statuses),
     completed: t.common.statuses.completed,
     planned: t.common.statuses.planned,
     dropped: t.common.statuses.dropped,
@@ -561,7 +562,7 @@ function EntryDetailModalContent({
                   <h2 className="break-words font-display text-lg font-extrabold leading-snug tracking-tight text-ink">
                     {media.title}
                   </h2>
-                  {media.type === 'movie' ? null : (
+                  {isSingle ? null : (
                     <p className="text-xs text-ink-secondary">{lengthLabel}</p>
                   )}
                   <p className="text-xs text-ink-muted">
@@ -571,7 +572,7 @@ function EntryDetailModalContent({
               </div>
 
               {/* Progress Card in Left Column */}
-              {media.type === 'movie' ? null : (
+              {isSingle ? null : (
                 <div className="space-y-3 rounded-2xl border border-line bg-elevated/55 p-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span className="font-semibold text-ink-secondary">
@@ -697,7 +698,7 @@ function EntryDetailModalContent({
                   {media.title}
                 </h2>
                 <p className="text-xs text-ink-secondary">
-                  {media.type === 'movie' ? '' : `${lengthLabel} · `}
+                  {isSingle ? '' : `${lengthLabel} · `}
                   {t.detailModal.updatedOn} {formattedUpdated}
                 </p>
               </div>

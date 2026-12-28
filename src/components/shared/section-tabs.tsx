@@ -2,22 +2,42 @@
 
 import Link from 'next/link';
 import { useI18n } from '@/components/providers/preferences-provider';
+import type { SiteSection } from '@/types/media';
 
-export type SiteSection = 'entertainment' | 'games' | 'books';
+export type { SiteSection };
 
-const SECTIONS: readonly { key: SiteSection; href: string }[] = [
-  { key: 'entertainment', href: '/' },
-  { key: 'games', href: '/jogos' },
-  { key: 'books', href: '/livros' },
+const HREFS: Record<SiteSection, string> = {
+  entertainment: '/',
+  games: '/jogos',
+  books: '/livros',
+};
+const ALL_SECTIONS: readonly SiteSection[] = [
+  'entertainment',
+  'games',
+  'books',
 ];
 
 /**
  * Tabs of the site's sections. The active one takes the page colour and opens
- * towards it, so it reads as part of the content below.
+ * towards it, so it reads as part of the content below. With `onSelect` they
+ * switch in place instead of leaving the page.
  */
-export function SectionTabs({ active }: { active: SiteSection }) {
+export function SectionTabs({
+  active,
+  sections = ALL_SECTIONS,
+  onSelect,
+}: {
+  active: SiteSection;
+  sections?: readonly SiteSection[];
+  onSelect?: (section: SiteSection) => void;
+}) {
   const { t } = useI18n();
-  const activeIndex = SECTIONS.findIndex(({ key }) => key === active);
+  const activeIndex = sections.indexOf(active);
+  const share = 100 / sections.length;
+  const getTabClass = (key: SiteSection) =>
+    `flex h-full w-full items-center justify-center px-1 text-center font-display text-[11px] font-bold uppercase leading-none transition-colors focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent-bright sm:text-sm sm:tracking-[0.12em] ${
+      key === active ? 'text-ink' : 'text-accent-bright/85 hover:text-ink'
+    }`;
 
   return (
     <nav
@@ -30,11 +50,11 @@ export function SectionTabs({ active }: { active: SiteSection }) {
       />
       <div
         aria-hidden="true"
-        className="absolute inset-y-0 w-1/3 bg-canvas"
-        style={{ left: `${(activeIndex / SECTIONS.length) * 100}%` }}
+        className="absolute inset-y-0 bg-canvas"
+        style={{ left: `${activeIndex * share}%`, width: `${share}%` }}
       />
 
-      {SECTIONS.slice(1).map(({ key }, index) => {
+      {sections.slice(1).map((key, index) => {
         const isActiveEdge = index === activeIndex || index + 1 === activeIndex;
         return (
           <svg
@@ -45,15 +65,12 @@ export function SectionTabs({ active }: { active: SiteSection }) {
             className={`absolute inset-y-0 h-full w-7 -translate-x-1/2 sm:w-16 ${
               index < activeIndex ? '-scale-x-100' : ''
             }`}
-            style={{ left: `${((index + 1) / SECTIONS.length) * 100}%` }}
+            style={{ left: `${(index + 1) * share}%` }}
           >
             {isActiveEdge ? (
               <>
                 <rect width="64" height="56" className="fill-surface" />
-                <path
-                  d="M0 0C34 0 30 56 64 56H0Z"
-                  className="fill-canvas"
-                />
+                <path d="M0 0C34 0 30 56 64 56H0Z" className="fill-canvas" />
               </>
             ) : null}
             <path
@@ -67,20 +84,27 @@ export function SectionTabs({ active }: { active: SiteSection }) {
         );
       })}
 
-      <ul className="relative grid h-full grid-cols-3">
-        {SECTIONS.map(({ key, href }) => (
-          <li key={key} className="min-w-0">
-            <Link
-              href={href}
-              aria-current={key === active ? 'page' : undefined}
-              className={`flex h-full items-center justify-center px-1 text-center font-display text-[11px] font-bold uppercase leading-none transition-colors focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent-bright sm:text-sm sm:tracking-[0.12em] ${
-                key === active
-                  ? 'text-ink'
-                  : 'text-accent-bright/85 hover:text-ink'
-              }`}
-            >
-              {t.sections[key]}
-            </Link>
+      <ul className="relative flex h-full">
+        {sections.map((key) => (
+          <li key={key} className="min-w-0 flex-1">
+            {onSelect ? (
+              <button
+                type="button"
+                aria-pressed={key === active}
+                onClick={() => onSelect(key)}
+                className={getTabClass(key)}
+              >
+                {t.sections[key]}
+              </button>
+            ) : (
+              <Link
+                href={HREFS[key]}
+                aria-current={key === active ? 'page' : undefined}
+                className={getTabClass(key)}
+              >
+                {t.sections[key]}
+              </Link>
+            )}
           </li>
         ))}
       </ul>

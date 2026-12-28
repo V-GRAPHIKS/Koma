@@ -15,6 +15,7 @@ export interface GameItem {
 export interface GameDetails {
   summary: string | null;
   genres: string[];
+  studio: string | null;
   metacritic: number | null;
   pegi: string | null;
   trailer: { url: string; thumbnailUrl: string } | null;

@@ -58,6 +58,7 @@ const steamUrl = z.url().refine((url) => {
 const detailsSchema = z.object({
   short_description: z.string().nullish(),
   genres: z.array(z.object({ description: z.string() })).nullish(),
+  developers: z.array(z.string()).nullish(),
   metacritic: z.object({ score: z.number() }).nullish(),
   ratings: z
     .object({ pegi: z.object({ rating: z.string() }).nullish() })
@@ -159,6 +160,7 @@ export function toGameDetails(value: unknown): GameDetails {
   return {
     summary: data.short_description ? cleanText(data.short_description) : null,
     genres: (data.genres ?? []).slice(0, 3).map((genre) => genre.description),
+    studio: data.developers?.[0] ?? null,
     metacritic: data.metacritic?.score ?? null,
     pegi: data.ratings?.pegi?.rating ?? null,
     trailer: movie?.hls_h264

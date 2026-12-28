@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import { getGamePlatform } from '@/lib/games/platforms';
 import type { GameItem, GamePlatform } from '@/types/games';
+import './games.css';
 
 function PlayStationSymbol() {
   return (
