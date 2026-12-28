@@ -16,6 +16,7 @@ import {
   hasPersonalData,
   type LibraryChangeHandler,
 } from '@/components/home/landing-library-button';
+import { LandingDetailsDialog } from '@/components/home/landing-details-dialog';
 import { useReloadRotationIndex } from '@/components/home/use-reload-rotation';
 import { useI18n } from '@/components/providers/preferences-provider';
 import { AccountMenu } from '@/components/shared/account-menu';
@@ -336,6 +337,9 @@ export function LibraryWorkspace({
   }
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isSpotlightOpen, setIsSpotlightOpen] = useState(false);
+  // Kept here so the dialog survives the empty state when its title is added.
+  const [suggestionDetails, setSuggestionDetails] =
+    useState<UnifiedMediaItem | null>(null);
   const [isMobileFilterSheetOpen, setIsMobileFilterSheetOpen] = useState(false);
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   const [addingKeys, setAddingKeys] = useState<Set<string>>(() => new Set());
@@ -419,6 +423,7 @@ export function LibraryWorkspace({
     const handleGlobalKeyDown = (event: KeyboardEvent) => {
       if (
         selectedEntryId !== null ||
+        suggestionDetails !== null ||
         isProfileModalOpen ||
         isMobileFilterSheetOpen
       ) {
@@ -460,6 +465,7 @@ export function LibraryWorkspace({
     isProfileModalOpen,
     isSpotlightOpen,
     selectedEntryId,
+    suggestionDetails,
   ]);
 
   useDialogScroll(isMobileFilterSheetOpen);
@@ -2260,6 +2266,7 @@ export function LibraryWorkspace({
                         setIndex={suggestionsSetIndex}
                         addingKeys={addingKeys}
                         onAdd={(item) => void handleAddMedia(item)}
+                        onOpenDetails={setSuggestionDetails}
                       />
                     )}
 
@@ -2726,6 +2733,12 @@ export function LibraryWorkspace({
         onRemoveMedia={handleRemoveMedia}
         onLibraryChange={handleLibraryChange}
         recommendations={recommendations}
+      />
+
+      <LandingDetailsDialog
+        item={suggestionDetails}
+        onClose={() => setSuggestionDetails(null)}
+        onLibraryChange={handleLibraryChange}
       />
 
       <EntryDetailModal

@@ -128,7 +128,7 @@ export function EntryCard({
         ? 38
         : 0;
 
-  const canOpenDetail = Boolean(onOpenDetail) && (!readOnly || hasReview);
+  const canOpenDetail = Boolean(onOpenDetail);
 
   const typeLabels: Record<MediaType, string> = {
     movie: t.common.formats.movie,
@@ -143,10 +143,13 @@ export function EntryCard({
     dropped: t.common.statuses.dropped,
   };
 
+  const posterAriaPrefix = !readOnly
+    ? t.library.card.viewDetailsAriaPrefix
+    : hasReview
+      ? t.library.card.readNoteAriaPrefix
+      : t.landing.catalogSection.detailsAriaPrefix;
   const posterAriaLabel = canOpenDetail
-    ? readOnly
-      ? `${t.library.card.readNoteAriaPrefix} ${media.title}`
-      : `${t.library.card.viewDetailsAriaPrefix} ${media.title}`
+    ? `${posterAriaPrefix} ${media.title}`
     : media.title;
 
   const progressText =

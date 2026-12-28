@@ -90,8 +90,7 @@ export function PublicLibrarySection({
   const [isLoadingFilter, setIsLoadingFilter] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
-  const [selectedReviewEntry, setSelectedReviewEntry] =
-    useState<UserEntryDTO | null>(null);
+  const [selectedEntry, setSelectedEntry] = useState<UserEntryDTO | null>(null);
 
   const isInitialMountRef = useRef(true);
   const filterGenerationRef = useRef(0);
@@ -521,16 +520,16 @@ export function PublicLibrarySection({
               entry={entry}
               variant={viewMode}
               readOnly
-              onOpenDetail={(selected) => setSelectedReviewEntry(selected)}
+              onOpenDetail={setSelectedEntry}
             />
           )}
         />
       )}
 
       <EntryDetailModal
-        entry={selectedReviewEntry}
+        entry={selectedEntry}
         readOnly
-        onClose={() => setSelectedReviewEntry(null)}
+        onClose={() => setSelectedEntry(null)}
       />
     </section>
   );

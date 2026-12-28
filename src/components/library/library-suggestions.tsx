@@ -23,11 +23,13 @@ export function LibrarySuggestions({
   setIndex,
   addingKeys,
   onAdd,
+  onOpenDetails,
 }: {
   pool: readonly UnifiedMediaItem[];
   setIndex: number | null;
   addingKeys: ReadonlySet<string>;
   onAdd: (item: UnifiedMediaItem) => void;
+  onOpenDetails: (item: UnifiedMediaItem) => void;
 }) {
   const { t } = useI18n();
 
@@ -66,16 +68,23 @@ export function LibrarySuggestions({
             key={key}
             className={`flex min-w-0 flex-col gap-2 text-left ${CARD_WIDTH}`}
           >
-            <div className="relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-line bg-elevated">
+            <div className="group relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-line bg-elevated transition-colors hover:border-accent-bright/70">
               {item.posterUrl ? (
                 <Image
                   src={item.posterUrl}
                   alt=""
                   fill
                   sizes="(min-width: 1280px) 160px, (min-width: 640px) 25vw, 45vw"
-                  className="object-cover"
+                  className="object-cover transition-transform duration-300 ease-out group-hover:scale-105 motion-reduce:transition-none"
                 />
               ) : null}
+              <button
+                type="button"
+                onClick={() => onOpenDetails(item)}
+                aria-haspopup="dialog"
+                aria-label={`${t.landing.catalogSection.detailsAriaPrefix} ${item.title}`}
+                className="absolute inset-0 cursor-pointer rounded-[inherit] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-bright"
+              />
             </div>
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-ink">

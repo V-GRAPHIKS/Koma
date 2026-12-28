@@ -3,19 +3,22 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useRef } from 'react';
 import { createPortal } from 'react-dom';
+import type { LibraryChangeHandler } from '@/components/home/landing-library-button';
 import { LandingMediaDetails } from '@/components/home/landing-media-details';
 import { useDialogKeyboard } from '@/components/home/use-dialog-keyboard';
 import { useI18n } from '@/components/providers/preferences-provider';
 import { SPRING_MODAL } from '@/components/shared/motion-primitives';
 import type { UnifiedMediaItem } from '@/types/media';
 
-/** The details view of one title, opened straight from a landing cover. */
+/** The details view of one title, opened straight from its cover. */
 export function LandingDetailsDialog({
   item,
   onClose,
+  onLibraryChange,
 }: {
   item: UnifiedMediaItem | null;
   onClose: () => void;
+  onLibraryChange?: LibraryChangeHandler;
 }) {
   const { t } = useI18n();
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -53,7 +56,11 @@ export function LandingDetailsDialog({
             transition={SPRING_MODAL}
             className="velvet-surface flex h-[92dvh] w-full min-w-0 max-w-4xl flex-col overflow-hidden rounded-t-3xl border-line-strong text-ink shadow-2xl sm:h-[calc(100dvh-3rem)] sm:rounded-3xl"
           >
-            <LandingMediaDetails item={item} onClose={onClose} />
+            <LandingMediaDetails
+              item={item}
+              onClose={onClose}
+              onLibraryChange={onLibraryChange}
+            />
           </motion.div>
         </motion.div>
       ) : null}
