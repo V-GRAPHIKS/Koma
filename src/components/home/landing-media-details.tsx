@@ -94,7 +94,7 @@ function CastCard({ member }: { member: MediaCastMemberDTO }) {
   const { t } = useI18n();
 
   return (
-    <li className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-canvas/85">
+    <li className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-elevated/60">
       <div className="relative aspect-[2/3] w-full bg-elevated">
         <span
           aria-hidden="true"
@@ -110,8 +110,8 @@ function CastCard({ member }: { member: MediaCastMemberDTO }) {
           />
         ) : null}
       </div>
-      <div className="min-w-0 space-y-1 p-2">
-        <p className="break-words text-xs font-semibold leading-snug text-ink">
+      <div className="flex min-w-0 flex-1 flex-col gap-1 p-2.5">
+        <p className="break-words text-sm font-semibold leading-snug text-ink">
           {member.name}
         </p>
         {member.character ? (
@@ -120,20 +120,19 @@ function CastCard({ member }: { member: MediaCastMemberDTO }) {
           </p>
         ) : null}
         {member.voiceActor ? (
-          <div className="flex min-w-0 items-center gap-1.5 border-t border-line pt-1.5">
+          <div className="mt-auto flex min-w-0 items-center gap-2 pt-1.5">
             {member.voiceActor.imageUrl ? (
-              <span className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full bg-elevated">
+              <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-line-strong bg-elevated">
                 <RemoteImage
                   src={member.voiceActor.imageUrl}
                   alt=""
-                  sizes="28px"
+                  sizes="32px"
                 />
               </span>
             ) : null}
-            <p className="min-w-0 break-words text-xs leading-snug text-ink-secondary">
-              <span className="text-ink-muted">
-                {t.landing.search.voiceLabel}:{' '}
-              </span>
+            <p className="min-w-0 break-words text-xs leading-tight text-ink-secondary">
+              {/* The section title already says these are the voices. */}
+              <span className="sr-only">{t.landing.search.voiceLabel}: </span>
               {member.voiceActor.name}
             </p>
           </div>

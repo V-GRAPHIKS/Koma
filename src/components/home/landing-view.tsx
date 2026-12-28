@@ -1237,7 +1237,7 @@ export function LandingView({
           {/* Crossfading Cinema Stage Backdrop with Ken Burns */}
           <div
             aria-hidden="true"
-            className="hero-backdrop-mask pointer-events-none absolute inset-y-0 right-0 w-full overflow-hidden lg:w-[70%]"
+            className="hero-backdrop-mask pointer-events-none absolute inset-y-0 right-0 w-full overflow-hidden lg:w-[82%]"
           >
             <AnimatePresence mode="wait">
               <motion.div
@@ -1254,7 +1254,7 @@ export function LandingView({
                     alt=""
                     fill
                     priority
-                    sizes="(min-width: 1024px) 70vw, 100vw"
+                    sizes="(min-width: 1024px) 82vw, 100vw"
                     className="animate-ken-burns object-cover object-center opacity-60 sm:opacity-70 lg:opacity-95 dark:opacity-65"
                     onError={() => markImageFailed(heroStageImageErrorKey)}
                   />
