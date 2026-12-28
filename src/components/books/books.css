@@ -366,7 +366,8 @@
 /* ---------- banner ---------- */
 .book-hero { position: absolute; top: 9%; right: 16%; overflow: hidden; width: clamp(170px, 21vw, 390px); aspect-ratio: 2 / 3; border-radius: 3px 7px 7px 3px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 40px 80px rgba(0, 0, 0, 0.75); transform: perspective(1400px) rotateY(-16deg) rotateZ(2deg); }
 .book-hero::after { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0, 0, 0, 0.45), rgba(255, 255, 255, 0.22) 3%, rgba(0, 0, 0, 0.18) 6%, transparent 12%); content: ''; }
-@media (max-width: 1023px) { .book-hero { top: 5%; right: 50%; transform: translateX(50%); } }
+/* On narrow screens it would sit behind the text; the card shows the cover. */
+@media (max-width: 1023px) { .book-hero { display: none; } }
 
 /* ---------- small shelf ---------- */
 .book-demo-shelf { display: flex; align-items: flex-end; justify-content: center; gap: 5px; height: 150px; padding: 0 12px; border-bottom: 7px solid var(--line-strong); }
