@@ -64,6 +64,13 @@
       "when": 1798419949399,
       "tag": "0008_conversation_clears",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798474335395,
+      "tag": "0009_entry_favorites",
+      "breakpoints": true
     }
   ]
 }

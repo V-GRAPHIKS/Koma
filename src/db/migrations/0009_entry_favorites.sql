@@ -1,0 +1,1 @@
+ALTER TABLE "user_entries" ADD COLUMN IF NOT EXISTS "favorited_at" timestamp with time zone;

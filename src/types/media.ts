@@ -83,6 +83,7 @@ export interface UserEntryDTO {
   progress: number;
   score: number | null;
   review: string | null;
+  isFavorite: boolean;
   /** ISO-8601 timestamp string */
   updatedAt: string;
   media: UserEntryMediaDTO;

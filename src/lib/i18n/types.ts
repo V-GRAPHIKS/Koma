@@ -343,6 +343,17 @@ export interface Dictionary {
     signOut: string;
     signingOut: string;
     updating: string;
+    clear: {
+      button: string;
+      buttonShort: string;
+      title: string;
+      warning: string;
+      totalLabel: string;
+      cancel: string;
+      confirm: string;
+      clearing: string;
+      failed: string;
+    };
     filterPlaceholder: string;
     filterAria: string;
     typeFilterAria: string;
@@ -433,6 +444,7 @@ export interface Dictionary {
   };
   detailModal: {
     closeAria: string;
+    favorite: string;
     unitSingular: string;
     episodesPlural: string;
     openEndedEpisodes: string;
@@ -704,6 +716,7 @@ export interface Dictionary {
     signIn: string;
     register: string;
     yourProfileBadge: string;
+    openPhotoAria: string;
     memberSince: string;
     copyLink: string;
     copied: string;
@@ -712,6 +725,9 @@ export interface Dictionary {
       subtitle: string;
       openAriaPrefix: string;
       noPoster: string;
+      emptyOwnHint: string;
+      showAll: string;
+      showLess: string;
     };
     stats: {
       sectionAria: string;

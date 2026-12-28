@@ -114,6 +114,15 @@ describe('entries validation schemas', () => {
       });
     });
 
+    it('accepts starring a title on its own, but only as true or false', () => {
+      expect(updateEntrySchema.parse({ isFavorite: true })).toEqual({
+        isFavorite: true,
+      });
+      expect(updateEntrySchema.safeParse({ isFavorite: 'yes' }).success).toBe(
+        false,
+      );
+    });
+
     it('rejects invalid score and negative progress', () => {
       expect(updateEntrySchema.safeParse({ score: 11 }).success).toBe(false);
       expect(updateEntrySchema.safeParse({ progress: -1 }).success).toBe(false);

@@ -79,6 +79,7 @@ const samplePublicProfile: PublicProfileResponse = {
       progress: 28,
       score: 10,
       review: 'Obra-prima.',
+      isFavorite: false,
       updatedAt: '2026-03-01T12:00:00.000Z',
       media: {
         id: '44444444-4444-4444-8444-444444444444',
@@ -101,6 +102,7 @@ const samplePublicProfile: PublicProfileResponse = {
         progress: 28,
         score: 10,
         review: 'Obra-prima.',
+        isFavorite: false,
         updatedAt: '2026-03-01T12:00:00.000Z',
         media: {
           id: '44444444-4444-4444-8444-444444444444',

@@ -90,13 +90,17 @@ export const updateEntrySchema = z
       .nullable()
       .optional(),
     review: normalizedReviewSchema.nullable().optional(),
+    isFavorite: z
+      .boolean({ error: 'O campo "isFavorite" deve ser verdadeiro ou falso.' })
+      .optional(),
   })
   .refine(
     (value) =>
       value.status !== undefined ||
       value.progress !== undefined ||
       value.score !== undefined ||
-      value.review !== undefined,
+      value.review !== undefined ||
+      value.isFavorite !== undefined,
     {
       error: 'Pelo menos um campo deve ser fornecido para atualização.',
     },

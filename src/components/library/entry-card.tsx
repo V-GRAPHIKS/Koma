@@ -14,6 +14,7 @@ export interface EntryOptimisticPatch {
   progress?: number;
   score?: number | null;
   review?: string | null;
+  isFavorite?: boolean;
 }
 
 interface EntryCardProps {
@@ -218,18 +219,17 @@ export function EntryCard({
             />
           </button>
 
-          {/* Top-left: ultra-clean format badge in dark velvet glass */}
-          <div className="pointer-events-none absolute left-2 top-2 z-10 flex items-center">
-            <span className="velvet-glass-dark inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2 text-xs font-semibold tracking-wide text-[#FFFFFA]/95">
+          {/* On a narrow card, whatever does not fit goes to a second line. */}
+          <div className="pointer-events-none absolute inset-x-2 top-2 z-10 flex flex-wrap items-center justify-end gap-1">
+            {/* Top-left: ultra-clean format badge in dark velvet glass */}
+            <span className="velvet-glass-dark mr-auto inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2 text-xs font-semibold tracking-wide text-[#FFFFFA]/95">
               <span
                 className={`h-1.5 w-1.5 shrink-0 rounded-full ${FORMAT_DOT_CLASSES[media.type]}`}
               />
               <span>{typeLabels[media.type]}</span>
             </span>
-          </div>
 
-          {/* Top-right: Champagne Gold score seal + subtle review micro-icon */}
-          <div className="pointer-events-none absolute right-2 top-2 z-10 flex items-center gap-1">
+            {/* Top-right: Champagne Gold score seal + subtle review micro-icon */}
             {entry.score !== null ? (
               <span className="velvet-glass-dark inline-flex h-6 shrink-0 items-center gap-0.5 rounded-full border-[#EAB34B]/40 px-2 text-xs font-bold leading-none tabular-nums text-[#EAB34B]">
                 ★ {entry.score}

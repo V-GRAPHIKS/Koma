@@ -227,7 +227,10 @@ async function PublicProfileContent({
         {library ? (
           <>
             <ProfileStatsPanel stats={library.stats} />
-            <ProfileHighlightsStrip highlights={library.highlights} />
+            <ProfileHighlightsStrip
+              highlights={library.highlights}
+              isOwnProfile={viewerId === profile.id}
+            />
             <PublicLibrarySection
               username={profile.username}
               stats={library.stats}

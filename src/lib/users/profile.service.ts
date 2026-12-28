@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, isNotNull, or, sql } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, or, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { friendships, mediaItems, userEntries, users } from '@/db/schema';
 import {
@@ -18,6 +18,9 @@ import type {
   UserProfileStatsDTO,
   UserSearchResultDTO,
 } from '@/types/media';
+
+/** Keeps the profile light when someone stars a whole library. */
+const MAX_PROFILE_HIGHLIGHTS = 100;
 
 export class UserNotFoundError extends Error {
   constructor(message = 'Perfil de utilizador não encontrado.') {
@@ -306,9 +309,10 @@ export async function getUserProfileStats(
   });
 }
 
+/** The favourites the user chose, first chosen first. */
 export async function getUserProfileHighlights(
   userId: string,
-  limit = 4,
+  limit = MAX_PROFILE_HIGHLIGHTS,
 ): Promise<UserEntryDTO[]> {
   const rows: EntryWithMediaRow[] = await db
     .select({
@@ -318,6 +322,7 @@ export async function getUserProfileHighlights(
         progress: userEntries.progress,
         score: userEntries.score,
         review: userEntries.review,
+        favoritedAt: userEntries.favoritedAt,
         updatedAt: userEntries.updatedAt,
       },
       media: {
@@ -333,12 +338,10 @@ export async function getUserProfileHighlights(
     })
     .from(userEntries)
     .innerJoin(mediaItems, eq(userEntries.mediaItemId, mediaItems.id))
-    .where(and(eq(userEntries.userId, userId), gte(userEntries.score, 8)))
-    .orderBy(
-      desc(userEntries.score),
-      desc(userEntries.updatedAt),
-      desc(userEntries.id),
+    .where(
+      and(eq(userEntries.userId, userId), isNotNull(userEntries.favoritedAt)),
     )
+    .orderBy(asc(userEntries.favoritedAt), asc(userEntries.id))
     .limit(limit);
 
   return rows.map(serializeUserEntry);
@@ -392,7 +395,7 @@ export async function getPublicUserProfile(
 
   const [stats, highlights, entries] = await Promise.all([
     getUserProfileStats(profile.id),
-    getUserProfileHighlights(profile.id, 6),
+    getUserProfileHighlights(profile.id),
     listUserEntries(profile.id, query),
   ]);
 

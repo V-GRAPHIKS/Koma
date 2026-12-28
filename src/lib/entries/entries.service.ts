@@ -73,7 +73,13 @@ export interface ListEntriesResult {
 export interface EntryWithMediaRow {
   entry: Pick<
     UserEntryRecord,
-    'id' | 'status' | 'progress' | 'score' | 'review' | 'updatedAt'
+    | 'id'
+    | 'status'
+    | 'progress'
+    | 'score'
+    | 'review'
+    | 'favoritedAt'
+    | 'updatedAt'
   >;
   media: Pick<
     MediaItemRecord,
@@ -95,6 +101,7 @@ export function serializeUserEntry(row: EntryWithMediaRow): UserEntryDTO {
     progress: row.entry.progress,
     score: row.entry.score,
     review: row.entry.review,
+    isFavorite: row.entry.favoritedAt !== null,
     updatedAt: row.entry.updatedAt.toISOString(),
     media: {
       id: row.media.id,
@@ -346,6 +353,7 @@ export async function listUserEntries(
         progress: userEntries.progress,
         score: userEntries.score,
         review: userEntries.review,
+        favoritedAt: userEntries.favoritedAt,
         updatedAt: userEntries.updatedAt,
       },
       media: {
@@ -539,6 +547,11 @@ export async function updateUserEntry(
     input,
   );
 
+  // Starring a title is not watching it: it keeps its place in the library.
+  const changesProgress = Object.keys(input).some(
+    (field) => field !== 'isFavorite',
+  );
+
   const [updatedEntry] = await db
     .update(userEntries)
     .set({
@@ -546,7 +559,14 @@ export async function updateUserEntry(
       progress: nextValues.progress,
       score: nextValues.score,
       review: nextValues.review,
-      updatedAt: new Date(),
+      ...(input.isFavorite === undefined
+        ? {}
+        : {
+            favoritedAt: input.isFavorite
+              ? sql`coalesce(${userEntries.favoritedAt}, now())`
+              : null,
+          }),
+      updatedAt: changesProgress ? new Date() : sql`${userEntries.updatedAt}`,
     })
     .where(and(eq(userEntries.id, entryId), eq(userEntries.userId, userId)))
     .returning();
@@ -573,4 +593,9 @@ export async function deleteUserEntry(
   if (deleted.length === 0) {
     throw new EntryNotFoundError();
   }
+}
+
+/** Empties the library: every title, with its score, review and favourite. */
+export async function deleteAllUserEntries(userId: string): Promise<void> {
+  await db.delete(userEntries).where(eq(userEntries.userId, userId));
 }

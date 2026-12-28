@@ -30,7 +30,7 @@
 3. **Public Profiles & SQL-Aggregated Stats:**
    - Public routes at `/u/[username]` and `GET /api/users/[username]` resolve usernames case-insensitively via a functional `lower(username)` unique index (`users_username_lower_unique_idx`).
    - Strict column projection (`id`, `name`, `username`, `avatarUrl`, `bio`, `createdAt`) guarantees `email`, `emailVerified`, passwords, tokens, and session metadata are never exposed publicly.
-   - Profile statistics (`totalEntries`, `totalEpisodesWatched`, `averageScore`, `ratedCount`, `scoreSum`, counts by status/type, and 1–10 score distribution) plus Top 4 Highlights (`score >= 8`, ordered by `score DESC, updated_at DESC, id DESC`) are queried directly in PostgreSQL in parallel and rendered on `/u/[username]`.
+   - Profile statistics (`totalEntries`, `totalEpisodesWatched`, `averageScore`, `ratedCount`, `scoreSum`, counts by status/type, and 1–10 score distribution) plus the user's favorites (`favorited_at IS NOT NULL`, ordered by `favorited_at ASC, id ASC`) are queried directly in PostgreSQL in parallel and rendered on `/u/[username]`.
 4. **Responsive UX (360px–1920px), Server-Side Filtering & Sequential Optimistic Mutations:**
    - `/library` loads initial entries, SQL status/format/score totals, and cached Spotlight recommendations (`getSpotlightRecommendations()`) in parallel on the server, pairs a desktop slim rail with a mobile bottom navigation bar and compact mobile summary/share strip, uses the unified global `<AccountMenu />` across `/`, `/library`, and `/u/[username]` (with `pointerdown` outside-click handling and quick access to Library, Public Profile, Copy Link, Account Settings, and Sign Out), offers 7 one-click suggestions while the library is empty (a new set on each reload, from a pool of 24), supports `⌘K`/`Ctrl+K` (Spotlight global search with rotating trending recommendations when empty) and `/` (local library filter) keyboard shortcuts, fetches filtered/sorted pages via `GET /api/entries` with `AbortController`, and updates SQL badges + live `averageScore` optimistically via `trackedStatusRef`, `trackedProgressRef`, and `trackedScoreRef` with rollback on error.
    - Optimistic UI updates serialize `PATCH` requests per `entryId` with a server-confirmed snapshot map (`confirmedEntriesRef`) so rapid `+1` episode clicks never race out of order and reliably roll back on error.
@@ -65,7 +65,7 @@
     │   ├── home/             # Widescreen Velvet Cinema LandingView (rotating 5-trend Hero Stage via getHeroShowcasePool, cached showcase) & Suspense-streamed session CTAs
     │   ├── legal/            # Bilingual LegalDocumentView for Privacy Policy and Terms of Use
     │   ├── library/          # MediaSearchBar (Spotlight ⌘K + rotating recommendations), EntryCard (gallery/compact), EntryDetailModal, ProfileSettingsModal & LibraryWorkspace; EntryDetailModal includes the season/episode breakdown for TMDB TV
-    │   ├── profile/          # PublicProfileHeader, ProfileHighlightsStrip (Top 4), ProfileStatsPanel & PublicLibrarySection
+    │   ├── profile/          # PublicProfileHeader, ProfileHighlightsStrip (favorites), ProfileStatsPanel & PublicLibrarySection
     │   ├── providers/        # PreferencesProvider (PT/EN locale hooks)
     │   └── shared/           # AccountMenu, KomaLogo (SVG + wordmark), motion-primitives (framer-motion), VirtualizedMediaGrid (up to 6 cols) & LocaleControls
     ├── db/
@@ -142,10 +142,11 @@
 - `GET /api/entries/lookup?source&type&externalId` — Authenticated `{ entry: UserEntryDTO | null }` for one title, `no-store`; drives the add/remove button on the landing page.
 - `GET /api/entries/export` — Authenticated data portability export (`?format=json|csv`, `10/5m` rate limit) omitting PII (`email`, `userId`) and neutralizing CSV Formula Injection (`=`, `+`, `-`, `@`, `\t`, `\r`) with UTF-8 BOM.
 - `POST /api/entries` — Authenticated entry creation (`60/min` `mutations` rate limit) taking only `source`, `type` and numeric `externalId` for the title: its data is fetched server-side from TMDB/AniList before the transactional `media_items` upsert. `404 NOT_FOUND` for unknown titles, `502 UPSTREAM_ERROR` when the provider fails and nobody saved the title yet, and `409 CONFLICT` duplicate protection.
-- `PATCH /api/entries/[id]` — Authenticated anti-IDOR entry update (`60/min` `mutations` rate limit) with progress bounds enforcement and automatic `completed` transition.
+- `PATCH /api/entries/[id]` — Authenticated anti-IDOR entry update (`60/min` `mutations` rate limit) with progress bounds enforcement and automatic `completed` transition. `isFavorite` alone leaves `updated_at` unchanged.
 - `DELETE /api/entries/[id]` — Authenticated anti-IDOR entry deletion (`60/min` `mutations` rate limit) preserving shared `media_items` cache (`204 No Content`).
+- `DELETE /api/entries/all` — Removes every entry of the signed-in user (`60/min` `mutations` rate limit, `204 No Content`); the library asks for confirmation first.
 - `PATCH /api/profile` — Authenticated user profile update (`name`, `avatarUrl`, `bio` up to 160 chars, `60/min` `mutations` rate limit) with `Cache-Control: no-store` and strict `{ id, name, username, avatarUrl, bio }` projection (never exposes `email`).
-- `GET /api/users/[username]` — Public profile endpoint returning `PublicProfileResponse` (`profile` with `bio`, SQL `stats` with `scoreSum`, top 4 `highlights`, cursor-paginated `entries`) with `Cache-Control: public, s-maxage=30, stale-while-revalidate=60` and strict PII omission.
+- `GET /api/users/[username]` — Public profile endpoint returning `PublicProfileResponse` (`profile` with `bio`, SQL `stats` with `scoreSum`, the user's favorites as `highlights`, cursor-paginated `entries`) with `Cache-Control: public, s-maxage=30, stale-while-revalidate=60` and strict PII omission.
 - `POST|DELETE /api/blocks/[username]` — Authenticated block/unblock (`mutations` rate limit) returning `{ status }`. A block ends the friendship; the blocked user gets `404` on the profile and friend requests.
 - `POST /api/reports/[username]` — Authenticated report (`reason`, optional `details`; `5/h` per user), stored in `reports` and emailed to `SUPPORT_EMAIL`.
 - `POST /api/support` — Public contact form (`email`, `message`; `5/h` per IP, optional Turnstile), stored in `support_messages` and emailed to `SUPPORT_EMAIL`.
@@ -154,7 +155,7 @@
 - `/privacy` & `/terms` — Bilingual (`PT | EN`) Privacy Policy and Terms of Use pages including TMDB & AniList attributions.
 - `/robots.txt` & `/sitemap.xml` (`src/app/robots.ts`, `src/app/sitemap.ts`) — Static crawler rules disallowing `/api/` and `/library`, plus cached static sitemap.
 - `/icon` & `/opengraph-image` (`src/app/icon.tsx`, `src/app/opengraph-image.tsx`) — Dynamic `64x64` editorial favicon and `1200x630` root OpenGraph PNG generated via `next/og`.
-- `/u/[username]` — Shareable read-only public profile page with bio, Top 4 Highlights strip (`score >= 8`), SQL KPIs, segmented format/status bars, 1–10 score histogram, abort-safe pagination, review modal, and virtualized grid.
+- `/u/[username]` — Shareable read-only public profile page with bio, favorites strip chosen by the user, SQL KPIs, segmented format/status bars, 1–10 score histogram, abort-safe pagination, review modal, and virtualized grid.
 - `/u/[username]/opengraph-image` — Dynamic `1200x630` PNG OpenGraph card generated via `next/og` (`ImageResponse`) with real user metrics and graceful brand fallback.
 
 ### Shared Contracts (`src/types/media.ts`)

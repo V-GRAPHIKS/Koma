@@ -22,7 +22,7 @@ import {
   sendPasswordResetEmail,
   sendVerificationEmail,
 } from '@/lib/email/email';
-import { randomAvatarPreset } from '@/lib/profile-images';
+import { randomPreset } from '@/lib/profile-images';
 
 async function isUsernameTaken(candidate: string): Promise<boolean> {
   const existing = await db
@@ -167,6 +167,12 @@ export const auth = betterAuth({
         required: false,
         input: false,
       },
+      coverUrl: {
+        type: 'string',
+        required: false,
+        input: false,
+        returned: false,
+      },
     },
   },
   advanced: {
@@ -179,7 +185,8 @@ export const auth = betterAuth({
       create: {
         before: async (user) => {
           // Accounts without a photo of their own start with a preset.
-          const image = user.image || randomAvatarPreset();
+          const image = user.image || randomPreset('avatar');
+          const coverUrl = randomPreset('cover');
           const rawUsername =
             typeof user.username === 'string' ? user.username.trim() : '';
 
@@ -201,6 +208,7 @@ export const auth = betterAuth({
               data: {
                 ...user,
                 image,
+                coverUrl,
                 username: rawUsername,
               },
             };
@@ -216,6 +224,7 @@ export const auth = betterAuth({
             data: {
               ...user,
               image,
+              coverUrl,
               username: generatedUsername,
             },
           };

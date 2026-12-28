@@ -33,6 +33,7 @@ const CSV_HEADERS = [
   'total_episodes',
   'score',
   'review',
+  'favorite',
   'updated_at',
 ] as const;
 
@@ -79,6 +80,7 @@ export function serializeEntriesToCsv(entries: readonly UserEntryDTO[]): string 
       encodeCsvCell(entry.media.totalEpisodes),
       encodeCsvCell(entry.score),
       encodeCsvCell(entry.review, { isText: true }),
+      encodeCsvCell(entry.isFavorite ? 'yes' : 'no'),
       encodeCsvCell(entry.updatedAt, { isText: true }),
     ].join(','),
   );
@@ -123,6 +125,7 @@ export async function GET(request: NextRequest) {
           progress: userEntries.progress,
           score: userEntries.score,
           review: userEntries.review,
+          favoritedAt: userEntries.favoritedAt,
           updatedAt: userEntries.updatedAt,
         },
         media: {

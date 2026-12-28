@@ -27,7 +27,8 @@ export function isUploadedImageUrl(url: string | null): boolean {
   return url !== null && url.startsWith(UPLOADED_IMAGE_PREFIX);
 }
 
-export function randomAvatarPreset(): string {
-  const presets = PROFILE_IMAGE_PRESETS.avatar;
+/** Every preset is equally likely. */
+export function randomPreset(kind: ProfileImageKind): string {
+  const presets = PROFILE_IMAGE_PRESETS[kind];
   return presets[Math.floor(Math.random() * presets.length)] ?? presets[0];
 }

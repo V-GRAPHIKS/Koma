@@ -29,7 +29,7 @@
   - **Segurança:** Alteração de palavra-passe (com revogação automática de outras sessões) e **Eliminação Definitiva de Conta** protegida por confirmação de palavra-passe — ou, em contas só com **Google** ou **Discord** (sem palavra-passe local), cartão informativo dedicado e confirmação explícita por `@username`.
   - **Dados & Exportação (`GET /api/entries/export`):** Download direto em **JSON** e **CSV RFC 4180 (UTF-8 BOM)** com neutralização de *CSV Formula Injection* (`=`, `+`, `-`, `@`, `\t`, `\r`).
 - **Ciclo Completo de Autenticação & Proteção de Produção:** Entrada com **Google** ou **Discord** (OAuth, só com email confirmado) e geração automática de `username` único a partir do nome; email e palavra-passe só quando há SMTP configurado (ou em desenvolvimento) e *account linking* seguro para emails correspondentes; recuperação de palavra-passe (`/forgot-password` e `/reset-password`) e confirmação de email no registo, com envio por **SMTP** (Gmail gratuito, sem dependências nem domínio próprio; opcional), input com botão Mostrar/Ocultar e medidor de força de 4 segmentos, **Cloudflare Turnstile CAPTCHA** opcional (tema escuro, adaptado a PT/EN), *sliding-window rate limiting* por rota/IP/utilizador (`429 TOO_MANY_REQUESTS`), *security headers* HTTP globais e *health check* (`GET /api/health`).
-- **Perfis Públicos (`/u/[username]`) com Bio & Destaques Top 6:** Cabeçalho editorial com biografia, faixa curada **Destaques / Top Highlights** (top 6 obras com `score >= 8`), KPIs SQL, histograma `1–10`, guarda de concorrência em paginação (`AbortController`), favicon (`src/app/icon.tsx`), Apple Touch Icon (`src/app/apple-icon.tsx`), cartões OpenGraph `1200x630`, `robots.txt`, `sitemap.xml` e páginas legais bilingues (`/privacy` e `/terms`).
+- **Perfis Públicos (`/u/[username]`) com Bio & Favoritos:** Cabeçalho editorial com biografia, fotografia que se amplia com um clique, faixa **Os favoritos** com os títulos que o utilizador marcou com a estrela na biblioteca (pela ordem em que os escolheu), KPIs SQL, histograma `1–10`, guarda de concorrência em paginação (`AbortController`), favicon (`src/app/icon.tsx`), Apple Touch Icon (`src/app/apple-icon.tsx`), cartões OpenGraph `1200x630`, `robots.txt`, `sitemap.xml` e páginas legais bilingues (`/privacy` e `/terms`).
 
 ---
 
@@ -59,7 +59,7 @@ src/
 ├── app/
 │   ├── api/
 │   │   ├── auth/[...all]/      # Better Auth handlers + rate limit & Turnstile guard
-│   │   ├── entries/            # GET/POST /api/entries, PATCH/DELETE /api/entries/[id], GET /api/entries/lookup & export
+│   │   ├── entries/            # GET/POST /api/entries, PATCH/DELETE /api/entries/[id], GET /api/entries/lookup & export, DELETE /api/entries/all
 │   │   ├── friends/            # GET /api/friends, POST/DELETE /api/friends/[username] (pedir/aceitar e remover)
 │   │   ├── blocks/             # POST/DELETE /api/blocks/[username] (bloquear e desbloquear)
 │   │   ├── reports/            # POST /api/reports/[username] (denunciar)
@@ -73,7 +73,7 @@ src/
 │   │   ├── images/[id]/        # GET /api/images/[id] (fotos carregadas pelos utilizadores)
 │   │   ├── search/             # GET /api/search (TMDB + AniList com rate limit)
 │   │   ├── users/              # GET /api/users?q= (pesquisa de utilizadores por nome ou @username)
-│   │   └── users/[username]/   # GET /api/users/[username] (perfil, stats, top 6 highlights e entradas)
+│   │   └── users/[username]/   # GET /api/users/[username] (perfil, stats, favoritos e entradas)
 │   ├── error.tsx & not-found.tsx # Páginas globais editoriais + PT/EN
 │   ├── forgot-password/        # Pedido seguro de recuperação de palavra-passe
 │   ├── reset-password/         # Redefinição de palavra-passe com Suspense + validação de token
@@ -85,14 +85,14 @@ src/
 │   ├── login/ & register/      # Autenticação split-screen com Google e Discord, capas reais, toggle de password e Turnstile
 │   ├── messages/               # Conversas privadas entre amigos
 │   ├── support/                # Contacto de suporte, sem conta
-│   └── u/[username]/           # Perfil público com bio, Destaques Top 6, not-found.tsx & opengraph-image.tsx
+│   └── u/[username]/           # Perfil público com bio, favoritos, not-found.tsx & opengraph-image.tsx
 ├── components/
 │   ├── auth/                   # AuthVisualPanel, SocialAuthButtons (Google e Discord), PasswordInput, TurnstileWidget e formulários split-screen
 │   ├── home/                   # LandingView cinematográfica (Hero rotativo de 5 tendências, pesquisa, capas com ficha, «Como funciona» e rodapé legal)
 │   ├── legal/                  # LegalDocumentView bilingue para Privacidade e Termos
 │   ├── library/                # Workspace (rail + mobile bottom nav), Spotlight ⌘K com recomendações rotativas, amigos, cartões e modais animados
 │   ├── messages/               # Lista de conversas, conversa aberta e polling
-│   ├── profile/                # Header com bio, ProfileHighlightsStrip (Top 6), Stats e biblioteca pública
+│   ├── profile/                # Header com bio, ProfileHighlightsStrip (favoritos), Stats e biblioteca pública
 │   ├── providers/              # PreferencesProvider (idioma PT/EN hydration-safe)
 │   ├── support/                # Formulário de suporte
 │   └── shared/                 # AccountMenu, avisos, KomaLogo (SVG + wordmark), motion-primitives (framer-motion), VirtualizedMediaGrid & LocaleControls
