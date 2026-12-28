@@ -2,9 +2,7 @@
 
 import { useEffect, type RefObject } from 'react';
 import { useDialogScroll } from '@/components/shared/use-dialog-scroll';
-
-const FOCUSABLE_SELECTOR =
-  'button:not([disabled]), input:not([disabled]), a[href], iframe';
+import { useFocusTrap } from '@/components/shared/use-focus-trap';
 
 /**
  * While open: keeps scrolling inside the dialog, sends Escape to `onEscape` and
@@ -16,6 +14,7 @@ export function useDialogKeyboard(
   onEscape: () => void,
 ): void {
   useDialogScroll(isOpen);
+  useFocusTrap(isOpen, panelRef);
 
   useEffect(() => {
     if (!isOpen) {
@@ -26,37 +25,10 @@ export function useDialogKeyboard(
       if (event.key === 'Escape') {
         event.preventDefault();
         onEscape();
-        return;
-      }
-
-      const panel = panelRef.current;
-      if (event.key !== 'Tab' || !panel) {
-        return;
-      }
-
-      // Hidden views stay mounted, so skip what is not rendered.
-      const focusable = Array.from(
-        panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-      ).filter((element) => element.offsetParent !== null);
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (!first || !last) {
-        return;
-      }
-
-      const active = document.activeElement;
-      const isOutside = !panel.contains(active);
-
-      if (event.shiftKey && (active === first || isOutside)) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && (active === last || isOutside)) {
-        event.preventDefault();
-        first.focus();
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onEscape, panelRef]);
+  }, [isOpen, onEscape]);
 }

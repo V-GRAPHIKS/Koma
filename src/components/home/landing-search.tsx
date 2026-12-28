@@ -1,7 +1,6 @@
 'use client';
 
 import { AnimatePresence, motion } from 'framer-motion';
-import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { LandingMediaDetails } from '@/components/home/landing-media-details';
@@ -13,6 +12,7 @@ import {
   EmptyStateArt,
   SPRING_MODAL,
 } from '@/components/shared/motion-primitives';
+import { PosterImage } from '@/components/shared/poster-image';
 import {
   UserSearchResults,
   useUserSearch,
@@ -200,23 +200,22 @@ export function LandingSearch({
             <span
               className={`relative block aspect-[2/3] w-full overflow-hidden rounded-xl border border-line bg-elevated transition group-hover:border-accent-bright/70 ${fill ? 'sm:aspect-auto sm:min-h-0 sm:flex-1' : ''}`}
             >
-              {item.posterUrl ? (
-                <Image
-                  src={item.posterUrl}
-                  alt=""
+              <PosterImage
+                src={item.posterUrl}
+                alt=""
+                fill
+                sizes={
                   fill
-                  sizes={
-                    fill
-                      ? '(min-width: 640px) 260px, 30vw'
-                      : '(min-width: 640px) 160px, 30vw'
-                  }
-                  className="object-cover transition duration-300 group-hover:scale-105"
-                />
-              ) : (
-                <span className="flex h-full items-center justify-center px-2 text-center text-xs font-semibold uppercase text-ink-muted">
-                  {t.library.search.noPoster}
-                </span>
-              )}
+                    ? '(min-width: 640px) 260px, 30vw'
+                    : '(min-width: 640px) 160px, 30vw'
+                }
+                className="object-cover transition duration-300 group-hover:scale-105"
+                fallback={
+                  <span className="flex h-full items-center justify-center px-2 text-center text-xs font-semibold uppercase text-ink-muted">
+                    {t.library.search.noPoster}
+                  </span>
+                }
+              />
             </span>
             <span
               className={`line-clamp-2 break-words text-xs font-semibold leading-snug text-ink ${fill ? 'sm:line-clamp-1' : ''}`}

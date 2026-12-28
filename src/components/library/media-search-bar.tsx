@@ -1,7 +1,6 @@
 'use client';
 
 import { AnimatePresence, motion } from 'framer-motion';
-import Image from 'next/image';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ADD_BUTTON_COLORS,
@@ -20,10 +19,12 @@ import {
   SlidingTabPill,
 } from '@/components/shared/motion-primitives';
 import { useDialogScroll } from '@/components/shared/use-dialog-scroll';
+import { useFocusTrap } from '@/components/shared/use-focus-trap';
 import {
   UserSearchResults,
   useUserSearch,
 } from '@/components/shared/user-search-results';
+import { PosterImage } from '@/components/shared/poster-image';
 import { getRequestError } from '@/lib/i18n/request-error';
 import type { MediaType, UnifiedMediaItem } from '@/types/media';
 
@@ -156,6 +157,7 @@ export function MediaSearchBar({
     }
   };
 
+  const panelRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const openedPosterRef = useRef<HTMLButtonElement | null>(null);
   const wasOpenRef = useRef(false);
@@ -401,19 +403,18 @@ export function MediaSearchBar({
           title={`${t.library.card.openDetailsAriaPrefix} ${item.title}`}
           className="group relative aspect-[2/3] w-11 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-line bg-elevated transition hover:border-accent-bright/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright"
         >
-          {item.posterUrl ? (
-            <Image
-              src={item.posterUrl}
-              alt=""
-              fill
-              sizes="44px"
-              className="object-cover transition duration-300 group-hover:scale-105"
-            />
-          ) : (
-            <span className="flex h-full w-full items-center justify-center px-0.5 text-center text-xs font-semibold uppercase text-ink-muted">
-              {t.library.search.noPoster}
-            </span>
-          )}
+          <PosterImage
+            src={item.posterUrl}
+            alt=""
+            fill
+            sizes="44px"
+            className="object-cover transition duration-300 group-hover:scale-105"
+            fallback={
+              <span className="flex h-full w-full items-center justify-center px-0.5 text-center text-xs font-semibold uppercase text-ink-muted">
+                {t.library.search.noPoster}
+              </span>
+            }
+          />
         </button>
 
         <div className="min-w-0 flex-1 space-y-1 overflow-hidden">
@@ -452,6 +453,7 @@ export function MediaSearchBar({
   }
 
   useDialogScroll(open);
+  useFocusTrap(open, panelRef);
 
   useEffect(() => {
     if (!open) {
@@ -593,6 +595,7 @@ export function MediaSearchBar({
           >
             <motion.div
               key="spotlight-panel"
+              ref={panelRef}
               initial={{ opacity: 0, y: 20, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 14, scale: 0.98 }}

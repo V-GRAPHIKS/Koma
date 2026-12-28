@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import { useState } from 'react';
 import { EntryDetailModal } from '@/components/library/entry-detail-modal';
 import { useI18n } from '@/components/providers/preferences-provider';
@@ -8,6 +7,7 @@ import {
   CinemaStagger,
   CinemaStaggerItem,
 } from '@/components/shared/motion-primitives';
+import { PosterImage } from '@/components/shared/poster-image';
 import type { MediaType, UserEntryDTO } from '@/types/media';
 
 interface ProfileHighlightsStripProps {
@@ -85,19 +85,18 @@ export function ProfileHighlightsStrip({
                       : 'border-line/80 shadow-xs group-hover:border-accent-bright/55 group-hover:shadow-[0_18px_36px_-18px_rgba(0,0,0,0.6)]'
                   }`}
                 >
-                  {entry.media.posterUrl ? (
-                    <Image
-                      src={entry.media.posterUrl}
-                      alt={entry.media.title}
-                      fill
-                      sizes="(min-width: 1280px) 16vw, (min-width: 1024px) 25vw, 46vw"
-                      className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-elevated to-subtle p-4 text-center font-display text-xs font-semibold text-ink-muted">
-                      {t.publicProfile.highlights.noPoster}
-                    </div>
-                  )}
+                  <PosterImage
+                    src={entry.media.posterUrl}
+                    alt={entry.media.title}
+                    fill
+                    sizes="(min-width: 1280px) 16vw, (min-width: 1024px) 25vw, 46vw"
+                    className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                    fallback={
+                      <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-elevated to-subtle p-4 text-center font-display text-xs font-semibold text-ink-muted">
+                        {t.publicProfile.highlights.noPoster}
+                      </div>
+                    }
+                  />
 
                   {/* Top Rank & Score Seals */}
                   <div className="absolute inset-x-2.5 top-2.5 z-10 flex items-center justify-between gap-1.5">

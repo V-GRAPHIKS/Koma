@@ -7,6 +7,8 @@ import { useI18n } from '@/components/providers/preferences-provider';
 import { KomaLogo } from '@/components/shared/koma-logo';
 import { SPRING_MODAL } from '@/components/shared/motion-primitives';
 import { useDialogScroll } from '@/components/shared/use-dialog-scroll';
+import { useFocusTrap } from '@/components/shared/use-focus-trap';
+import { PosterImage } from '@/components/shared/poster-image';
 import {
   resolveSeasonPosition,
   toCumulativeProgress,
@@ -61,6 +63,7 @@ function EntryDetailModalContent({
   onDelete,
 }: EntryDetailModalContentProps) {
   const { t, intlLocale } = useI18n();
+  const panelRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const [status, setStatus] = useState<EntryStatus>(entry.status);
   const [progress, setProgress] = useState<number>(entry.progress);
@@ -217,6 +220,7 @@ function EntryDetailModalContent({
   }, [isTmdbTv, media.externalId]);
 
   useDialogScroll(true);
+  useFocusTrap(true, panelRef);
 
   useEffect(() => {
     closeButtonRef.current?.focus();
@@ -403,6 +407,7 @@ function EntryDetailModalContent({
       }}
     >
       <motion.div
+        ref={panelRef}
         initial={{ opacity: 0, y: 28, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 20, scale: 0.97 }}
@@ -479,26 +484,25 @@ function EntryDetailModalContent({
             <div className="flex min-w-0 flex-col gap-4">
               <div className="flex items-start gap-4 md:flex-col">
                 <div className="relative aspect-[2/3] w-24 shrink-0 overflow-hidden rounded-2xl border border-line-strong bg-elevated shadow-xl md:w-full">
-                  {media.posterUrl ? (
-                    <Image
-                      src={media.posterUrl}
-                      alt={media.title}
-                      fill
-                      sizes="(min-width: 768px) 220px, 96px"
-                      className="object-cover"
-                    />
-                  ) : (
-                    <div className="bg-koma-grid flex h-full w-full flex-col items-center justify-center gap-2 px-2 text-center">
-                      <KomaLogo
-                        variant="mark"
-                        size="sm"
-                        className="opacity-60"
-                      />
-                      <span className="text-xs font-semibold text-ink-muted">
-                        {t.library.card.noPoster}
-                      </span>
-                    </div>
-                  )}
+                  <PosterImage
+                    src={media.posterUrl}
+                    alt={media.title}
+                    fill
+                    sizes="(min-width: 768px) 220px, 96px"
+                    className="object-cover"
+                    fallback={
+                      <div className="bg-koma-grid flex h-full w-full flex-col items-center justify-center gap-2 px-2 text-center">
+                        <KomaLogo
+                          variant="mark"
+                          size="sm"
+                          className="opacity-60"
+                        />
+                        <span className="text-xs font-semibold text-ink-muted">
+                          {t.library.card.noPoster}
+                        </span>
+                      </div>
+                    }
+                  />
 
                   {/* Status Pill Over Poster Bottom-Left: does not fit on phones */}
                   <div className="absolute bottom-2 left-2 right-2 hidden sm:flex items-center justify-between gap-1.5">
@@ -600,7 +604,15 @@ function EntryDetailModalContent({
                           max={maxEpisodes ?? undefined}
                           value={progress}
                           onChange={(event) => {
-                            const parsed = Number(event.target.value);
+                            // React keeps a typed "030", as it equals 30.
+                            const typed = event.target.value.replace(
+                              /^0+(?=\d)/,
+                              '',
+                            );
+                            if (typed !== event.target.value) {
+                              event.target.value = typed;
+                            }
+                            const parsed = Number(typed);
                             if (!Number.isNaN(parsed)) {
                               handleProgressValue(parsed);
                             }

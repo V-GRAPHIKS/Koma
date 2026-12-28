@@ -15,6 +15,7 @@ import {
   SlidingTabPill,
 } from '@/components/shared/motion-primitives';
 import { useDialogScroll } from '@/components/shared/use-dialog-scroll';
+import { useFocusTrap } from '@/components/shared/use-focus-trap';
 import { authClient } from '@/lib/auth-client';
 import { getRequestError } from '@/lib/i18n/request-error';
 import {
@@ -154,6 +155,7 @@ function ProfileSettingsModalContent({
 }: ProfileSettingsModalContentProps) {
   const router = useRouter();
   const { t, intlLocale } = useI18n();
+  const panelRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
 
   const [activeTab, setActiveTab] = useState<SettingsTab>('profile');
@@ -203,6 +205,7 @@ function ProfileSettingsModalContent({
     downloadingFormat !== null;
 
   useDialogScroll(true);
+  useFocusTrap(true, panelRef);
 
   useEffect(() => {
     closeButtonRef.current?.focus();
@@ -565,6 +568,7 @@ function ProfileSettingsModalContent({
       }}
     >
       <motion.div
+        ref={panelRef}
         initial={{ opacity: 0, y: 28, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 20, scale: 0.97 }}

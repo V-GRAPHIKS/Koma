@@ -1,11 +1,11 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '@/components/providers/preferences-provider';
 import { KomaLogo } from '@/components/shared/koma-logo';
 import { SPRING_SNAPPY } from '@/components/shared/motion-primitives';
+import { PosterImage } from '@/components/shared/poster-image';
 import type { MediaGridViewMode } from '@/components/shared/virtualized-media-grid';
 import type { EntryStatus, MediaType, UserEntryDTO } from '@/types/media';
 
@@ -195,22 +195,21 @@ export function EntryCard({
                 : 'cursor-default'
             }`}
           >
-            {media.posterUrl ? (
-              <Image
-                src={media.posterUrl}
-                alt={media.title}
-                fill
-                sizes="(min-width: 1560px) 14vw, (min-width: 1024px) 17vw, (min-width: 760px) 24vw, (min-width: 540px) 32vw, 48vw"
-                className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
-              />
-            ) : (
-              <div className="bg-koma-grid flex h-full w-full flex-col items-center justify-center gap-2 bg-elevated px-3 text-center">
-                <KomaLogo variant="mark" size="sm" className="opacity-55" />
-                <span className="text-xs font-semibold text-ink-muted">
-                  {t.library.card.noPoster}
-                </span>
-              </div>
-            )}
+            <PosterImage
+              src={media.posterUrl}
+              alt={media.title}
+              fill
+              sizes="(min-width: 1560px) 14vw, (min-width: 1024px) 17vw, (min-width: 760px) 24vw, (min-width: 540px) 32vw, 48vw"
+              className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+              fallback={
+                <div className="bg-koma-grid flex h-full w-full flex-col items-center justify-center gap-2 bg-elevated px-3 text-center">
+                  <KomaLogo variant="mark" size="sm" className="opacity-55" />
+                  <span className="text-xs font-semibold text-ink-muted">
+                    {t.library.card.noPoster}
+                  </span>
+                </div>
+              }
+            />
 
             {/* Subtle bottom vignette for legibility */}
             <div
@@ -475,23 +474,22 @@ export function EntryCard({
             : 'cursor-default'
         }`}
       >
-        {media.posterUrl ? (
-          <Image
-            src={media.posterUrl}
-            alt={media.title}
-            fill
-            sizes="48px"
-            className="object-cover transition-transform duration-300 group-hover:scale-[1.04]"
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center px-1 text-center">
-            <KomaLogo
-              variant="mark"
-              size="sm"
-              className="scale-75 opacity-55"
-            />
-          </div>
-        )}
+        <PosterImage
+          src={media.posterUrl}
+          alt={media.title}
+          fill
+          sizes="48px"
+          className="object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+          fallback={
+            <div className="flex h-full w-full items-center justify-center px-1 text-center">
+              <KomaLogo
+                variant="mark"
+                size="sm"
+                className="scale-75 opacity-55"
+              />
+            </div>
+          }
+        />
       </button>
 
       {/* Center info + thin progress bar */}
