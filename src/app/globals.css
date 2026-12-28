@@ -256,7 +256,7 @@ input[type="search"]::-webkit-search-results-decoration {
     transform: scale(1);
   }
   100% {
-    transform: scale(1.06);
+    transform: scale(1.15);
   }
 }
 

@@ -756,6 +756,9 @@ const HERO_SLIDE_MEDIA_IDS: Record<
   frieren: 'frieren',
 };
 
+/** Three rows on the widest screens. */
+const CTA_POSTER_TILES = 48;
+
 interface LandingViewProps {
   showcaseMedia?: ShowcaseMediaMap;
   heroPool?: HeroShowcaseItem[];
@@ -856,6 +859,37 @@ function CatalogArrow({
   );
 }
 
+/** A tilted wall of covers, dark in the middle so the text stays readable. */
+function PosterWallBackdrop({ posterUrls }: { posterUrls: readonly string[] }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 overflow-hidden bg-gradient-to-r from-[#702632] via-[#15161B] to-[#702632]"
+    >
+      {posterUrls.length > 0 ? (
+        <div className="absolute left-1/2 top-1/2 grid w-[112%] -translate-x-1/2 -translate-y-1/2 -rotate-4 grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-3">
+          {Array.from({ length: CTA_POSTER_TILES }, (_, index) => (
+            <div
+              key={index}
+              className="relative aspect-[2/3] overflow-hidden rounded-lg bg-elevated"
+            >
+              <Image
+                src={posterUrls[index % posterUrls.length]}
+                alt=""
+                fill
+                sizes="160px"
+                className="object-cover"
+              />
+            </div>
+          ))}
+        </div>
+      ) : null}
+      <div className="absolute inset-0 bg-[#702632]/35 mix-blend-multiply" />
+      <div className="absolute inset-0 bg-[#080705]/80 sm:bg-transparent sm:bg-gradient-to-r sm:from-[#080705]/45 sm:via-[#080705]/95 sm:to-[#080705]/45" />
+    </div>
+  );
+}
+
 export function LandingView({
   showcaseMedia,
   heroPool,
@@ -893,6 +927,12 @@ export function LandingView({
   const hasHandledMountBatchRef = useRef(false);
   const resolvedMountBatchRef = useRef<number | null>(null);
   const batchIndexRef = useRef(0);
+
+  const ctaPosterUrls = useMemo(
+    () =>
+      (heroPool ?? []).flatMap(({ posterUrl }) => (posterUrl ? [posterUrl] : [])),
+    [heroPool],
+  );
 
   const hasDynamicHeroPool = Boolean(
     heroPool && heroPool.length >= HERO_BATCH_SIZE,
@@ -1725,14 +1765,7 @@ export function LandingView({
         <section className="mx-auto w-full max-w-[1920px] px-4 py-12 sm:px-6 sm:py-16 lg:px-10">
           <CinemaReveal>
             <div className="velvet-surface relative overflow-hidden rounded-3xl px-5 py-12 text-center sm:px-12 sm:py-16">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0"
-                style={{
-                  backgroundImage:
-                    'radial-gradient(640px circle at 20% 20%, rgba(145, 47, 64, 0.22), transparent 62%), radial-gradient(560px circle at 82% 80%, rgba(234, 179, 75, 0.13), transparent 62%)',
-                }}
-              />
+              <PosterWallBackdrop posterUrls={ctaPosterUrls} />
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-gold/55 to-transparent"
