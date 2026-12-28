@@ -32,6 +32,9 @@ const EASE = 'cubic-bezier(.3,.8,.25,1)';
 const TURN_EASE = 'cubic-bezier(.45,.05,.25,1)';
 /** The cover starts to open while the book is still settling into place. */
 const TURN_START = 0.62;
+/** A game case is slim, whatever the game, and has no pages to turn. */
+const CASE_THICKNESS = 24;
+const CASE_TURN_MS = 850;
 const FRONT =
   'translate3d(0,0,0) scale3d(1,1,1) rotateX(0deg) rotateY(0deg)';
 
@@ -44,7 +47,11 @@ interface StageLayout {
   spine: { width: number; height: number };
 }
 
-function measureLayout(book: ShelfBook, origin: BookOrigin): StageLayout {
+function measureLayout(
+  book: ShelfBook,
+  origin: BookOrigin,
+  isCase: boolean,
+): StageLayout {
   const viewWidth = window.innerWidth;
   const viewHeight = window.innerHeight;
   const isSpread = viewWidth >= 760 && viewHeight >= 480;
@@ -66,7 +73,7 @@ function measureLayout(book: ShelfBook, origin: BookOrigin): StageLayout {
     isSpread,
     width,
     height,
-    thickness: (spine.width * height) / spine.height,
+    thickness: isCase ? CASE_THICKNESS : (spine.width * height) / spine.height,
     spine,
   };
 }
@@ -162,6 +169,7 @@ export function BookStage({
   readShare = 0.04,
   left,
   right,
+  caseFront,
   onClosed,
 }: {
   book: ShelfBook;
@@ -170,14 +178,19 @@ export function BookStage({
   readShare?: number;
   left: ReactNode;
   right: ReactNode;
+  /** The front of a game case: opens a case instead of a book. */
+  caseFront?: ReactNode;
   onClosed: () => void;
 }) {
   const { t } = useI18n();
+  const isCase = caseFront !== undefined;
   const { palette, hasCover } = useCoverPalette(
     book.posterUrl,
     book.externalId,
   );
-  const [layout, setLayout] = useState(() => measureLayout(book, origin));
+  const [layout, setLayout] = useState(() =>
+    measureLayout(book, origin, isCase),
+  );
   const layoutRef = useRef(layout);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
@@ -239,7 +252,7 @@ export function BookStage({
     const rest = restTransform(current);
     const turnAfter = (flight: number) =>
       current.isSpread
-        ? turnPages(true, 1050, flight * TURN_START)
+        ? turnPages(true, isCase ? CASE_TURN_MS : 1050, flight * TURN_START)
         : Promise.resolve();
 
     async function openBook() {
@@ -427,13 +440,13 @@ export function BookStage({
         return;
       }
       lastWidth = window.innerWidth;
-      const next = measureLayout(book, origin);
+      const next = measureLayout(book, origin, isCase);
       layoutRef.current = next;
       setLayout(next);
     };
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
-  }, [book, origin]);
+  }, [book, isCase, origin]);
 
   useEffect(() => {
     if (phaseRef.current !== 'open') {
@@ -467,7 +480,7 @@ export function BookStage({
       role="dialog"
       aria-modal="true"
       aria-label={book.title}
-      className={`book-stage text-ink ${BOOK_FONT_VARIABLES}`}
+      className={`book-stage text-ink ${isCase ? 'game-stage' : ''} ${BOOK_FONT_VARIABLES}`}
       style={
         {
           ...getBookVariables(book, palette, hasCover),
@@ -490,14 +503,16 @@ export function BookStage({
         <div className="book-3d-side book-3d-fore" />
         <div className="book-3d-side book-3d-top" />
         <div className="book-3d-side book-3d-spine">
-          <div
-            style={{
-              transform: `scale(${height / spine.height})`,
-              transformOrigin: '0 0',
-            }}
-          >
-            <SpineFace book={book} size={spine} />
-          </div>
+          {isCase ? null : (
+            <div
+              style={{
+                transform: `scale(${height / spine.height})`,
+                transformOrigin: '0 0',
+              }}
+            >
+              <SpineFace book={book} size={spine} />
+            </div>
+          )}
         </div>
         <div className="book-3d-side book-3d-right">
           {isSpread ? (
@@ -509,7 +524,7 @@ export function BookStage({
             </>
           ) : null}
         </div>
-        {isSpread
+        {isSpread && !isCase
           ? Array.from({ length: LEAVES }, (_, index) => (
               <div
                 key={index}
@@ -530,11 +545,15 @@ export function BookStage({
               </>
             ) : null}
           </div>
-          <BookCover
-            book={book}
-            hasCover={hasCover}
-            className="book-3d-front"
-          />
+          {isCase ? (
+            <div className="book-3d-front">{caseFront}</div>
+          ) : (
+            <BookCover
+              book={book}
+              hasCover={hasCover}
+              className="book-3d-front"
+            />
+          )}
         </div>
       </div>
 

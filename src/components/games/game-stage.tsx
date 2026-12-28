@@ -1,0 +1,140 @@
+'use client';
+
+import { useCallback, useState } from 'react';
+import { BookStage } from '@/components/books/book-stage';
+import { useI18n } from '@/components/providers/preferences-provider';
+import type { GameDetails, GameItem } from '@/types/games';
+import { GameCaseFront } from './game-case-front';
+import { GameTrailer } from './game-trailer';
+import { useGameDetails } from './use-game-details';
+
+/** The paper that comes on the left side of the case. */
+function Leaflet({
+  game,
+  details,
+  isLoading,
+}: {
+  game: GameItem;
+  details: GameDetails | null;
+  isLoading: boolean;
+}) {
+  const { t } = useI18n();
+  const scores = [
+    {
+      label: t.games.critics,
+      value: details?.metacritic ? `${details.metacritic}/100` : null,
+    },
+    {
+      label: t.games.players,
+      value: game.positiveShare ? `${game.positiveShare}%` : null,
+    },
+    { label: t.games.age, value: details?.pegi ? `PEGI ${details.pegi}` : null },
+  ].filter((score) => score.value);
+  const facts = [
+    { label: t.games.released, value: game.releaseYear },
+    { label: t.games.studio, value: game.studio },
+    { label: t.games.genre, value: details?.genres.join(', ') },
+  ].filter((fact) => fact.value);
+  const picture = details?.images[0]?.thumbnailUrl;
+
+  return (
+    <article className="game-leaflet">
+      <div className="game-leaflet-picture">
+        {picture ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={picture} alt="" />
+        ) : null}
+      </div>
+      <div className="game-leaflet-body">
+        <h2 className="text-balance break-words font-display text-2xl font-extrabold leading-tight tracking-tight">
+          {game.title}
+        </h2>
+        {scores.length > 0 ? (
+          <dl className="game-leaflet-scores">
+            {scores.map((score) => (
+              <div key={score.label}>
+                <dd>{score.value}</dd>
+                <dt>{score.label}</dt>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+        <h3 className="mt-4 text-xs font-bold uppercase tracking-wider">
+          {t.games.summary}
+        </h3>
+        <p className="mt-1.5 break-words text-sm leading-relaxed">
+          {isLoading
+            ? t.games.summaryLoading
+            : (details?.summary ?? t.games.noSummary)}
+        </p>
+        <dl className="game-leaflet-facts">
+          {facts.map((fact) => (
+            <div key={fact.label}>
+              <dt>{fact.label}</dt>
+              <dd>{fact.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </article>
+  );
+}
+
+/** A case that opens like a book, with the leaflet and the disc inside. */
+export function GameStage({
+  game,
+  onClosed,
+}: {
+  game: GameItem;
+  onClosed: () => void;
+}) {
+  const { t } = useI18n();
+  const { details, isLoading } = useGameDetails(game.id);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const stopPlaying = useCallback(() => setIsPlaying(false), []);
+  const hasMedia = Boolean(details?.trailer || details?.images.length);
+
+  return (
+    <>
+      <BookStage
+        book={{
+          externalId: game.id,
+          title: game.title,
+          posterUrl: game.coverUrl,
+          releaseYear: game.releaseYear,
+          totalEpisodes: null,
+        }}
+        origin="cover"
+        caseFront={<GameCaseFront game={game} />}
+        onClosed={onClosed}
+        left={
+          <Leaflet game={game} details={details} isLoading={isLoading} />
+        }
+        right={
+          <div className="game-tray">
+            <button
+              type="button"
+              className="game-disc"
+              disabled={!hasMedia}
+              onClick={() => setIsPlaying(true)}
+              aria-label={`${t.games.discAriaPrefix} ${game.title}`}
+            >
+              <span
+                className="game-disc-face"
+                style={{ backgroundImage: `url("${game.coverUrl}")` }}
+              />
+              <span className="game-disc-shine" />
+              <span className="game-disc-hub" />
+            </button>
+            <p className="game-tray-hint">
+              {isLoading || hasMedia ? t.games.discHint : t.games.noMedia}
+            </p>
+          </div>
+        }
+      />
+      {isPlaying && details ? (
+        <GameTrailer game={game} details={details} onClose={stopPlaying} />
+      ) : null}
+    </>
+  );
+}

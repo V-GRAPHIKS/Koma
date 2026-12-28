@@ -117,9 +117,33 @@ export interface Dictionary {
     books: string;
   };
   games: {
-    title: string;
-    body: string;
-    back: string;
+    classicsTitle: string;
+    classicsSubtitle: string;
+    popularTitle: string;
+    popularSubtitle: string;
+    previousAria: string;
+    nextAria: string;
+    openAriaPrefix: string;
+    released: string;
+    studio: string;
+    genre: string;
+    critics: string;
+    players: string;
+    age: string;
+    summary: string;
+    summaryLoading: string;
+    noSummary: string;
+    discHint: string;
+    discAriaPrefix: string;
+    noMedia: string;
+    trailer: string;
+    image: string;
+    previousImage: string;
+    nextImage: string;
+    trailerError: string;
+    source: string;
+    unavailableTitle: string;
+    unavailableHint: string;
   };
   books: {
     title: string;

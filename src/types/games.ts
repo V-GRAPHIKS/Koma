@@ -1,0 +1,19 @@
+export interface GameItem {
+  /** Steam app id. */
+  id: string;
+  title: string;
+  coverUrl: string;
+  studio: string | null;
+  releaseYear: number | null;
+  /** From 0 to 100: positive reviews on Steam. */
+  positiveShare: number | null;
+}
+
+export interface GameDetails {
+  summary: string | null;
+  genres: string[];
+  metacritic: number | null;
+  pegi: string | null;
+  trailer: { url: string; thumbnailUrl: string } | null;
+  images: { thumbnailUrl: string; url: string }[];
+}
