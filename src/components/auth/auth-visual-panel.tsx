@@ -129,7 +129,7 @@ export function AuthVisualPanel({ posters }: AuthVisualPanelProps) {
         className="pointer-events-none absolute inset-0"
         style={{
           backgroundImage:
-            'radial-gradient(660px circle at 16% 24%, rgba(145, 47, 64, 0.24), transparent 64%), radial-gradient(520px circle at 82% 84%, rgba(112, 38, 50, 0.18), transparent 64%)',
+            'radial-gradient(520px circle at 82% 84%, rgba(112, 38, 50, 0.18), transparent 64%)',
         }}
       />
 
