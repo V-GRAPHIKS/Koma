@@ -35,15 +35,14 @@ export function ImageLightbox({
   }, []);
 
   useEffect(() => {
-    // Capturing, so Escape closes the picture and not the dialog behind it.
+    // Capturing, so keys act on the picture and not on the page behind it.
     const handleKeyDown = (event: KeyboardEvent) => {
+      event.stopPropagation();
       if (event.key === 'Escape') {
         event.preventDefault();
-        event.stopPropagation();
         onClose();
       } else if (event.key === 'Tab') {
         event.preventDefault();
-        event.stopPropagation();
         closeRef.current?.focus();
       }
     };
