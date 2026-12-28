@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { LibraryWorkspace } from '@/components/library/library-workspace';
 import { getSessionFromHeaders, userHasCredentialPassword } from '@/lib/auth';
-import { listUserEntries } from '@/lib/entries/entries.service';
+import { listSavedMedia, listUserEntries } from '@/lib/entries/entries.service';
 import { dictionaries } from '@/lib/i18n/dictionaries';
 import { getSpotlightRecommendations } from '@/lib/showcase/showcase-media';
 import {
@@ -56,13 +56,14 @@ async function AuthenticatedLibrary() {
     redirect('/login');
   }
 
-  const [initialData, stats, hasPassword, recommendations, profile] =
+  const [initialData, savedMedia, stats, hasPassword, recommendations, profile] =
     await Promise.all([
       listUserEntries(session.user.id, {
         sort: 'updated_at',
         order: 'desc',
         limit: 60,
       }),
+      listSavedMedia(session.user.id),
       getUserProfileStats(session.user.id),
       userHasCredentialPassword(session.user.id),
       getSpotlightRecommendations(),
@@ -97,6 +98,7 @@ async function AuthenticatedLibrary() {
       hasPassword={hasPassword}
       initialEntries={initialData.items}
       initialNextCursor={initialData.nextCursor}
+      savedMedia={savedMedia}
       initialStatusCounts={initialStatusCounts}
       initialTypeCounts={initialTypeCounts}
       initialStatsSummary={{

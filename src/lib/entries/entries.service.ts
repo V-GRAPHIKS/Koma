@@ -375,6 +375,21 @@ export async function listUserEntries(
   };
 }
 
+/** Every title in the library, so search can tell what is already saved. */
+export async function listSavedMedia(
+  userId: string,
+): Promise<MediaReferenceInput[]> {
+  return db
+    .select({
+      source: mediaItems.source,
+      externalId: mediaItems.externalId,
+      type: mediaItems.type,
+    })
+    .from(userEntries)
+    .innerJoin(mediaItems, eq(userEntries.mediaItemId, mediaItems.id))
+    .where(eq(userEntries.userId, userId));
+}
+
 export async function findUserEntryByMedia(
   userId: string,
   media: MediaReferenceInput,
