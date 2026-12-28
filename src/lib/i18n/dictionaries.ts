@@ -49,6 +49,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         menuAria: 'Menu da conta',
         myLibrary: 'A minha biblioteca',
         publicProfile: 'Perfil público',
+        privateProfile: 'Perfil privado',
         copyProfileLink: 'Copiar link do perfil',
         copied: 'Copiado!',
         accountSettings: 'Definições da conta',
@@ -69,6 +70,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       ctaSecondaryGuest: 'Iniciar sessão',
       ctaPrimaryAuth: 'Abrir a minha biblioteca',
       ctaSecondaryAuthPrefix: 'Perfil público',
+      ctaSecondaryAuthPrivatePrefix: 'Perfil privado',
       search: {
         triggerPlaceholder: 'Pesquisar filmes, séries, anime ou utilizadores…',
         dialogAria: 'Pesquisa de filmes, séries e anime',
@@ -332,6 +334,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     library: {
       sectionTitle: 'A minha biblioteca',
       publicProfile: 'Perfil público',
+      privateProfile: 'Perfil privado',
       copyLink: 'Copiar link',
       copied: 'Copiado!',
       copyLinkAria: 'Copiar link do perfil público',
@@ -951,6 +954,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         menuAria: 'Account menu',
         myLibrary: 'My library',
         publicProfile: 'Public profile',
+        privateProfile: 'Private profile',
         copyProfileLink: 'Copy profile link',
         copied: 'Copied!',
         accountSettings: 'Account settings',
@@ -971,6 +975,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       ctaSecondaryGuest: 'Sign in',
       ctaPrimaryAuth: 'Open my library',
       ctaSecondaryAuthPrefix: 'Public profile',
+      ctaSecondaryAuthPrivatePrefix: 'Private profile',
       search: {
         triggerPlaceholder: 'Search movies, TV series, anime or users…',
         dialogAria: 'Movie, TV series and anime search',
@@ -1231,6 +1236,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     library: {
       sectionTitle: 'My library',
       publicProfile: 'Public profile',
+      privateProfile: 'Private profile',
       copyLink: 'Copy link',
       copied: 'Copied!',
       copyLinkAria: 'Copy public profile link',

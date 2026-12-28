@@ -32,6 +32,7 @@ const mockSession: AuthSession = {
     email: 'strictly-private@koma.app',
     avatarUrl: null,
     bio: 'Sci-fi & anime.',
+    isPrivate: false,
   },
   session: {
     id: '22222222-2222-4222-8222-222222222222',

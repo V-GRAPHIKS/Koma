@@ -79,6 +79,7 @@ export interface Dictionary {
       menuAria: string;
       myLibrary: string;
       publicProfile: string;
+      privateProfile: string;
       copyProfileLink: string;
       copied: string;
       accountSettings: string;
@@ -98,6 +99,7 @@ export interface Dictionary {
     ctaSecondaryGuest: string;
     ctaPrimaryAuth: string;
     ctaSecondaryAuthPrefix: string;
+    ctaSecondaryAuthPrivatePrefix: string;
     search: {
       triggerPlaceholder: string;
       dialogAria: string;
@@ -295,6 +297,7 @@ export interface Dictionary {
   library: {
     sectionTitle: string;
     publicProfile: string;
+    privateProfile: string;
     copyLink: string;
     copied: string;
     copyLinkAria: string;

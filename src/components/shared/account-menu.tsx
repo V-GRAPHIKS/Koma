@@ -13,6 +13,7 @@ export interface AccountMenuUser {
   name: string;
   username: string;
   avatarUrl?: string | null;
+  isPrivate: boolean;
 }
 
 interface AccountMenuProps {
@@ -315,7 +316,9 @@ export function AccountMenu({
                   />
                 </svg>
                 <span className="truncate">
-                  {t.common.accountMenu.publicProfile}
+                  {user.isPrivate
+                    ? t.common.accountMenu.privateProfile
+                    : t.common.accountMenu.publicProfile}
                 </span>
               </Link>
 

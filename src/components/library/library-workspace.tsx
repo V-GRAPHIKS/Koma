@@ -328,6 +328,12 @@ export function LibraryWorkspace({
 
   const [selectedEntryId, setSelectedEntryId] = useState<string | null>(null);
   const [profileUser, setProfileUser] = useState<EditableUserProfile>(user);
+  // The page stays mounted, so edits made on the profile page arrive as props.
+  const [receivedUser, setReceivedUser] = useState(user);
+  if (receivedUser !== user) {
+    setReceivedUser(user);
+    setProfileUser(user);
+  }
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isSpotlightOpen, setIsSpotlightOpen] = useState(false);
   const [isMobileFilterSheetOpen, setIsMobileFilterSheetOpen] = useState(false);
@@ -1488,6 +1494,9 @@ export function LibraryWorkspace({
   ];
 
   const initials = computeUserInitials(profileUser.name, profileUser.username);
+  const ownProfileLabel = profileUser.isPrivate
+    ? t.library.privateProfile
+    : t.library.publicProfile;
   const totalForFormatBar = Math.max(
     1,
     typeCounts.movie + typeCounts.tv + typeCounts.anime,
@@ -1577,8 +1586,8 @@ export function LibraryWorkspace({
                   <div className="grid gap-1.5">
                     <Link
                       href={`/u/${profileUser.username}`}
-                      aria-label={t.library.publicProfile}
-                      title={t.library.publicProfile}
+                      aria-label={ownProfileLabel}
+                      title={ownProfileLabel}
                       className="inline-flex h-9 min-w-0 items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-surface px-2 text-xs font-semibold text-ink shadow-xs transition hover:border-accent-bright/60 hover:bg-elevated hover:text-accent-bright dark:bg-elevated/80"
                     >
                       <svg
@@ -1595,7 +1604,7 @@ export function LibraryWorkspace({
                           strokeLinejoin="round"
                         />
                       </svg>
-                      <span className="truncate">{t.library.publicProfile}</span>
+                      <span className="truncate">{ownProfileLabel}</span>
                     </Link>
 
                     <button

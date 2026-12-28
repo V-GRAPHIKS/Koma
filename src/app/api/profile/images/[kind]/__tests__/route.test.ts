@@ -38,6 +38,7 @@ describe('PUT /api/profile/images/[kind]', () => {
         email: 'private@koma.app',
         avatarUrl: null,
         bio: null,
+        isPrivate: false,
       },
       session: { id: 'session-1', expiresAt: new Date() },
     });

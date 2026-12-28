@@ -22,6 +22,7 @@ async function ResolvedHeaderNav() {
               name: session.user.name,
               username: session.user.username,
               avatarUrl: session.user.avatarUrl,
+              isPrivate: session.user.isPrivate,
             }
           : null
       }
@@ -31,7 +32,12 @@ async function ResolvedHeaderNav() {
 
 async function ResolvedHeroActions() {
   const session = await getSessionFromHeaders();
-  return <LandingHeroActions username={session?.user.username ?? null} />;
+  return (
+    <LandingHeroActions
+      username={session?.user.username ?? null}
+      isPrivate={session?.user.isPrivate}
+    />
+  );
 }
 
 async function ResolvedFinalActions() {

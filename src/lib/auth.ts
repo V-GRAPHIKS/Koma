@@ -81,6 +81,7 @@ export interface AuthSessionUser {
   email: string;
   avatarUrl: string | null;
   bio: string | null;
+  isPrivate: boolean;
 }
 
 export interface AuthSession {
@@ -158,6 +159,11 @@ export const auth = betterAuth({
       },
       bio: {
         type: 'string',
+        required: false,
+        input: false,
+      },
+      isPrivate: {
+        type: 'boolean',
         required: false,
         input: false,
       },
@@ -258,6 +264,7 @@ async function resolveSessionFromHeaders(
         email: user.email,
         avatarUrl: user.image ?? null,
         bio,
+        isPrivate: user.isPrivate === true,
       },
       session: {
         id: session.id,

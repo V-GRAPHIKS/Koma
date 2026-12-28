@@ -95,7 +95,10 @@ export function LandingHeaderNav({ user }: LandingHeaderNavProps) {
   );
 }
 
-export function LandingHeroActions({ username }: SessionUsernameProps) {
+export function LandingHeroActions({
+  username,
+  isPrivate = false,
+}: SessionUsernameProps & { isPrivate?: boolean }) {
   const { t } = useI18n();
 
   if (username) {
@@ -118,7 +121,10 @@ export function LandingHeroActions({ username }: SessionUsernameProps) {
           className="inline-flex h-11 max-w-full min-w-0 items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface px-4 text-sm font-medium leading-none text-ink shadow-xs transition duration-200 hover:border-accent-bright/70 hover:bg-elevated active:scale-[0.985] sm:px-5 dark:border-white/20 dark:bg-[#101014]/82 dark:text-[#FFFFFA] dark:backdrop-blur-xl dark:hover:border-[#DF5B72]/60 dark:hover:bg-[#232530]/85"
         >
           <span className="truncate">
-            {t.landing.ctaSecondaryAuthPrefix} (@{username})
+            {isPrivate
+              ? t.landing.ctaSecondaryAuthPrivatePrefix
+              : t.landing.ctaSecondaryAuthPrefix}{' '}
+            (@{username})
           </span>
         </Link>
       </div>

@@ -161,7 +161,7 @@ input[type="search"]::-webkit-search-results-decoration {
 /* Behind the form of the sign-in pages. */
 .bg-auth-glow {
   background-image: radial-gradient(
-    660px circle at 84% 24%,
+    660px circle at 16% 76%,
     rgba(145, 47, 64, 0.24),
     transparent 64%
   );

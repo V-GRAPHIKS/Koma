@@ -213,6 +213,7 @@ async function PublicProfileContent({
                 name: session.user.name,
                 username: session.user.username,
                 avatarUrl: session.user.avatarUrl,
+                isPrivate: session.user.isPrivate,
               }
             : null
         }
