@@ -566,7 +566,9 @@ export function LandingSearch({
                                 className="h-20 w-20"
                               />
                             )}
-                            <p className="mt-3 max-w-md break-words text-sm leading-relaxed text-ink-secondary">
+                            <p
+                              className={`mt-3 max-w-md break-words leading-relaxed text-ink-secondary ${current ? 'text-base font-medium sm:text-lg' : 'text-sm'}`}
+                            >
                               {current
                                 ? `${t.library.search.noResultsPrefix} “${trimmed}”${t.library.search.noResultsSuffix}`
                                 : copy.hint}

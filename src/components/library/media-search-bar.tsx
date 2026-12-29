@@ -867,7 +867,7 @@ export function MediaSearchBar({
                     foundUsers.length > 0 ? null : hasSearched ? (
                     <div className="flex flex-col items-center justify-center py-10 text-center">
                       <EmptySearchArt section={section} />
-                      <p className="mt-3 max-w-md break-words text-xs font-medium text-ink-secondary">
+                      <p className="mt-3 max-w-md break-words text-base leading-relaxed font-medium text-ink-secondary sm:text-lg">
                         {t.library.search.noResultsPrefix} &ldquo;{query.trim()}
                         &rdquo;
                         {t.library.search.noResultsSuffix}
