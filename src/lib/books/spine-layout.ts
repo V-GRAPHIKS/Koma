@@ -64,6 +64,18 @@ export function getSpineSize(book: SpineBook, viewport: number): SpineSize {
   };
 }
 
+/** Room for the name of a group on the plank, and the space after it. */
+export const SHELF_TAG_WIDTH = 140;
+const GROUP_GAP = 34;
+
+/**
+ * Space before a new group of books. A group of one thin book is narrower than
+ * its own name, so the next group waits until that name ends.
+ */
+export function getGroupGap(rowWidth: number, lastTagLeft: number): number {
+  return Math.max(GROUP_GAP, lastTagLeft + SHELF_TAG_WIDTH - rowWidth);
+}
+
 /** "Dune: Part One (Special edition)" is just "Dune" on a spine. */
 export function getSpineTitle(title: string): string {
   const main = title

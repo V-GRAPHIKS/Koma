@@ -246,7 +246,7 @@ describe('TmdbAdapter', () => {
       });
 
       const [requestUrl, requestInit] = fetchMock.mock.calls[0] ?? [];
-      expect(String(requestUrl)).toBe('https://api.themoviedb.org/3/tv/5920');
+      expect(String(requestUrl)).toBe('https://api.themoviedb.org/3/tv/5920?language=en-US');
       expect(requestInit?.headers).toEqual({
         Accept: 'application/json',
         Authorization: 'Bearer test-bearer-token',

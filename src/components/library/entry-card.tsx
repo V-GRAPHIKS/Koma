@@ -1,11 +1,15 @@
 'use client';
 
-import { isManga } from '@/lib/books/manga';
+import {
+  getMediaFormat,
+  isManga,
+  type MediaFormat,
+} from '@/lib/books/manga';
+import { getFilmCoverId } from '@/lib/media/film-cover';
 import { motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { GameCaseFront } from '@/components/games/game-case-front';
 import { useI18n } from '@/components/providers/preferences-provider';
-import { KomaLogo } from '@/components/shared/koma-logo';
 import { SPRING_SNAPPY } from '@/components/shared/motion-primitives';
 import { PosterImage } from '@/components/shared/poster-image';
 import type { MediaGridViewMode } from '@/components/shared/virtualized-media-grid';
@@ -57,19 +61,21 @@ export const ENTRY_STATUS_STYLES: Record<EntryStatus, string> = {
     'border-status-abandoned/35 bg-status-abandoned-soft text-status-abandoned',
 };
 
-export const MEDIA_TYPE_BADGE_STYLES: Record<MediaType, string> = {
+export const MEDIA_TYPE_BADGE_STYLES: Record<MediaFormat, string> = {
   movie: 'border-format-movie/35 bg-format-movie-soft text-format-movie',
   tv: 'border-format-tv/35 bg-format-tv-soft text-format-tv',
   anime: 'border-format-anime/35 bg-format-anime-soft text-format-anime',
   book: 'border-format-book/35 bg-format-book-soft text-format-book',
+  manga: 'border-format-manga/35 bg-format-manga-soft text-format-manga',
   game: 'border-format-game/35 bg-format-game-soft text-format-game',
 };
 
-const FORMAT_DOT_CLASSES: Record<MediaType, string> = {
+const FORMAT_DOT_CLASSES: Record<MediaFormat, string> = {
   movie: 'bg-format-movie',
   tv: 'bg-format-tv',
   anime: 'bg-format-anime',
   book: 'bg-format-book',
+  manga: 'bg-format-manga',
   game: 'bg-format-game',
 };
 
@@ -199,9 +205,12 @@ export function EntryCard({
 
   const canOpenDetail = Boolean(onOpenDetail);
   const handlePosterClick = () => onOpenDetail?.(entry);
-  const caseOrigin = game
-    ? { 'data-cover': game.id, 'data-out': isCaseOut || undefined }
-    : {};
+  const caseOrigin = isBook
+    ? {}
+    : {
+        'data-cover': game ? game.id : getFilmCoverId(media),
+        'data-out': isCaseOut || undefined,
+      };
 
   const typeLabels: Record<MediaType, string> = {
     movie: t.common.formats.movie,
@@ -286,14 +295,7 @@ export function EntryCard({
                 fill
                 sizes="(min-width: 1560px) 14vw, (min-width: 1024px) 17vw, (min-width: 760px) 24vw, (min-width: 540px) 32vw, 48vw"
                 className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
-                fallback={
-                  <div className="bg-koma-grid flex h-full w-full flex-col items-center justify-center gap-2 bg-elevated px-3 text-center">
-                    <KomaLogo variant="mark" size="sm" className="opacity-55" />
-                    <span className="text-xs font-semibold text-ink-muted">
-                      {t.library.card.noPoster}
-                    </span>
-                  </div>
-                }
+                seed={media.externalId}
               />
             )}
 
@@ -315,7 +317,7 @@ export function EntryCard({
             {game ? null : (
               <span className="velvet-glass-dark mr-auto inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2 text-xs font-semibold tracking-wide text-[#FFFFFA]/95">
                 <span
-                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${FORMAT_DOT_CLASSES[media.type]}`}
+                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${FORMAT_DOT_CLASSES[getMediaFormat(media)]}`}
                 />
                 <span>{typeLabels[media.type]}</span>
               </span>
@@ -577,15 +579,7 @@ export function EntryCard({
           fill
           sizes="48px"
           className="object-cover transition-transform duration-300 group-hover:scale-[1.04]"
-          fallback={
-            <div className="flex h-full w-full items-center justify-center px-1 text-center">
-              <KomaLogo
-                variant="mark"
-                size="sm"
-                className="scale-75 opacity-55"
-              />
-            </div>
-          }
+          seed={media.externalId}
         />
       </button>
 

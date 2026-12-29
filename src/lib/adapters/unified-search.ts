@@ -41,7 +41,7 @@ export function clearSearchCache(): void {
 }
 
 function buildCacheKey(params: SearchQueryInput): string {
-  return `${params.type}:${params.limit}:${params.q.toLowerCase()}`;
+  return `${params.type}:${params.shelf ?? 'all'}:${params.limit}:${params.q.toLowerCase()}`;
 }
 
 function getCachedResponse(key: string): UnifiedSearchResponse | null {
@@ -222,9 +222,10 @@ export async function unifiedSearch(
   const shouldQueryAnilist =
     params.type === 'all' ||
     params.type === 'anime' ||
-    params.type === 'book';
+    (params.type === 'book' && params.shelf !== 'book');
   // Books have their own tab, and Open Library is too slow to hold back the rest.
-  const shouldQueryBooks = params.type === 'book';
+  const shouldQueryBooks =
+    params.type === 'book' && params.shelf !== 'manga';
 
   let tmdbStatus: ProviderStatus = 'skipped';
   let anilistStatus: ProviderStatus = 'skipped';

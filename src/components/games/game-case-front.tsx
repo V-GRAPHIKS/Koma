@@ -1,4 +1,7 @@
-import Image from 'next/image';
+'use client';
+
+import { useI18n } from '@/components/providers/preferences-provider';
+import { PosterImage } from '@/components/shared/poster-image';
 import { getGamePlatform } from '@/lib/games/platforms';
 import type { GameItem, GamePlatform } from '@/types/games';
 import './games.css';
@@ -57,6 +60,7 @@ export function GameCaseSpine({ game }: { game: GameItem }) {
  * colour and symbol tell the platform the game was first made for.
  */
 export function GameCaseFront({ game }: { game: GameItem }) {
+  const { t } = useI18n();
   const platform = getGamePlatform(game.id);
 
   return (
@@ -74,13 +78,14 @@ export function GameCaseFront({ game }: { game: GameItem }) {
         ) : (
           <>
             <span>KOMA</span>
-            <span className="game-case-light">GAMES</span>
+            <span className="game-case-light uppercase">{t.sections.games}</span>
           </>
         )}
       </span>
       <span className="game-case-art">
-        <Image
+        <PosterImage
           src={game.coverUrl}
+          seed={game.id}
           alt=""
           fill
           sizes="(min-width: 760px) 450px, 60vw"
@@ -88,7 +93,7 @@ export function GameCaseFront({ game }: { game: GameItem }) {
         />
       </span>
       {platform === 'multi' ? (
-        <span className="game-case-tag">Multiplatform</span>
+        <span className="game-case-tag">{t.games.multiplatform}</span>
       ) : null}
     </span>
   );

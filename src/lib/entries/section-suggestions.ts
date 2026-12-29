@@ -9,7 +9,7 @@ import type { UnifiedMediaItem } from '@/types/media';
 const POOL_SIZE = 24;
 
 /** The best known manga, refreshed every day. Empty on failure. */
-async function getPopularManga(): Promise<UnifiedMediaItem[]> {
+export async function getPopularManga(): Promise<UnifiedMediaItem[]> {
   'use cache';
 
   try {

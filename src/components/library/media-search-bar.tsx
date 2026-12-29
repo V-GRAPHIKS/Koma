@@ -1,6 +1,6 @@
 'use client';
 
-import { isManga } from '@/lib/books/manga';
+import { getMediaFormat, isManga } from '@/lib/books/manga';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -464,11 +464,7 @@ export function MediaSearchBar({
             fill
             sizes="44px"
             className="object-cover transition duration-300 group-hover:scale-105"
-            fallback={
-              <span className="flex h-full w-full items-center justify-center px-0.5 text-center text-xs font-semibold uppercase text-ink-muted">
-                {t.library.search.noPoster}
-              </span>
-            }
+            seed={item.externalId}
           />
         </button>
 
@@ -481,7 +477,7 @@ export function MediaSearchBar({
           </p>
           <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-ink-secondary">
             <span
-              className={`inline-flex h-5 shrink-0 items-center rounded border px-1.5 text-xs font-semibold leading-none whitespace-nowrap ${MEDIA_TYPE_BADGE_STYLES[item.type]}`}
+              className={`inline-flex h-5 shrink-0 items-center rounded border px-1.5 text-xs font-semibold leading-none whitespace-nowrap ${MEDIA_TYPE_BADGE_STYLES[getMediaFormat(item)]}`}
             >
               {isManga(item) ? t.common.formats.manga : typeLabels[item.type]}
             </span>

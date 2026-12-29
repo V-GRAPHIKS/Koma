@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { GameDetails, GameItem } from '@/types/games';
+import { toGameGenres } from './genres';
 
 const ITEMS_URL =
   'https://api.steampowered.com/IStoreBrowseService/GetItems/v1';
@@ -21,6 +22,7 @@ const ITEM_OPTIONS = {
     include_basic_info: true,
     include_release: true,
     include_reviews: true,
+    include_tag_count: 10,
   },
 };
 /** Steam's own labels for adult-only and frequent sexual content. */
@@ -35,6 +37,7 @@ const itemSchema = z.object({
   name: z.string().min(1),
   type: z.number(),
   content_descriptorids: z.array(z.number()).nullish(),
+  tagids: z.array(z.number()).nullish(),
   assets: z.object({
     asset_url_format: z.string(),
     library_capsule: z.string(),
@@ -131,6 +134,7 @@ export function toGameItem(value: unknown): GameItem | null {
     studio: item.basic_info?.developers?.[0]?.name ?? null,
     releaseYear: released ? new Date(released * 1000).getUTCFullYear() : null,
     positiveShare: item.reviews?.summary_filtered?.percent_positive ?? null,
+    genres: toGameGenres(item.tagids ?? []),
   };
 }
 

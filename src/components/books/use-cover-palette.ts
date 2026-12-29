@@ -6,7 +6,7 @@ import {
   extractCoverPalette,
   type CoverPalette,
 } from '@/lib/books/cover-palette';
-import { hashText } from '@/lib/books/spine-layout';
+import { getNoCover } from '@/lib/no-cover';
 
 const SAMPLE_WIDTH = 48;
 const SAMPLE_HEIGHT = 72;
@@ -22,13 +22,13 @@ export function getCoverUrl(posterUrl: string, width: 128 | 320): string {
   }).props.src;
 }
 
-/** Quiet colours for a book without a cover, or while it loads. */
+/** The colours of the picture that a book without a cover gets. */
 function getPlainPalette(seed: string): CoverPalette {
-  const hue = hashText(seed) % 360;
+  const { background, accent } = getNoCover(seed);
   return {
-    background: `hsl(${hue} 18% 24%)`,
+    background,
     ink: '#fffaf0',
-    accent: `hsl(${hue} 40% 60%)`,
+    accent,
     focusX: 50,
     focusY: 60,
   };
@@ -55,6 +55,11 @@ async function loadPalette(posterUrl: string): Promise<CoverPalette | null> {
   } catch {
     return null;
   }
+}
+
+/** False while it loads: it may still have one. */
+export function isCoverMissing(posterUrl: string | null): boolean {
+  return !posterUrl || palettes.get(posterUrl) === null;
 }
 
 /** `hasCover` turns true once the cover is known to load. */

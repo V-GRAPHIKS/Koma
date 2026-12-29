@@ -1,22 +1,24 @@
 'use client';
 
 import Image, { type ImageProps } from 'next/image';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
+import { NoCover } from './no-cover';
 
-/** A poster, or `fallback` when there is none or the source no longer has it. */
+/** A poster, or a picture of ours when there is none or it no longer loads. */
 export function PosterImage({
   src,
   alt,
-  fallback,
+  seed,
   ...props
 }: Omit<ImageProps, 'src' | 'onError'> & {
   src: string | null;
-  fallback: ReactNode;
+  /** The id of the title: picks the picture that stands for its cover. */
+  seed: string;
 }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
   if (!src || failedSrc === src) {
-    return fallback;
+    return <NoCover seed={seed} />;
   }
 
   return (

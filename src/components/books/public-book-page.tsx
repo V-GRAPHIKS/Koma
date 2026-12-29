@@ -29,14 +29,14 @@ function RelatedBook({
       type="button"
       onClick={onOpen}
       style={getBookVariables(book, palette, hasCover)}
-      className="group min-w-0 rounded-lg text-left text-xs leading-snug text-ink-secondary transition hover:text-ink focus-visible:outline-2 focus-visible:outline-accent-bright"
+      className="book-related-item group rounded-lg text-left text-sm leading-snug text-ink-secondary transition hover:text-ink focus-visible:outline-2 focus-visible:outline-accent-bright"
     >
       <BookCover
         book={book}
         hasCover={hasCover}
-        className="relative mb-2 aspect-[2/3] w-full rounded-[4px] transition-transform group-hover:-translate-y-1"
+        className="book-related-cover relative rounded-[4px] transition-transform group-hover:-translate-y-1"
       />
-      <span className="line-clamp-2 break-words">{book.title}</span>
+      <span className="line-clamp-1 w-full break-words">{book.title}</span>
     </button>
   );
 }
@@ -59,12 +59,12 @@ export function PublicBookPage({
   const manga = isManga(book);
 
   return (
-    <div className="space-y-7">
+    <div className="flex h-full flex-col gap-6">
       <div>
-        <h2 className="font-display text-xl font-extrabold tracking-tight">
+        <h2 className="font-display text-2xl font-extrabold tracking-tight">
           {manga ? t.books.wantMangaTitle : t.books.wantTitle}
         </h2>
-        <p className="mb-4 mt-2 text-sm leading-relaxed text-ink-secondary">
+        <p className="mb-4 mt-2 text-base leading-relaxed text-ink-secondary">
           {!BOOKS_IN_LIBRARY
             ? t.books.soonHint
             : manga
@@ -76,11 +76,11 @@ export function PublicBookPage({
         ) : null}
       </div>
       {related.length > 0 ? (
-        <div>
-          <h3 className="mb-3 text-sm font-semibold text-ink-muted">
+        <div className="flex min-h-0 flex-1 flex-col">
+          <h3 className="mb-3 text-base font-semibold text-ink-muted">
             {t.books.related}
           </h3>
-          <div className="grid grid-cols-3 items-start gap-3">
+          <div className="book-related">
             {related.map((other) => (
               <RelatedBook
                 key={other.externalId}

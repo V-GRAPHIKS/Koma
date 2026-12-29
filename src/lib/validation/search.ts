@@ -55,6 +55,15 @@ export const searchQuerySchema = z.object({
     .min(2, 'O parâmetro "q" deve ter pelo menos 2 caracteres.')
     .max(100, 'O parâmetro "q" não pode exceder 100 caracteres.'),
   type: searchTypeSchema,
+  /** With type "book", only books or only manga. Both when missing. */
+  shelf: z.preprocess(
+    (value) => value ?? undefined,
+    z
+      .enum(['book', 'manga'], {
+        error: 'O parâmetro "shelf" deve ser "book" ou "manga".',
+      })
+      .optional(),
+  ),
   limit: searchLimitSchema,
 });
 

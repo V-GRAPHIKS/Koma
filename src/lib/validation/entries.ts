@@ -13,7 +13,7 @@ const MEDIA_TYPES = [
   ...(GAMES_IN_LIBRARY ? (['game'] as const) : []),
 ] as const;
 const ENTRY_STATUSES = ['watching', 'completed', 'planned', 'dropped'] as const;
-const ENTRY_SORT_FIELDS = ['updated_at', 'score', 'title'] as const;
+const ENTRY_SORT_FIELDS = ['status', 'updated_at', 'score', 'title'] as const;
 const ENTRY_SORT_ORDERS = ['asc', 'desc'] as const;
 
 const SOURCES_BY_TYPE: Record<MediaType, readonly MediaSource[]> = {
@@ -181,7 +181,7 @@ export const listEntriesQuerySchema = z.object({
     nullableToUndefined,
     z
       .enum(ENTRY_SORT_FIELDS, {
-        error: 'O parâmetro "sort" deve ser "updated_at", "score" ou "title".',
+        error: 'O parâmetro "sort" deve ser "status", "updated_at", "score" ou "title".',
       })
       .default('updated_at'),
   ),
@@ -197,6 +197,17 @@ export const listEntriesQuerySchema = z.object({
   cursor: z.preprocess(
     nullableToUndefined,
     z.uuid('O parâmetro "cursor" deve ser um UUID válido.').optional(),
+  ),
+  /**
+   * With sort "status": where the cursor was when its page was read. The user
+   * may have moved it to another group since, and the rest would be skipped.
+   */
+  cursorStatus: z.preprocess(nullableToUndefined, entryStatusSchema.optional()),
+  cursorUpdatedAt: z.preprocess(
+    nullableToUndefined,
+    z.iso
+      .datetime('O parâmetro "cursorUpdatedAt" deve ser uma data ISO válida.')
+      .optional(),
   ),
 });
 

@@ -22,6 +22,9 @@ interface VirtualizedMediaGridProps<T> {
   getItemKey: (item: T) => string;
   renderItem: (item: T) => ReactNode;
   viewMode?: MediaGridViewMode;
+  /** Starts a new row, with this heading, whenever it changes. */
+  getGroup?: (item: T) => string;
+  renderGroupHeading?: (group: string) => ReactNode;
   estimateRowHeight?: number;
   hasNextPage?: boolean;
   isFetchingNextPage?: boolean;
@@ -68,6 +71,8 @@ export function VirtualizedMediaGrid<T>({
   getItemKey,
   renderItem,
   viewMode = 'gallery',
+  getGroup,
+  renderGroupHeading,
   estimateRowHeight,
   hasNextPage = false,
   isFetchingNextPage = false,
@@ -128,13 +133,23 @@ export function VirtualizedMediaGrid<T>({
   }, [viewMode]);
 
   const rows = useMemo(() => {
-    const grouped: T[][] = [];
     const safeCols = Math.max(1, columns);
-    for (let index = 0; index < items.length; index += safeCols) {
-      grouped.push(items.slice(index, index + safeCols));
+    const grouped: { items: T[]; group?: string; isFirst: boolean }[] = [];
+    for (const item of items) {
+      const group = getGroup?.(item);
+      const last = grouped.at(-1);
+      if (last && last.group === group && last.items.length < safeCols) {
+        last.items.push(item);
+      } else {
+        grouped.push({
+          items: [item],
+          group,
+          isFirst: last?.group !== group,
+        });
+      }
     }
     return grouped;
-  }, [items, columns]);
+  }, [items, columns, getGroup]);
 
   // Row heights are cached per layout, so a change of view or column count
   // never reuses stale sizes. Do not call `virtualizer.measure()` here: it
@@ -191,8 +206,8 @@ export function VirtualizedMediaGrid<T>({
         }}
       >
         {virtualRows.map((virtualRow) => {
-          const rowItems = rows[virtualRow.index];
-          if (!rowItems) {
+          const row = rows[virtualRow.index];
+          if (!row) {
             return null;
           }
 
@@ -206,13 +221,16 @@ export function VirtualizedMediaGrid<T>({
                 transform: `translateY(${virtualRow.start - virtualizer.options.scrollMargin}px)`,
               }}
             >
+              {row.isFirst && row.group !== undefined
+                ? renderGroupHeading?.(row.group)
+                : null}
               <div
                 className="grid min-w-0 w-full gap-3 sm:gap-4"
                 style={{
                   gridTemplateColumns: `repeat(${safeColumns}, minmax(0, 1fr))`,
                 }}
               >
-                {rowItems.map((item) => (
+                {row.items.map((item) => (
                   <div key={getItemKey(item)} className="min-w-0">
                     {renderItem(item)}
                   </div>

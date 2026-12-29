@@ -39,6 +39,8 @@ export async function GET(request: NextRequest) {
     order: searchParams.get('order'),
     limit: searchParams.get('limit'),
     cursor: searchParams.get('cursor'),
+    cursorStatus: searchParams.get('cursorStatus'),
+    cursorUpdatedAt: searchParams.get('cursorUpdatedAt'),
   });
 
   if (!parsed.success) {

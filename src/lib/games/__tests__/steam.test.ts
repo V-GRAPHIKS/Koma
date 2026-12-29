@@ -25,6 +25,13 @@ describe('toGameItem', () => {
     });
   });
 
+  it('tells the genres from the tags', () => {
+    expect(toGameItem({ ...item, tagids: [122, 4182, 19] })?.genres).toEqual([
+      'action',
+      'rpg',
+    ]);
+  });
+
   it('leaves out software, adult games and games without a cover', () => {
     expect(toGameItem({ ...item, type: 6 })).toBeNull();
     expect(toGameItem({ ...item, content_descriptorids: [3] })).toBeNull();

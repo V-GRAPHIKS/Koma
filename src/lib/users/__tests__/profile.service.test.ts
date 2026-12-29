@@ -169,7 +169,10 @@ describe('profile.service', () => {
                     // Movies are not episodes, so they stay out of the total.
                     { type: 'movie', count: 4, completed: 3, progress: 4 },
                     // Neither are the pages of a book.
-                    { type: 'book', count: 2, completed: 1, progress: 640 },
+                    { type: 'book', source: 'openlibrary', count: 2, completed: 1, progress: 640 },
+                    // Manga counts apart from books, in chapters.
+                    { type: 'book', source: 'anilist', count: 3, completed: 2, progress: 95 },
+                    { type: 'game', source: 'steam', count: 5, completed: 4, progress: 4 },
                   ],
                 }),
               }),
@@ -200,6 +203,10 @@ describe('profile.service', () => {
         totalEpisodesWatched: 148,
         totalBooksRead: 1,
         totalPagesRead: 640,
+        mangaCount: 3,
+        totalMangaRead: 2,
+        totalChaptersRead: 95,
+        totalGamesPlayed: 4,
         averageScore: 8.4,
         ratedCount: 5,
         scoreSum: 42,
@@ -213,8 +220,8 @@ describe('profile.service', () => {
           movie: 4,
           tv: 0,
           anime: 8,
-          book: 2,
-          game: 0,
+          book: 5,
+          game: 5,
         },
         scoreDistribution: [
           { score: 1, count: 0 },

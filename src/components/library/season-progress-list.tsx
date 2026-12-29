@@ -10,6 +10,7 @@ function isGenericSeasonName(name: string, seasonNumber: number): boolean {
   return (
     normalized === `season ${seasonNumber}` ||
     normalized === `temporada ${seasonNumber}` ||
+    normalized === `${seasonNumber}.ª temporada` ||
     normalized === `series ${seasonNumber}` ||
     normalized === `s${seasonNumber}` ||
     normalized === `t${seasonNumber}`

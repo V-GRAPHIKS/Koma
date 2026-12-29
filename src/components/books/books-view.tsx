@@ -18,7 +18,8 @@ import { FeaturedBookshelf } from './bookshelf';
 import { NewBooksCarousel } from './new-books-carousel';
 import { PublicBookPage } from './public-book-page';
 
-const RELATED_COUNT = 3;
+/** Two rows of three. */
+const RELATED_COUNT = 6;
 
 interface OpenedBook {
   book: UnifiedMediaItem;
@@ -78,12 +79,15 @@ export function BooksView({
   banners,
   newBooks,
   featuredBooks,
+  searchSuggestions,
   heroCtaSlot,
   headerNavSlot,
 }: {
   banners: BookBanner[];
   newBooks: NewBook[];
   featuredBooks: UnifiedMediaItem[];
+  /** Books and manga in turn. */
+  searchSuggestions: UnifiedMediaItem[];
   heroCtaSlot: ReactNode;
   headerNavSlot: ReactNode;
 }) {
@@ -139,7 +143,7 @@ export function BooksView({
         search={
           <LandingSearch
             section="books"
-            recommendations={[...newBooks, ...shelfBooks]}
+            recommendations={searchSuggestions}
           />
         }
         navSlot={headerNavSlot}

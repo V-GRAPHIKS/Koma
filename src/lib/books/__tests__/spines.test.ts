@@ -3,10 +3,12 @@ import { contrast, extractCoverPalette } from '../cover-palette';
 import { mixBooks } from '../featured-books';
 import {
   getAuthorSurname,
+  getGroupGap,
   getSpineSize,
   getSpineText,
   getSpineTitle,
   packFullShelves,
+  SHELF_TAG_WIDTH,
 } from '../spine-layout';
 
 vi.mock('next/cache', () => ({ cacheLife: vi.fn() }));
@@ -86,6 +88,17 @@ describe('spine layout', () => {
     for (const row of rows) {
       expect(row.reduce((sum, { width }) => sum + width, 0)).toBe(1300);
     }
+  });
+});
+
+describe('getGroupGap', () => {
+  it('leaves room for the name of a group with one thin book', () => {
+    const gap = getGroupGap(53, 0);
+    expect(53 + gap).toBe(SHELF_TAG_WIDTH);
+  });
+
+  it('keeps the usual space after a group wider than its name', () => {
+    expect(getGroupGap(400, 0)).toBe(34);
   });
 });
 

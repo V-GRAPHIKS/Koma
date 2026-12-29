@@ -1,11 +1,14 @@
 'use client';
 
-import { isManga } from '@/lib/books/manga';
+import {
+  getMediaFormat,
+  isManga,
+  type MediaFormat,
+} from '@/lib/books/manga';
 import { AnimatePresence, motion } from 'framer-motion';
 import Image from 'next/image';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '@/components/providers/preferences-provider';
-import { KomaLogo } from '@/components/shared/koma-logo';
 import { SPRING_MODAL } from '@/components/shared/motion-primitives';
 import { useDialogScroll } from '@/components/shared/use-dialog-scroll';
 import { useFocusTrap } from '@/components/shared/use-focus-trap';
@@ -37,7 +40,7 @@ interface EntryDetailModalProps {
   onClose: () => void;
   onSave?: (entryId: string, patch: EntryOptimisticPatch) => void;
   onDelete?: (entryId: string) => void;
-  /** Opens the book or the game case in 3D. */
+  /** Opens the book, or the case of any other title, in 3D. */
   onOpenStage?: (entry: UserEntryDTO) => void;
 }
 
@@ -58,9 +61,18 @@ interface EntryDetailModalContentProps {
   onClose: () => void;
   onSave?: (entryId: string, patch: EntryOptimisticPatch) => void;
   onDelete?: (entryId: string) => void;
-  /** Opens the book or the game case in 3D. */
+  /** Opens the book, or the case of any other title, in 3D. */
   onOpenStage?: (entry: UserEntryDTO) => void;
 }
+
+const OPEN_BUTTON_STYLES: Record<MediaFormat, string> = {
+  movie: 'bg-format-movie shadow-[0_8px_24px_-8px_var(--format-movie)]',
+  tv: 'bg-format-tv shadow-[0_8px_24px_-8px_var(--format-tv)]',
+  anime: 'bg-format-anime shadow-[0_8px_24px_-8px_var(--format-anime)]',
+  book: 'bg-format-book shadow-[0_8px_24px_-8px_var(--format-book)]',
+  manga: 'bg-format-manga shadow-[0_8px_24px_-8px_var(--format-manga)]',
+  game: 'bg-format-game shadow-[0_8px_24px_-8px_var(--format-game)]',
+};
 
 function EntryDetailModalContent({
   entry,
@@ -70,7 +82,7 @@ function EntryDetailModalContent({
   onDelete,
   onOpenStage,
 }: EntryDetailModalContentProps) {
-  const { t, intlLocale } = useI18n();
+  const { t, locale, intlLocale } = useI18n();
   const panelRef = useRef<HTMLDivElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const [status, setStatus] = useState<EntryStatus>(entry.status);
@@ -87,8 +99,9 @@ function EntryDetailModalContent({
   const manga = isManga(media);
   const step = isBook && !manga ? BOOK_PAGE_STEP : 1;
   const isTmdbTv = media.source === 'tmdb' && media.type === 'tv';
+  const seasonsKey = `${locale}:${media.externalId}`;
   const cachedSeasons = isTmdbTv
-    ? tvSeasonsClientCache.get(media.externalId)
+    ? tvSeasonsClientCache.get(seasonsKey)
     : undefined;
   const [seasons, setSeasons] = useState<TvSeasonDTO[]>(cachedSeasons ?? []);
   const [isLoadingSeasons, setIsLoadingSeasons] = useState<boolean>(
@@ -205,7 +218,7 @@ function EntryDetailModalContent({
   }, [maxEpisodes, seasonPosition]);
 
   useEffect(() => {
-    if (!isTmdbTv || tvSeasonsClientCache.has(media.externalId)) {
+    if (!isTmdbTv || tvSeasonsClientCache.has(seasonsKey)) {
       return;
     }
 
@@ -214,7 +227,7 @@ function EntryDetailModalContent({
     async function loadSeasons() {
       try {
         const response = await fetch(
-          `/api/media/tv-seasons/${encodeURIComponent(media.externalId)}`,
+          `/api/media/tv-seasons/${encodeURIComponent(media.externalId)}?lang=${locale}`,
           { signal: controller.signal },
         );
         if (!response.ok) {
@@ -227,7 +240,7 @@ function EntryDetailModalContent({
 
         if (!controller.signal.aborted) {
           if (fetchedSeasons.length > 0) {
-            tvSeasonsClientCache.set(media.externalId, fetchedSeasons);
+            tvSeasonsClientCache.set(seasonsKey, fetchedSeasons);
           }
           setSeasons(fetchedSeasons);
         }
@@ -245,7 +258,7 @@ function EntryDetailModalContent({
     return () => {
       controller.abort();
     };
-  }, [isTmdbTv, media.externalId]);
+  }, [isTmdbTv, media.externalId, locale, seasonsKey]);
 
   useDialogScroll(true);
   useFocusTrap(true, panelRef);
@@ -468,7 +481,7 @@ function EntryDetailModalContent({
         <div className="relative z-10 flex items-center justify-between gap-3 px-4 pt-4 sm:px-6 sm:pt-5">
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span
-              className={`inline-flex h-5 items-center rounded-md border px-2 text-xs font-semibold leading-none ${MEDIA_TYPE_BADGE_STYLES[media.type]}`}
+              className={`inline-flex h-5 items-center rounded-md border px-2 text-xs font-semibold leading-none ${MEDIA_TYPE_BADGE_STYLES[getMediaFormat(media)]}`}
             >
               {typeLabels[media.type]}
             </span>
@@ -547,18 +560,7 @@ function EntryDetailModalContent({
                     fill
                     sizes="(min-width: 768px) 220px, 96px"
                     className="object-cover"
-                    fallback={
-                      <div className="bg-koma-grid flex h-full w-full flex-col items-center justify-center gap-2 px-2 text-center">
-                        <KomaLogo
-                          variant="mark"
-                          size="sm"
-                          className="opacity-60"
-                        />
-                        <span className="text-xs font-semibold text-ink-muted">
-                          {t.library.card.noPoster}
-                        </span>
-                      </div>
-                    }
+                    seed={media.externalId}
                   />
 
                   {/* Status Pill Over Poster Bottom-Left: does not fit on phones */}
@@ -587,6 +589,48 @@ function EntryDetailModalContent({
                   </p>
                 </div>
               </div>
+
+              {onOpenStage && (!isGame || media.posterUrl) ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    // Keeps what was changed here before leaving the panel.
+                    handleSaveChanges();
+                    onOpenStage(entry);
+                  }}
+                  className={`group inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-xl px-3 text-sm font-bold leading-none whitespace-nowrap text-[#101216] transition hover:-translate-y-0.5 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface motion-reduce:transform-none ${
+                    OPEN_BUTTON_STYLES[getMediaFormat(media)]
+                  }`}
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 20 20"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-5 w-5 shrink-0"
+                  >
+                    {!isBook ? (
+                      <>
+                        <circle cx="10" cy="10" r="7.5" />
+                        <circle cx="10" cy="10" r="2" />
+                        <path d="M10 5.2A4.8 4.8 0 0 1 14.8 10" />
+                      </>
+                    ) : (
+                      <path d="M10 5.5C8.2 4 5.6 3.6 2.5 3.8v11.4c3.1-.2 5.7.2 7.5 1.7 1.8-1.5 4.4-1.9 7.5-1.7V3.8C14.4 3.6 11.8 4 10 5.5zm0 0v11.4" />
+                    )}
+                  </svg>
+                  {isGame
+                    ? t.games.openCase
+                    : !isBook
+                      ? t.coverCase.open
+                      : manga
+                        ? t.books.openManga
+                        : t.books.openBook}
+                </button>
+              ) : null}
 
               {/* Progress Card in Left Column */}
               {isSingle ? null : (
@@ -718,24 +762,6 @@ function EntryDetailModalContent({
                 >
                   {status === 'completed' ? '✓ ' : ''}
                   {t.games.markPlayed}
-                </button>
-              ) : null}
-
-              {onOpenStage && (isBook || (isGame && media.posterUrl)) ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    // Keeps what was changed here before leaving the panel.
-                    handleSaveChanges();
-                    onOpenStage(entry);
-                  }}
-                  className="inline-flex h-11 w-full items-center justify-center rounded-xl border border-line-strong bg-surface px-3 text-xs font-semibold leading-none whitespace-nowrap text-ink transition hover:border-accent-bright/60 hover:bg-elevated"
-                >
-                  {isGame
-                    ? t.games.openCase
-                    : manga
-                      ? t.books.openManga
-                      : t.books.openBook}
                 </button>
               ) : null}
             </div>

@@ -45,7 +45,10 @@ export async function GET(
   }
 
   try {
-    const data = await getCachedTmdbTvSeasons(parsed.data);
+    const data = await getCachedTmdbTvSeasons(
+      parsed.data,
+      request.nextUrl.searchParams.get('lang') === 'en' ? 'en' : 'pt',
+    );
 
     if (!data) {
       const fallback: TvSeasonsResponse = {

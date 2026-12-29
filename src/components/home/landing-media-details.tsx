@@ -1,6 +1,6 @@
 'use client';
 
-import { isManga } from '@/lib/books/manga';
+import { getMediaFormat, isManga } from '@/lib/books/manga';
 import Image from 'next/image';
 import {
   useCallback,
@@ -16,6 +16,8 @@ import {
 } from '@/components/home/landing-library-button';
 import { MEDIA_TYPE_BADGE_STYLES } from '@/components/library/entry-card';
 import { useI18n } from '@/components/providers/preferences-provider';
+import { translateGenre } from '@/lib/i18n/genres';
+import { PosterImage } from '@/components/shared/poster-image';
 import { BOOKS_IN_LIBRARY } from '@/lib/books/library-support';
 import type {
   MediaCastMemberDTO,
@@ -45,7 +47,7 @@ function isOptimizable(url: string): boolean {
   );
 }
 
-function formatMinutes(minutes: number): string {
+export function formatMinutes(minutes: number): string {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
   if (hours === 0) {
@@ -152,7 +154,7 @@ const TRAILER_VOLUME = 20;
  * YouTube player that starts at `TRAILER_VOLUME`. The volume can only be set
  * by message, so playback waits for it instead of autoplaying at full sound.
  */
-function TrailerPlayer({ videoId, title }: { videoId: string; title: string }) {
+export function TrailerPlayer({ videoId, title }: { videoId: string; title: string }) {
   const frameRef = useRef<HTMLIFrameElement | null>(null);
 
   useEffect(() => {
@@ -417,13 +419,15 @@ export function LandingMediaDetails({
         <div className="space-y-6 p-4 sm:p-5">
           <div className="flex min-w-0 gap-4">
             <div className="relative aspect-[2/3] w-24 shrink-0 self-start overflow-hidden rounded-xl border border-line bg-elevated sm:w-36">
-              {posterUrl ? (
-                <RemoteImage
-                  src={posterUrl}
-                  alt={title}
-                  sizes="(min-width: 640px) 144px, 96px"
-                />
-              ) : null}
+              <PosterImage
+                src={posterUrl}
+                alt={title}
+                seed={item.externalId}
+                fill
+                sizes="(min-width: 640px) 144px, 96px"
+                unoptimized={posterUrl !== null && !isOptimizable(posterUrl)}
+                className="object-cover"
+              />
             </div>
 
             <div className="min-w-0 flex-1 space-y-2.5">
@@ -438,9 +442,9 @@ export function LandingMediaDetails({
 
               <div className="flex flex-wrap items-center gap-1.5 text-xs">
                 <span
-                  className={`inline-flex h-6 items-center rounded border px-2 font-semibold ${MEDIA_TYPE_BADGE_STYLES[item.type]}`}
+                  className={`inline-flex h-6 items-center rounded border px-2 font-semibold ${MEDIA_TYPE_BADGE_STYLES[getMediaFormat(item)]}`}
                 >
-                  {t.common.formats[isManga(item) ? 'manga' : item.type]}
+                  {t.common.formats[getMediaFormat(item)]}
                 </span>
                 {details?.score ? (
                   <span className="inline-flex h-6 items-center rounded border border-gold/40 bg-gold-soft px-2 font-bold tabular-nums text-gold">
@@ -459,7 +463,9 @@ export function LandingMediaDetails({
 
               {details && details.genres.length > 0 ? (
                 <p className="text-xs text-ink-secondary">
-                  {details.genres.join(' · ')}
+                  {details.genres
+                    .map((genre) => translateGenre(genre, locale))
+                    .join(' · ')}
                 </p>
               ) : null}
               {details && details.credits.length > 0 ? (

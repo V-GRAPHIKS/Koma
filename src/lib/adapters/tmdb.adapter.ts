@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Locale } from '@/lib/i18n/types';
 import type {
   TvSeasonDTO,
   TvSeasonsResponse,
@@ -235,6 +236,7 @@ export class TmdbAdapter implements MediaProviderAdapter {
 
   async getTvSeasons(
     externalId: string,
+    locale: Locale = 'en',
     signal?: AbortSignal,
   ): Promise<TvSeasonsResponse | null> {
     const trimmedId = externalId.trim();
@@ -245,6 +247,7 @@ export class TmdbAdapter implements MediaProviderAdapter {
     const url = new URL(
       `${TMDB_API_BASE_URL}/tv/${encodeURIComponent(trimmedId)}`,
     );
+    url.searchParams.set('language', locale === 'pt' ? 'pt-PT' : 'en-US');
     const headers: Record<string, string> = {
       Accept: 'application/json',
     };

@@ -2,39 +2,12 @@
 
 import { isManga } from '@/lib/books/manga';
 import type { ReactNode } from 'react';
+import { translateGenre } from '@/lib/i18n/genres';
 import { useI18n } from '@/components/providers/preferences-provider';
 import { BookCover } from './book-cover';
 import type { ShelfBook } from './spine-face';
 import { useBookDetails } from './use-book-details';
 import { useCoverPalette } from './use-cover-palette';
-
-const GENRES_PT: Record<string, string> = {
-  'Science fiction': 'Ficção científica',
-  Fantasy: 'Fantasia',
-  Horror: 'Terror',
-  Mystery: 'Mistério',
-  Thriller: 'Thriller',
-  Romance: 'Romance',
-  'Historical fiction': 'Ficção histórica',
-  Comics: 'Banda desenhada',
-  Manga: 'Mangá',
-  Programming: 'Programação',
-  Cooking: 'Culinária',
-  Business: 'Negócios',
-  Science: 'Ciência',
-  Art: 'Arte',
-  Travel: 'Viagens',
-  Religion: 'Religião',
-  "Children's books": 'Infantil',
-  Poetry: 'Poesia',
-  Biography: 'Biografia',
-  Philosophy: 'Filosofia',
-  Psychology: 'Psicologia',
-  'Young adult': 'Jovem adulto',
-  Classics: 'Clássicos',
-  History: 'História',
-  Fiction: 'Ficção',
-};
 
 /** Left page of an open book: what it is. */
 export function BookFactsPage({
@@ -55,7 +28,7 @@ export function BookFactsPage({
     { label: isManga(book) ? t.books.chapters : t.books.pages, value: pages },
     {
       label: t.books.genre,
-      value: genre && locale === 'pt' ? (GENRES_PT[genre] ?? genre) : genre,
+      value: genre && translateGenre(genre, locale),
     },
   ].filter((fact) => fact.value);
 

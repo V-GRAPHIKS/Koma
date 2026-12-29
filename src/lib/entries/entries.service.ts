@@ -23,6 +23,7 @@ import {
   SECTION_TYPES,
   type LibraryCountRow,
 } from '@/lib/entries/library-sections';
+import { STATUS_ORDER } from '@/lib/entries/status-order';
 import { getCachedMediaDetails } from '@/lib/media/media-details.service';
 import type {
   CreateEntryInput,
@@ -214,16 +215,41 @@ export function resolveEntryUpdate(
   };
 }
 
+/** A position in `STATUS_ORDER`, for the database to sort by. */
+const statusRank = sql<number>`CASE ${userEntries.status} ${sql.join(
+  STATUS_ORDER.map((status, rank) => sql.raw(`WHEN '${status}' THEN ${rank}`)),
+  sql` `,
+)} END`;
+
 function buildCursorCondition(
   sort: ListEntriesQueryInput['sort'],
   order: ListEntriesQueryInput['order'],
   cursorRow: {
     id: string;
+    status: EntryStatus;
     updatedAt: Date;
     score: number | null;
     title: string;
   },
 ): SQL | undefined {
+  // Always the same groups, with the latest first inside each one.
+  if (sort === 'status') {
+    const rank = STATUS_ORDER.indexOf(cursorRow.status);
+    return or(
+      sql`${statusRank} > ${rank}`,
+      and(
+        eq(userEntries.status, cursorRow.status),
+        or(
+          lt(userEntries.updatedAt, cursorRow.updatedAt),
+          and(
+            eq(userEntries.updatedAt, cursorRow.updatedAt),
+            lt(userEntries.id, cursorRow.id),
+          ),
+        ),
+      ),
+    );
+  }
+
   const compareId =
     order === 'asc'
       ? gt(userEntries.id, cursorRow.id)
@@ -276,6 +302,14 @@ function buildOrderBy(
   sort: ListEntriesQueryInput['sort'],
   order: ListEntriesQueryInput['order'],
 ): SQL[] {
+  if (sort === 'status') {
+    return [
+      sql`${statusRank} ASC`,
+      desc(userEntries.updatedAt),
+      desc(userEntries.id),
+    ];
+  }
+
   const idOrder =
     order === 'asc' ? asc(userEntries.id) : desc(userEntries.id);
 
@@ -327,6 +361,7 @@ export async function listUserEntries(
     const [cursorRow] = await db
       .select({
         id: userEntries.id,
+        status: userEntries.status,
         updatedAt: userEntries.updatedAt,
         score: userEntries.score,
         title: mediaItems.title,
@@ -347,7 +382,13 @@ export async function listUserEntries(
     const cursorCondition = buildCursorCondition(
       query.sort,
       query.order,
-      cursorRow,
+      query.sort === 'status' && query.cursorStatus && query.cursorUpdatedAt
+        ? {
+            ...cursorRow,
+            status: query.cursorStatus,
+            updatedAt: new Date(query.cursorUpdatedAt),
+          }
+        : cursorRow,
     );
     if (cursorCondition) {
       conditions.push(cursorCondition);

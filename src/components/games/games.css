@@ -4,6 +4,13 @@
 .game-stage:has(.game-case-front[data-platform='playstation']) { --case-dark: #005fae; --case-main: #0084dd; --case-light: #35b2ff; }
 .game-case-front[data-platform='pc'],
 .game-stage:has(.game-case-front[data-platform='pc']) { --case-dark: #17191e; --case-main: #2c3038; --case-light: #59606d; }
+/* Films, series and anime, each in the colour of its format. */
+.game-case-front[data-format='movie'], .game-case-spine[data-format='movie'],
+.game-stage:has(.game-case-front[data-format='movie']) { --case-dark: #6d2032; --case-main: #a93a52; --case-light: #df5b72; }
+.game-case-front[data-format='tv'], .game-case-spine[data-format='tv'],
+.game-stage:has(.game-case-front[data-format='tv']) { --case-dark: #1f3f7c; --case-main: #3468bd; --case-light: #5896f0; }
+.game-case-front[data-format='anime'], .game-case-spine[data-format='anime'],
+.game-stage:has(.game-case-front[data-format='anime']) { --case-dark: #4b2a78; --case-main: #7f4dbd; --case-light: #c084fc; }
 .game-case-front {
   position: relative;
   display: flex;
@@ -153,7 +160,7 @@
 .game-clip[data-side='right'] { right: 0; border-radius: 9px 0 0 9px; }
 
 /* ---------- disc ---------- */
-.game-tray { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; min-height: 100%; padding: 18px; background: linear-gradient(140deg, rgba(255, 255, 255, 0.1), transparent 45%), var(--case-inner, #14171f); }
+.game-tray { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(26px, 6vh, 56px); min-height: 100%; padding: 18px; background: linear-gradient(140deg, rgba(255, 255, 255, 0.1), transparent 45%), var(--case-inner, #14171f); }
 /* The round well, with a gap on each side for the fingers. */
 .game-well { position: relative; width: min(100%, 392px); padding: 12px; border-radius: 50%; background: color-mix(in oklab, var(--case-inner, #14171f) 72%, #000); box-shadow: inset 0 7px 14px rgba(0, 0, 0, 0.8), inset 0 -2px 0 rgba(255, 255, 255, 0.16), 0 0 0 1px rgba(255, 255, 255, 0.07); }
 .game-well::before, .game-well::after { position: absolute; left: 50%; width: 27%; height: 9%; background: inherit; content: ''; transform: translateX(-50%); }
@@ -171,11 +178,15 @@
 .game-disc-shine { background: repeating-radial-gradient(circle, transparent 0 3px, rgba(255, 255, 255, 0.035) 3px 4px), conic-gradient(from 20deg, transparent 0 8%, rgba(255, 255, 255, 0.28) 13%, transparent 19% 56%, rgba(190, 220, 255, 0.24) 63%, transparent 70%); }
 /* A clear ring in the disc and, through it, the button that holds it. */
 .game-disc .game-disc-hub { inset: 34%; border: 2px solid rgba(255, 255, 255, 0.45); background: repeating-conic-gradient(from 6deg, rgba(0, 0, 0, 0.55) 0 5deg, transparent 5deg 45deg) center / 38% 38% no-repeat, radial-gradient(circle, var(--case-light, #59606d) 0 10%, var(--case-main, #2c3038) 11% 27%, #07090d 28% 31%, #d5dae4 32% 36%, rgba(205, 211, 222, 0.6) 37% 58%, rgba(240, 243, 248, 0.88) 60%); }
-/* Says that the disc can be clicked, below its hole. */
-.game-disc > .game-disc-play { inset: auto auto 11% 50%; display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 99px; background: rgba(8, 10, 15, 0.88); box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.55), 0 6px 16px rgba(0, 0, 0, 0.55); color: #fff; font-size: 15px; font-weight: 700; line-height: 1; white-space: nowrap; transform: translateX(-50%); transition: background 0.25s, color 0.25s, scale 0.25s; }
+/* Under the disc, side by side when they fit. */
+.game-tray-actions { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 12px 16px; text-align: center; }
+.game-disc-play { display: inline-flex; min-height: 40px; align-items: center; justify-content: center; gap: 8px; padding: 0 16px; border-radius: 12px; background: rgba(8, 10, 15, 0.7); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45); color: #fff; font-size: 14px; font-weight: 700; line-height: 1; white-space: nowrap; transition: background 0.25s, color 0.25s; }
+.game-disc-play:enabled { cursor: pointer; }
+.game-disc-play:disabled { opacity: 0.5; }
 .game-disc-play svg { width: 12px; height: 12px; }
-.game-disc:enabled:is(:hover, :focus-visible) .game-disc-play { background: #fff; color: #0b0d12; scale: 1.1; }
-@media (prefers-reduced-motion: reduce) { .game-disc, .game-disc > .game-disc-play { transition: none; } }
+.game-disc-play:enabled:is(:hover, :focus-visible) { background: #fff; color: #0b0d12; }
+.game-disc-play:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .game-disc, .game-disc-play { transition: none; } }
 .game-tray-hint { color: var(--ink-secondary); font-size: 14px; text-align: center; }
 @keyframes game-disc-spin { from { transform: rotate(-1800deg); } to { transform: rotate(0deg); } }
 @media (prefers-reduced-motion: reduce) { .game-disc-face { animation: none; } }
@@ -183,7 +194,8 @@
 /* ---------- trailer ---------- */
 .game-trailer { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 64px 16px 20px; background: rgba(4, 5, 8, 0.93); }
 .game-trailer-panel { width: min(100%, 1100px, calc((100dvh - 210px) * 16 / 9)); min-width: 0; }
-.game-trailer-screen { overflow: hidden; aspect-ratio: 16 / 9; border: 1px solid var(--line-strong); border-radius: 16px; background: #000; }
+/* Relative: the YouTube player fills it. */
+.game-trailer-screen { position: relative; overflow: hidden; aspect-ratio: 16 / 9; border: 1px solid var(--line-strong); border-radius: 16px; background: #000; }
 .game-trailer-strip { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
 .game-trailer-strip ul { position: relative; display: flex; flex: 1; gap: 10px; min-width: 0; overflow-x: auto; padding: 4px; scrollbar-width: none; }
 .game-trailer-strip li { flex: none; }
@@ -197,9 +209,8 @@
 .game-trailer :is(.game-trailer-arrow, .game-trailer-thumb):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
 /* ---------- disc on "how it works" ---------- */
-.game-disc-demo { position: relative; width: 172px; aspect-ratio: 1; margin: 0 auto; border-radius: 50%; background: #14171f; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.7); }
+.game-disc-demo { position: relative; width: 136px; aspect-ratio: 1; border-radius: 50%; background: #14171f; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.7); }
 .game-disc-demo > span { position: absolute; inset: 0; border-radius: 50%; }
 .game-disc-demo .game-disc-face { animation: game-disc-spin 7s cubic-bezier(0.2, 0.5, 0.3, 1) infinite both; }
 .game-disc-demo .game-disc-hub { inset: 34%; border: 2px solid rgba(255, 255, 255, 0.45); background: radial-gradient(circle, #1b5fd6 0 10%, #1450bd 11% 27%, #07090d 28% 31%, #d5dae4 32% 36%, rgba(205, 211, 222, 0.6) 37% 58%, rgba(240, 243, 248, 0.88) 60%); }
-.game-disc-demo > .game-disc-play { inset: auto auto 9% 50%; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 99px; background: rgba(8, 10, 15, 0.88); box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.55); color: #fff; font-size: 12px; font-weight: 700; line-height: 1; white-space: nowrap; transform: translateX(-50%); }
 @media (prefers-reduced-motion: reduce) { .game-disc-demo .game-disc-face { animation: none; } }

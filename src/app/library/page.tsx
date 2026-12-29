@@ -88,7 +88,7 @@ async function AuthenticatedLibrary({
   ] = await Promise.all([
     listUserEntries(session.user.id, {
       section,
-      sort: 'updated_at',
+      sort: 'status',
       order: 'desc',
       limit: 60,
     }),

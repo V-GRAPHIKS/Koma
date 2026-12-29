@@ -11,6 +11,7 @@ import { GAMES_IN_LIBRARY } from '@/lib/games/library-support';
 import { toMediaItem } from '@/lib/games/media-item';
 import { getGamePlatform } from '@/lib/games/platforms';
 import type { GameDetails, GameItem } from '@/types/games';
+import { DiscTray } from './disc-tray';
 import { GameCaseFront, GameCaseSpine } from './game-case-front';
 import { GameTrailer } from './game-trailer';
 import { useGameDetails } from './use-game-details';
@@ -110,7 +111,6 @@ export function GameStage({
   /** For the library page, which updates in place instead of reloading. */
   onLibraryChange?: LibraryChangeHandler;
 }) {
-  const { t } = useI18n();
   const { details, isLoading } = useGameDetails(game.id);
   const [isPlaying, setIsPlaying] = useState(false);
   const stopPlaying = useCallback(() => setIsPlaying(false), []);
@@ -134,49 +134,30 @@ export function GameStage({
         onClosed={onClosed}
         left={<Leaflet game={game} details={details} isLoading={isLoading} />}
         right={
-          <div className="game-tray">
-            <div className="game-well">
-              <button
-                type="button"
-                className="game-disc"
-                disabled={!hasMedia}
-                onClick={() => setIsPlaying(true)}
-                aria-label={`${t.games.discAriaPrefix} ${game.title}`}
-              >
-                <span
-                  className="game-disc-face"
-                  style={{ backgroundImage: `url("${game.coverUrl}")` }}
-                />
-                <span className="game-disc-shine" />
-                <span className="game-disc-hub" />
-                {hasMedia ? (
-                  <span className="game-disc-play">
-                    <svg viewBox="0 0 12 12" fill="currentColor">
-                      <path d="M2.5 1.2v9.6L10.8 6z" />
-                    </svg>
-                    {details?.trailer
-                      ? t.games.watchTrailer
-                      : t.games.viewPictures}
-                  </span>
-                ) : null}
-              </button>
-            </div>
-            {isLoading || hasMedia ? null : (
-              <p className="game-tray-hint">{t.games.noMedia}</p>
-            )}
+          <DiscTray
+            title={game.title}
+            coverUrl={game.coverUrl}
+            hasTrailer={Boolean(details?.trailer)}
+            hasMedia={hasMedia}
+            isLoading={isLoading}
+            onPlay={() => setIsPlaying(true)}
+          >
             {GAMES_IN_LIBRARY ? (
-              <div className="text-center">
-                <LandingLibraryButton
-                  item={toMediaItem(game)}
-                  onChange={onLibraryChange}
-                />
-              </div>
+              <LandingLibraryButton
+                item={toMediaItem(game)}
+                onChange={onLibraryChange}
+              />
             ) : null}
-          </div>
+          </DiscTray>
         }
       />
       {isPlaying && details ? (
-        <GameTrailer game={game} details={details} onClose={stopPlaying} />
+        <GameTrailer
+          title={game.title}
+          trailer={details.trailer}
+          images={details.images}
+          onClose={stopPlaying}
+        />
       ) : null}
     </>
   );

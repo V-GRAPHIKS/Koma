@@ -1,4 +1,4 @@
-import type { GamePlatform } from '@/types/games';
+import type { GameGenre, GamePlatform } from '@/types/games';
 
 export type Locale = 'pt' | 'en';
 
@@ -100,6 +100,7 @@ export interface Dictionary {
       recent: string;
       topScore: string;
       titleAsc: string;
+      byStatus: string;
     };
     views: {
       label: string;
@@ -167,6 +168,12 @@ export interface Dictionary {
     noSummary: string;
     platform: string;
     platforms: Record<GamePlatform, string>;
+    /** Printed on the case. */
+    multiplatform: string;
+    platformFilterAria: string;
+    genreFilterAria: string;
+    allGenres: string;
+    genres: Record<GameGenre, string>;
     watchTrailer: string;
     viewPictures: string;
     discAriaPrefix: string;
@@ -524,7 +531,6 @@ export interface Dictionary {
       noResultsSuffix: string;
       unifiedResultsLabel: string;
       closeSearch: string;
-      noPoster: string;
       episodesShort: string;
       saved: string;
       remove: string;
@@ -583,6 +589,15 @@ export interface Dictionary {
       maxProgressSuffix: string;
       profileUpdated: string;
     };
+  };
+  /** The 3D case of a film, a series or an anime. */
+  coverCase: {
+    open: string;
+    score: string;
+    duration: string;
+    perEpisode: string;
+    episodes: string;
+    seasons: string;
   };
   detailModal: {
     closeAria: string;
@@ -866,7 +881,6 @@ export interface Dictionary {
       title: string;
       subtitle: string;
       openAriaPrefix: string;
-      noPoster: string;
       emptyOwnHint: string;
       showAll: string;
       showLess: string;
@@ -881,6 +895,15 @@ export interface Dictionary {
       moviesOf: string;
       episodesWatched: string;
       accumulatedProgress: string;
+      gamesPlayed: string;
+      booksRead: string;
+      pageSingular: string;
+      pagePlural: string;
+      mangaRead: string;
+      chapterSingular: string;
+      chapterPlural: string;
+      manga: string;
+      inProgress: string;
       averageScore: string;
       ratedSingular: string;
       ratedPlural: string;

@@ -1,6 +1,18 @@
 /** Where a game first came out; `multi` when it was several at once. */
 export type GamePlatform = 'playstation' | 'pc' | 'multi';
 
+export type GameGenre =
+  | 'action'
+  | 'adventure'
+  | 'rpg'
+  | 'shooter'
+  | 'strategy'
+  | 'simulation'
+  | 'sports'
+  | 'racing'
+  | 'horror'
+  | 'fighting';
+
 export interface GameItem {
   /** Steam app id. */
   id: string;
@@ -10,6 +22,8 @@ export interface GameItem {
   releaseYear: number | null;
   /** From 0 to 100: positive reviews on Steam. */
   positiveShare: number | null;
+  /** Missing on a game that comes from the library. */
+  genres?: GameGenre[];
 }
 
 /** A game on the banner. */

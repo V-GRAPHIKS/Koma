@@ -1,6 +1,6 @@
 'use client';
 
-import { isManga } from '@/lib/books/manga';
+import { getMediaFormat } from '@/lib/books/manga';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -18,11 +18,13 @@ import {
   UserSearchResults,
   useUserSearch,
 } from '@/components/shared/user-search-results';
+import { GAME_GENRES } from '@/lib/games/genres';
 import { getGamePlatform } from '@/lib/games/platforms';
-import type { GameItem } from '@/types/games';
+import type { GameGenre, GameItem, GamePlatform } from '@/types/games';
 import type { MediaType, UnifiedMediaItem } from '@/types/media';
 
 type SearchFilter = 'all' | MediaType;
+type ShelfFilter = 'all' | 'book' | 'manga';
 type SearchItem = UnifiedMediaItem | GameItem;
 
 /** Each tab of the site only searches what belongs to it. */
@@ -40,7 +42,7 @@ type LandingSearchProps = { className?: string } & (
 );
 
 interface SearchOutcome {
-  /** `filter:query` that produced this outcome. */
+  /** `filter:shelf:query` that produced this outcome. */
   key: string;
   items: SearchItem[];
   failed: boolean;
@@ -70,6 +72,50 @@ function SearchIcon({ className }: { className: string }) {
         strokeLinecap="round"
       />
     </svg>
+  );
+}
+
+/** A row of choices under the search box. What does not fit scrolls, or wraps on a computer. */
+function FilterPills<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: readonly { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="no-scrollbar mt-3 flex w-full max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-line bg-canvas p-1 sm:w-fit sm:flex-wrap"
+    >
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          aria-pressed={value === option.value}
+          onClick={(event) => {
+            onChange(option.value);
+            event.currentTarget.scrollIntoView({
+              block: 'nearest',
+              inline: 'center',
+              behavior: 'smooth',
+            });
+          }}
+          className={`inline-flex h-7 flex-1 shrink-0 items-center justify-center rounded-lg px-3 text-xs font-semibold whitespace-nowrap transition sm:flex-none ${
+            value === option.value
+              ? 'bg-accent text-accent-ink'
+              : 'text-ink-secondary hover:text-ink'
+          }`}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -105,6 +151,9 @@ export function LandingSearch({
   const [filter, setFilter] = useState<SearchFilter>(
     section === 'books' ? 'book' : 'all',
   );
+  const [shelf, setShelf] = useState<ShelfFilter>('all');
+  const [platform, setPlatform] = useState<'all' | GamePlatform>('all');
+  const [genre, setGenre] = useState<'all' | GameGenre>('all');
   const [outcome, setOutcome] = useState<SearchOutcome | null>(null);
   const [selected, setSelected] = useState<UnifiedMediaItem | null>(null);
 
@@ -113,7 +162,7 @@ export function LandingSearch({
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   const trimmed = query.trim();
-  const requestKey = trimmed.length >= 2 ? `${filter}:${trimmed}` : null;
+  const requestKey = trimmed.length >= 2 ? `${filter}:${shelf}:${trimmed}` : null;
   const current = outcome && outcome.key === requestKey ? outcome : null;
   const isSearching = requestKey !== null && current === null;
 
@@ -122,9 +171,20 @@ export function LandingSearch({
     isOpen && section === 'entertainment' && filter === 'all',
   );
 
+  // Steam finds games by name only: these two filter what it found.
+  const matchesGameFilters = (game: GameItem) =>
+    (platform === 'all' || getGamePlatform(game.id) === platform) &&
+    (genre === 'all' || Boolean(game.genres?.includes(genre)));
+  const foundItems = (current?.items ?? []).filter(
+    (item) => !isGame(item) || matchesGameFilters(item),
+  );
+
   // A new set of six on each page load, following the active format filter.
-  const candidates = (recommendations as SearchItem[]).filter(
-    (item) => isGame(item) || filter === 'all' || item.type === filter,
+  const candidates = (recommendations as SearchItem[]).filter((item) =>
+    isGame(item)
+      ? matchesGameFilters(item)
+      : (filter === 'all' || item.type === filter) &&
+        (shelf === 'all' || shelf === getMediaFormat(item)),
   );
   const recommended = Array.from(
     { length: Math.min(RECOMMENDATION_SET_SIZE, candidates.length) },
@@ -134,11 +194,26 @@ export function LandingSearch({
       ],
   );
 
-  const filterOptions: { value: SearchFilter; label: string }[] = [
+  const formatOptions: { value: SearchFilter; label: string }[] = [
     { value: 'all', label: t.common.formats.allShort },
     { value: 'movie', label: t.common.formats.movies },
     { value: 'tv', label: t.common.formats.tvPlural },
     { value: 'anime', label: t.common.formats.anime },
+  ];
+  const shelfOptions: { value: ShelfFilter; label: string }[] = [
+    { value: 'all', label: t.common.formats.allShort },
+    { value: 'book', label: t.common.formats.books },
+    { value: 'manga', label: t.common.formats.manga },
+  ];
+  const platformOptions: { value: 'all' | GamePlatform; label: string }[] = [
+    { value: 'all', label: t.common.formats.allShort },
+    { value: 'playstation', label: t.games.platforms.playstation },
+    { value: 'pc', label: t.games.platforms.pc },
+    { value: 'multi', label: t.games.platforms.multi },
+  ];
+  const genreOptions: { value: 'all' | GameGenre; label: string }[] = [
+    { value: 'all', label: t.games.allGenres },
+    ...GAME_GENRES.map((value) => ({ value, label: t.games.genres[value] })),
   ];
 
   const close = useCallback(() => {
@@ -193,6 +268,9 @@ export function LandingSearch({
             ? { q: trimmed }
             : { q: trimmed, type: filter, limit: '18' },
         );
+        if (shelf !== 'all') {
+          params.set('shelf', shelf);
+        }
         const endpoint =
           section === 'games' ? '/api/games/search' : '/api/search';
         const response = await fetch(`${endpoint}?${params.toString()}`, {
@@ -215,7 +293,7 @@ export function LandingSearch({
       clearTimeout(timeoutId);
       controller.abort();
     };
-  }, [filter, isOpen, outcome?.key, requestKey, section, trimmed]);
+  }, [filter, isOpen, outcome?.key, requestKey, section, shelf, trimmed]);
 
   const choose = (item: SearchItem) => {
     if (isGame(item)) {
@@ -229,8 +307,8 @@ export function LandingSearch({
   const getBadge = (item: SearchItem) => {
     if (!isGame(item)) {
       return {
-        label: t.common.formats[isManga(item) ? 'manga' : item.type],
-        style: MEDIA_TYPE_BADGE_STYLES[item.type],
+        label: t.common.formats[getMediaFormat(item)],
+        style: MEDIA_TYPE_BADGE_STYLES[getMediaFormat(item)],
       };
     }
     const platform = getGamePlatform(item.id);
@@ -278,11 +356,7 @@ export function LandingSearch({
                       : '(min-width: 640px) 160px, 30vw'
                   }
                   className="object-cover transition duration-300 group-hover:scale-105"
-                  fallback={
-                    <span className="flex h-full items-center justify-center px-2 text-center text-xs font-semibold uppercase text-ink-muted">
-                      {t.library.search.noPoster}
-                    </span>
-                  }
+                  seed={isGame(item) ? item.id : item.externalId}
                 />
               </span>
               <span
@@ -406,28 +480,35 @@ export function LandingSearch({
                         </div>
 
                         {section === 'entertainment' ? (
-                          <div
-                            role="group"
-                            aria-label={t.library.search.typeGroupAria}
-                            className="no-scrollbar mt-3 flex h-9 w-full max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-line bg-canvas p-1 sm:w-fit"
-                          >
-                            {filterOptions.map((option) => (
-                              <button
-                                key={option.value}
-                                type="button"
-                                aria-pressed={filter === option.value}
-                                onClick={() => setFilter(option.value)}
-                                className={`inline-flex h-full flex-1 shrink-0 items-center justify-center rounded-lg px-3 text-xs font-semibold whitespace-nowrap transition sm:flex-none ${
-                                  filter === option.value
-                                    ? 'bg-accent text-accent-ink'
-                                    : 'text-ink-secondary hover:text-ink'
-                                }`}
-                              >
-                                {option.label}
-                              </button>
-                            ))}
-                          </div>
-                        ) : null}
+                          <FilterPills
+                            label={t.library.search.typeGroupAria}
+                            options={formatOptions}
+                            value={filter}
+                            onChange={setFilter}
+                          />
+                        ) : section === 'books' ? (
+                          <FilterPills
+                            label={t.library.search.typeGroupAria}
+                            options={shelfOptions}
+                            value={shelf}
+                            onChange={setShelf}
+                          />
+                        ) : (
+                          <>
+                            <FilterPills
+                              label={t.games.platformFilterAria}
+                              options={platformOptions}
+                              value={platform}
+                              onChange={setPlatform}
+                            />
+                            <FilterPills
+                              label={t.games.genreFilterAria}
+                              options={genreOptions}
+                              value={genre}
+                              onChange={setGenre}
+                            />
+                          </>
+                        )}
                       </div>
 
                       <div
@@ -462,8 +543,8 @@ export function LandingSearch({
                               />
                             ))}
                           </div>
-                        ) : current && current.items.length > 0 ? (
-                          renderGrid(current.items)
+                        ) : foundItems.length > 0 ? (
+                          renderGrid(foundItems)
                         ) : !current && recommended.length > 0 ? (
                           <div className="flex min-w-0 flex-col sm:h-full">
                             <h3 className="mb-3 flex items-center gap-2 font-display text-sm font-bold text-ink">

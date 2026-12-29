@@ -9,10 +9,13 @@ import {
 } from 'react';
 import { useI18n } from '@/components/providers/preferences-provider';
 import {
+  getGroupGap,
   getSpineSize,
   packFullShelves,
+  SHELF_TAG_WIDTH,
   type SpineSize,
 } from '@/lib/books/spine-layout';
+import { groupByStatus } from '@/lib/entries/status-order';
 import type { EntryStatus, UserEntryDTO } from '@/types/media';
 import { BOOK_FONT_VARIABLES } from './book-fonts';
 import {
@@ -24,12 +27,6 @@ import {
 import { useCoverPalette } from './use-cover-palette';
 import './books.css';
 
-const STATUS_ORDER: readonly EntryStatus[] = [
-  'watching',
-  'completed',
-  'planned',
-  'dropped',
-];
 const STATUS_TAG_CLASSES: Record<EntryStatus, string> = {
   watching: 'border-status-watching/40 bg-status-watching-soft text-status-watching',
   completed:
@@ -38,9 +35,7 @@ const STATUS_TAG_CLASSES: Record<EntryStatus, string> = {
   dropped:
     'border-status-abandoned/40 bg-status-abandoned-soft text-status-abandoned',
 };
-const GROUP_GAP = 34;
 const ADD_SLOT_WIDTH = 76;
-const TAG_WIDTH = 140;
 
 interface ShelfMetrics {
   /** Space for books, without the shelf's own padding. */
@@ -258,17 +253,18 @@ function buildLibraryRows(
   entries: readonly UserEntryDTO[],
   { width, viewport }: ShelfMetrics,
 ): LibraryRow[] {
-  const sorted = STATUS_ORDER.flatMap((status) =>
-    entries.filter((entry) => entry.status === status),
-  );
+  const sorted = groupByStatus(entries);
   const rows: LibraryRow[] = [{ spines: [], tags: [], width: 0 }];
 
   sorted.forEach((entry, index) => {
     const size = getSpineSize(toSpineBook(entry.media), viewport);
     const startsGroup = index === 0 || sorted[index - 1].status !== entry.status;
     let row = rows[rows.length - 1];
-    let gap = startsGroup && row.width > 0 ? GROUP_GAP : 0;
-    const needed = Math.max(size.width, gap > 0 ? TAG_WIDTH : 0);
+    let gap =
+      startsGroup && row.width > 0
+        ? getGroupGap(row.width, row.tags[row.tags.length - 1].left)
+        : 0;
+    const needed = Math.max(size.width, gap > 0 ? SHELF_TAG_WIDTH : 0);
     if (row.width > 0 && row.width + gap + needed > width) {
       row = { spines: [], tags: [], width: 0 };
       rows.push(row);
@@ -373,7 +369,7 @@ export function LibraryBookshelf({
                     style={{
                       left: Math.min(
                         tag.left + 12,
-                        metrics.width - TAG_WIDTH + 24,
+                        metrics.width - SHELF_TAG_WIDTH + 24,
                       ),
                     }}
                   >

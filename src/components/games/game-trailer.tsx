@@ -1,10 +1,13 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useI18n } from '@/components/providers/preferences-provider';
-import type { GameDetails, GameItem } from '@/types/games';
+import type { GameDetails } from '@/types/games';
+
+/** The same as the trailers of films, series and anime. */
+const TRAILER_VOLUME = 0.2;
 
 function TrailerVideo({ url, poster }: { url: string; poster: string }) {
   const { t } = useI18n();
@@ -16,6 +19,7 @@ function TrailerVideo({ url, poster }: { url: string; poster: string }) {
     if (!video) {
       return;
     }
+    video.volume = TRAILER_VOLUME;
     let isCurrent = true;
     let stop = () => {};
     const start = () => {
@@ -78,14 +82,19 @@ function TrailerVideo({ url, poster }: { url: string; poster: string }) {
   );
 }
 
-/** The trailer in the middle, with the pictures of the game below it. */
+/** The trailer in the middle, with the pictures below it. */
 export function GameTrailer({
-  game,
-  details,
+  title,
+  trailer,
+  images,
+  renderTrailer,
   onClose,
 }: {
-  game: GameItem;
-  details: GameDetails;
+  title: string;
+  trailer: GameDetails['trailer'];
+  images: GameDetails['images'];
+  /** For a trailer that is not a video file. Gets its `url`. */
+  renderTrailer?: (url: string) => ReactNode;
   onClose: () => void;
 }) {
   const { t } = useI18n();
@@ -94,10 +103,10 @@ export function GameTrailer({
   const stripRef = useRef<HTMLUListElement | null>(null);
   const [index, setIndex] = useState(0);
   const slides = [
-    ...(details.trailer
-      ? [{ ...details.trailer, isTrailer: true, label: t.games.trailer }]
+    ...(trailer
+      ? [{ ...trailer, isTrailer: true, label: t.games.trailer }]
       : []),
-    ...details.images.map((image, position) => ({
+    ...images.map((image, position) => ({
       ...image,
       isTrailer: false,
       label: `${t.games.image} ${position + 1}`,
@@ -169,7 +178,7 @@ export function GameTrailer({
       ref={panelRef}
       role="dialog"
       aria-modal="true"
-      aria-label={game.title}
+      aria-label={title}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.45 }}
@@ -185,12 +194,14 @@ export function GameTrailer({
       <div className="game-trailer-panel">
         <div className="game-trailer-screen">
           {slide.isTrailer ? (
-            <TrailerVideo url={slide.url} poster={slide.thumbnailUrl} />
+            (renderTrailer?.(slide.url) ?? (
+              <TrailerVideo url={slide.url} poster={slide.thumbnailUrl} />
+            ))
           ) : (
             <motion.img
               key={slide.url}
               src={slide.url}
-              alt={`${game.title}: ${slide.label}`}
+              alt={`${title}: ${slide.label}`}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.25 }}

@@ -92,13 +92,17 @@ function GameRow({
 function DiscDemo({ coverUrl }: { coverUrl: string | undefined }) {
   const { t } = useI18n();
   return (
-    <div aria-hidden="true" className="game-disc-demo">
-      <span
-        className="game-disc-face"
-        style={coverUrl ? { backgroundImage: `url("${coverUrl}")` } : undefined}
-      />
-      <span className="game-disc-shine" />
-      <span className="game-disc-hub" />
+    <div aria-hidden="true" className="flex flex-col items-center gap-4">
+      <div className="game-disc-demo">
+        <span
+          className="game-disc-face"
+          style={
+            coverUrl ? { backgroundImage: `url("${coverUrl}")` } : undefined
+          }
+        />
+        <span className="game-disc-shine" />
+        <span className="game-disc-hub" />
+      </div>
       <span className="game-disc-play">
         <svg viewBox="0 0 12 12" fill="currentColor">
           <path d="M2.5 1.2v9.6L10.8 6z" />

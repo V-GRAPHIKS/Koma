@@ -62,8 +62,10 @@ import type {
   SiteSection,
   UnifiedMediaItem,
   UserEntryDTO,
+  UserEntryMediaDTO,
 } from '@/types/media';
 import { EntryCard, type EntryOptimisticPatch } from './entry-card';
+import { FilmStage } from './film-stage';
 import { EntryDetailModal } from './entry-detail-modal';
 import {
   SectionSuggestions,
@@ -83,11 +85,12 @@ import {
 import type { RemoveMediaResult } from './remove-saved-button';
 import { ClearLibraryButton } from './clear-library-button';
 import { FriendsPanel, useFriends } from './friends-panel';
+import { groupByStatus } from '@/lib/entries/status-order';
 import { getLibraryVersion } from '@/lib/library-changes';
 
 type StatusFilter = 'all' | EntryStatus;
 type TypeFilter = 'all' | MediaType;
-type SortOption = 'updated_desc' | 'score_desc' | 'title_asc';
+type SortOption = 'status' | 'updated_desc' | 'score_desc' | 'title_asc';
 
 type WatchedTotals = Pick<
   LibraryStatsSummary,
@@ -267,10 +270,21 @@ function subscribeViewMode(onStoreChange: () => void): () => void {
   };
 }
 
+/** Where a page ended, as it was when read: see `cursorStatus` in the API. */
+function getCursorAnchor(items: readonly UserEntryDTO[]) {
+  const last = items.at(-1);
+  return last ? { status: last.status, updatedAt: last.updatedAt } : null;
+}
+
+const getEntryStatus = (entry: UserEntryDTO) => entry.status;
+
 function mapSortParams(option: SortOption): {
-  sort: 'updated_at' | 'score' | 'title';
+  sort: 'status' | 'updated_at' | 'score' | 'title';
   order: 'asc' | 'desc';
 } {
+  if (option === 'status') {
+    return { sort: 'status', order: 'desc' };
+  }
   if (option === 'score_desc') {
     return { sort: 'score', order: 'desc' };
   }
@@ -399,6 +413,7 @@ export function LibraryWorkspace({
   const [nextCursor, setNextCursor] = useState<string | null>(
     initialNextCursor,
   );
+  const cursorAnchorRef = useRef(getCursorAnchor(initialEntries));
   const [section, setSection] = useState<SiteSection>(initialSection);
   const [sections, setSections] = useState<SectionSummaries>(initialSections);
   const { statusCounts, stats: statsSummary } = sections[section];
@@ -420,7 +435,7 @@ export function LibraryWorkspace({
   const [isFriendsView, setIsFriendsView] = useState(false);
   const friends = useFriends();
   const pendingFriendRequests = friends.lists?.incoming.length ?? 0;
-  const [sortOption, setSortOption] = useState<SortOption>('updated_desc');
+  const [sortOption, setSortOption] = useState<SortOption>('status');
   const [localQuery, setLocalQuery] = useState('');
   const isBooksView = section === 'books';
   const mediaViewMode = useSyncExternalStore<MediaGridViewMode>(
@@ -456,6 +471,7 @@ export function LibraryWorkspace({
   /** The book taken out of the shelf view. */
   const [openBookId, setOpenBookId] = useState<string | null>(null);
   const [openGame, setOpenGame] = useState<GameItem | null>(null);
+  const [openFilm, setOpenFilm] = useState<UserEntryMediaDTO | null>(null);
   /** A suggested book, open before it is in the library. */
   const [suggestedBook, setSuggestedBook] = useState<UnifiedMediaItem | null>(
     null,
@@ -484,6 +500,28 @@ export function LibraryWorkspace({
     'koma:shelf-suggestions-set',
     SHELF_SUGGESTION_SETS,
   );
+  // Read into state: the search must open at once, even while they load.
+  const [shelfPools, setShelfPools] = useState<
+    Record<'books' | 'games', UnifiedMediaItem[]>
+  >({ books: [], games: [] });
+  useEffect(() => {
+    let isCurrent = true;
+    const load = async (
+      key: 'books' | 'games',
+      pool: Promise<UnifiedMediaItem[]>,
+    ) => {
+      const items = await pool;
+      if (isCurrent) {
+        setShelfPools((prev) => ({ ...prev, [key]: items }));
+      }
+    };
+    // Without them the search still works, so a failure needs no message.
+    load('books', bookSuggestions).catch(() => {});
+    load('games', gameSuggestions).catch(() => {});
+    return () => {
+      isCurrent = false;
+    };
+  }, [bookSuggestions, gameSuggestions]);
   const [toastError, setToastError] = useState<string | null>(null);
   const [toastSuccess, setToastSuccess] = useState<string | null>(null);
   const [copiedProfileLink, setCopiedProfileLink] = useState(false);
@@ -569,6 +607,7 @@ export function LibraryWorkspace({
         selectedEntryId !== null ||
         openBookId !== null ||
         openGame !== null ||
+        openFilm !== null ||
         suggestedBook !== null ||
         suggestionDetails !== null ||
         isProfileModalOpen ||
@@ -614,6 +653,7 @@ export function LibraryWorkspace({
     selectedEntryId,
     openBookId,
     openGame,
+    openFilm,
     suggestedBook,
     suggestionDetails,
   ]);
@@ -787,6 +827,10 @@ export function LibraryWorkspace({
       }
       if (cursor) {
         params.set('cursor', cursor);
+        if (sort === 'status' && cursorAnchorRef.current) {
+          params.set('cursorStatus', cursorAnchorRef.current.status);
+          params.set('cursorUpdatedAt', cursorAnchorRef.current.updatedAt);
+        }
       }
 
       return params.toString();
@@ -866,6 +910,7 @@ export function LibraryWorkspace({
         registerKnownMediaKeys(page.items);
         entriesRef.current = page.items;
         setEntries(page.items);
+        cursorAnchorRef.current = getCursorAnchor(page.items);
         setNextCursor(page.nextCursor);
       } catch (error) {
         if (error instanceof DOMException && error.name === 'AbortError') {
@@ -902,14 +947,16 @@ export function LibraryWorkspace({
 
   const visibleEntries = useMemo(() => {
     const normalizedQuery = localQuery.trim().toLowerCase();
+    // Sorted here too: a changed status moves the title to its new group.
+    const sorted = sortOption === 'status' ? groupByStatus(entries) : entries;
     if (!normalizedQuery) {
-      return entries;
+      return sorted;
     }
 
-    return entries.filter((entry) =>
+    return sorted.filter((entry) =>
       entry.media.title.toLowerCase().includes(normalizedQuery),
     );
-  }, [entries, localQuery]);
+  }, [entries, localQuery, sortOption]);
 
   const selectedEntry = useMemo(
     () =>
@@ -995,6 +1042,7 @@ export function LibraryWorkspace({
           entriesRef.current = merged;
           return merged;
         });
+        cursorAnchorRef.current = getCursorAnchor(page.items);
         setNextCursor(page.nextCursor);
       } catch (error) {
         if (error instanceof DOMException && error.name === 'AbortError') {
@@ -1702,6 +1750,7 @@ export function LibraryWorkspace({
   ];
 
   const sortOptions: { value: SortOption; label: string }[] = [
+    { value: 'status', label: t.common.sorts.byStatus },
     { value: 'updated_desc', label: t.common.sorts.recent },
     { value: 'score_desc', label: t.common.sorts.topScore },
     { value: 'title_asc', label: t.common.sorts.titleAsc },
@@ -1763,7 +1812,7 @@ export function LibraryWorkspace({
     Boolean(profileUser.avatarUrl) && failedAvatarUrl !== profileUser.avatarUrl;
   const activeMobileFiltersCount =
     (typeFilter !== 'all' ? 1 : 0) +
-    (sortOption !== 'updated_desc' ? 1 : 0) +
+    (sortOption !== 'status' ? 1 : 0) +
     (viewMode !== (isBooksView ? 'shelf' : 'gallery') ? 1 : 0);
 
   return (
@@ -2675,6 +2724,30 @@ export function LibraryWorkspace({
                         items={visibleEntries}
                         getItemKey={(entry) => entry.id}
                         viewMode={gridViewMode}
+                        // One status alone needs no headings.
+                        getGroup={
+                          sortOption === 'status' && statusFilter === 'all'
+                            ? getEntryStatus
+                            : undefined
+                        }
+                        renderGroupHeading={(group) => {
+                          const tab = statusTabs.find(
+                            ({ value }) => value === group,
+                          );
+                          return tab ? (
+                            <h2 className="flex items-center gap-2 pb-3 pt-2 font-display text-sm font-bold text-ink sm:text-base">
+                              <span
+                                aria-hidden="true"
+                                className={`h-2 w-2 shrink-0 rounded-full ${STATUS_DOT_CLASSES[tab.value]}`}
+                              />
+                              {tab.label}
+                              <span
+                                aria-hidden="true"
+                                className="ml-1 h-px flex-1 bg-line"
+                              />
+                            </h2>
+                          ) : null;
+                        }}
                         hasNextPage={nextCursor !== null}
                         isFetchingNextPage={isLoadingMore}
                         onLoadMore={handleLoadMore}
@@ -2686,7 +2759,10 @@ export function LibraryWorkspace({
                             onOpenDetail={(clicked) =>
                               setSelectedEntryId(clicked.id)
                             }
-                            isCaseOut={openGame?.id === entry.media.externalId}
+                            isCaseOut={
+                              openGame?.id === entry.media.externalId ||
+                              openFilm?.id === entry.media.id
+                            }
                           />
                         )}
                       />
@@ -2877,7 +2953,7 @@ export function LibraryWorkspace({
                   type="button"
                   onClick={() => {
                     setTypeFilter('all');
-                    setSortOption('updated_desc');
+                    setSortOption('status');
                     handleViewModeChange(isBooksView ? 'shelf' : 'gallery');
                   }}
                   className="inline-flex h-11 items-center justify-center rounded-xl border border-line-strong bg-surface text-xs font-semibold text-ink shadow-xs transition hover:border-accent-bright/60 hover:bg-elevated dark:bg-elevated"
@@ -3103,7 +3179,9 @@ export function LibraryWorkspace({
         onAddMedia={handleAddMedia}
         onRemoveMedia={handleRemoveMedia}
         onLibraryChange={handleLibraryChange}
-        recommendations={recommendations}
+        recommendations={
+          section === 'entertainment' ? recommendations : shelfPools[section]
+        }
       />
 
       <LandingDetailsDialog
@@ -3132,6 +3210,10 @@ export function LibraryWorkspace({
           right={
             <PublicBookPage
               book={suggestedBook}
+              related={shelfPools.books
+                .filter((item) => item.externalId !== suggestedBook.externalId)
+                .slice(0, 6)}
+              onOpenRelated={setSuggestedBook}
               onLibraryChange={handleLibraryChange}
             />
           }
@@ -3147,6 +3229,15 @@ export function LibraryWorkspace({
         />
       ) : null}
 
+      {openFilm ? (
+        <FilmStage
+          key={openFilm.id}
+          media={openFilm}
+          onClosed={() => setOpenFilm(null)}
+          onLibraryChange={handleLibraryChange}
+        />
+      ) : null}
+
       <EntryDetailModal
         entry={selectedEntry}
         onClose={() => setSelectedEntryId(null)}
@@ -3155,6 +3246,8 @@ export function LibraryWorkspace({
         onOpenStage={(entry) => {
           if (entry.media.type === 'game') {
             setOpenGame(toGame(entry.media));
+          } else if (entry.media.type !== 'book') {
+            setOpenFilm(entry.media);
           } else {
             setOpenBookId(entry.id);
           }

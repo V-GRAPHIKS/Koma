@@ -1,6 +1,10 @@
 'use client';
 
-import { isManga } from '@/lib/books/manga';
+import {
+  getMediaFormat,
+  isManga,
+  type MediaFormat,
+} from '@/lib/books/manga';
 import { useState } from 'react';
 import { EntryDetailModal } from '@/components/library/entry-detail-modal';
 import { useI18n } from '@/components/providers/preferences-provider';
@@ -20,11 +24,12 @@ interface ProfileHighlightsStripProps {
 /** One row on the widest screens; the rest waits for "Show all". */
 const COLLAPSED_COUNT = 6;
 
-const FORMAT_DOT_CLASSES: Record<MediaType, string> = {
+const FORMAT_DOT_CLASSES: Record<MediaFormat, string> = {
   movie: 'bg-format-movie',
   tv: 'bg-format-tv',
   anime: 'bg-format-anime',
   book: 'bg-format-book',
+  manga: 'bg-format-manga',
   game: 'bg-format-game',
 };
 
@@ -112,11 +117,7 @@ export function ProfileHighlightsStrip({
                     fill
                     sizes="(min-width: 1280px) 16vw, (min-width: 1024px) 25vw, 46vw"
                     className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
-                    fallback={
-                      <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-elevated to-subtle p-4 text-center font-display text-xs font-semibold text-ink-muted">
-                        {t.publicProfile.highlights.noPoster}
-                      </div>
-                    }
+                    seed={entry.media.externalId}
                   />
 
                   {/* Top Rank & Score Seals */}
@@ -154,7 +155,7 @@ export function ProfileHighlightsStrip({
                 <div className="w-full min-w-0 space-y-0.5 px-0.5">
                   <div className="flex min-w-0 items-center gap-1.5">
                     <span
-                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${FORMAT_DOT_CLASSES[entry.media.type]}`}
+                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${FORMAT_DOT_CLASSES[getMediaFormat(entry.media)]}`}
                     />
                     <p className="min-w-0 flex-1 truncate font-display text-sm font-semibold text-ink transition group-hover:text-accent-bright sm:text-base">
                       {entry.media.title}

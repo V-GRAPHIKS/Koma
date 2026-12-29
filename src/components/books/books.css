@@ -256,6 +256,13 @@
   background: radial-gradient(420px circle at 100% 0, rgba(112, 38, 50, 0.3), transparent 70%), var(--bg-surface);
   box-shadow: inset 34px 0 34px -22px rgba(0, 0, 0, 0.8);
 }
+/* Two rows of other books. In the open book they share the height left on the
+   page, so they fill it on a tall screen and still fit on a low one. */
+.book-related { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 12px; }
+.book-related-item { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 7px; }
+.book-related-cover { width: 100%; aspect-ratio: 2 / 3; }
+.book-3d .book-related { flex: 1; min-height: 0; grid-auto-rows: minmax(118px, 1fr); }
+.book-3d .book-related-cover { flex: 1 1 0; min-height: 0; width: auto; max-width: 100%; }
 .book-sheet { position: absolute; inset: 0; overflow: auto; padding: 74px 14px 24px; opacity: 0; }
 .book-sheet .book-page { overflow: visible; padding: 22px 18px; }
 .book-sheet .book-page:first-child { border-radius: 14px 14px 0 0; }

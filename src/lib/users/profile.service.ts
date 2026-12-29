@@ -6,10 +6,12 @@ import {
   serializeUserEntry,
   type EntryWithMediaRow,
 } from '@/lib/entries/entries.service';
+import { isManga } from '@/lib/books/manga';
 import { hasBlocked, noBlockBetween } from '@/lib/users/blocks.service';
 import type { ListEntriesQueryInput } from '@/lib/validation/entries';
 import type {
   EntryStatus,
+  MediaSource,
   MediaType,
   PublicProfileResponse,
   PublicUserProfileDTO,
@@ -51,6 +53,7 @@ interface StatusCountRow {
 
 interface TypeCountRow {
   type: MediaType;
+  source: MediaSource;
   count: number;
   completed: number;
   progress: number;
@@ -135,16 +138,26 @@ export function buildUserProfileStatsDTO(params: {
   let totalEpisodesWatched = 0;
   let totalBooksRead = 0;
   let totalPagesRead = 0;
+  let mangaCount = 0;
+  let totalMangaRead = 0;
+  let totalChaptersRead = 0;
+  let totalGamesPlayed = 0;
   for (const row of params.typeRows) {
     if (ALL_MEDIA_TYPES.includes(row.type)) {
-      byType[row.type] = Number(row.count);
+      byType[row.type] += Number(row.count);
       // A movie keeps its progress when moved back to planned: go by status.
       if (row.type === 'movie') {
         totalMoviesWatched += Number(row.completed);
+      } else if (row.type === 'game') {
+        totalGamesPlayed += Number(row.completed);
+      } else if (isManga(row)) {
+        mangaCount += Number(row.count);
+        totalMangaRead += Number(row.completed);
+        totalChaptersRead += Number(row.progress);
       } else if (row.type === 'book') {
         totalBooksRead += Number(row.completed);
         totalPagesRead += Number(row.progress);
-      } else if (row.type !== 'game') {
+      } else {
         totalEpisodesWatched += Number(row.progress);
       }
     }
@@ -170,6 +183,10 @@ export function buildUserProfileStatsDTO(params: {
     totalEpisodesWatched,
     totalBooksRead,
     totalPagesRead,
+    mangaCount,
+    totalMangaRead,
+    totalChaptersRead,
+    totalGamesPlayed,
     averageScore,
     ratedCount,
     scoreSum,
@@ -294,16 +311,15 @@ export async function getUserProfileStats(
     db
       .select({
         type: mediaItems.type,
+        source: mediaItems.source,
         count: sql<number>`COUNT(*)::int`,
         completed: sql<number>`(COUNT(*) FILTER (WHERE ${userEntries.status} = 'completed'))::int`,
-        // Manga chapters are not pages read. Compared as text, so that it
-      // also runs before the database knows the type "book".
-      progress: sql<number>`COALESCE(SUM(${userEntries.progress}) FILTER (WHERE ${mediaItems.type}::text <> 'book' OR ${mediaItems.source} <> 'anilist'), 0)::int`,
+        progress: sql<number>`COALESCE(SUM(${userEntries.progress}), 0)::int`,
       })
       .from(userEntries)
       .innerJoin(mediaItems, eq(userEntries.mediaItemId, mediaItems.id))
       .where(eq(userEntries.userId, userId))
-      .groupBy(mediaItems.type),
+      .groupBy(mediaItems.type, mediaItems.source),
 
     db
       .select({

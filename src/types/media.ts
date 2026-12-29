@@ -178,8 +178,14 @@ export interface UserProfileStatsDTO {
   totalMoviesWatched: number;
   /** Series and anime only. */
   totalEpisodesWatched: number;
+  /** Without manga, which has its own totals below. */
   totalBooksRead: number;
   totalPagesRead: number;
+  /** How many of `byType.book` are manga. */
+  mangaCount: number;
+  totalMangaRead: number;
+  totalChaptersRead: number;
+  totalGamesPlayed: number;
   averageScore: number | null;
   ratedCount: number;
   scoreSum: number;

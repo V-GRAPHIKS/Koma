@@ -29,6 +29,7 @@ export async function GET(request: NextRequest) {
   const parsed = searchQuerySchema.safeParse({
     q: searchParams.get('q'),
     type: searchParams.get('type'),
+    shelf: searchParams.get('shelf'),
     limit: searchParams.get('limit'),
   });
 

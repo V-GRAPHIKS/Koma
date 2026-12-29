@@ -28,6 +28,9 @@ const METRIC_ICONS = {
   completed: 'M4 10.5l4 4 8-9',
   movies: 'M3 5.5h14v10H3zM3 9h14M7 5.5 5.5 9M12 5.5 10.5 9',
   episodes: 'M3 4.5h14v9.5H3zM7 17h6M8.5 7v4.5l3.75-2.25z',
+  games: 'M6.5 6h7a4 4 0 0 1 3.9 4.9l-.5 2.2a1.9 1.9 0 0 1-3.3.7L12.3 12H7.7l-1.3 1.8a1.9 1.9 0 0 1-3.3-.7l-.5-2.2A4 4 0 0 1 6.5 6zM7 8v2.5M5.7 9.2h2.6M13 9.2h.01',
+  books: 'M10 5.5C8.5 4.3 6 4 3 4v11c3 0 5.5.3 7 1.5M10 5.5C11.5 4.3 14 4 17 4v11c-3 0-5.5.3-7 1.5M10 5.5v11',
+  manga: 'M3 4h14v9H9.5L6 16.5V13H3zM6.5 7.2h7M6.5 9.8h4',
   score:
     'M10 3l2.1 4.5 4.9.6-3.6 3.3 1 4.8L10 13.8l-4.4 2.4 1-4.8L3 8.1l4.9-.6z',
 };
@@ -240,17 +243,15 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
       aria-label={copy.sectionAria}
       className="min-w-0 space-y-3 sm:space-y-4 xl:space-y-5"
     >
-      <div className="grid min-w-0 grid-cols-[repeat(2,minmax(0,1fr))] gap-3 sm:gap-4 md:grid-cols-[repeat(6,minmax(0,1fr))] xl:grid-cols-[repeat(5,minmax(0,1fr))] xl:gap-5">
+      <div className="grid min-w-0 grid-cols-[repeat(2,minmax(0,1fr))] gap-3 sm:gap-4 lg:grid-cols-[repeat(4,minmax(0,1fr))] xl:gap-5">
         <Metric
           icon="titles"
-          className="md:col-span-2 xl:col-span-1"
           label={copy.totalTitles}
           value={format(totalEntries)}
           hint={copy.inUnifiedLibrary}
         />
         <Metric
           icon="completed"
-          className="md:col-span-2 xl:col-span-1"
           label={copy.completed}
           value={format(byStatus.completed)}
           valueClass="text-status-completed"
@@ -259,18 +260,46 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
         />
         <Metric
           icon="movies"
-          className="md:col-span-2 xl:col-span-1"
           label={copy.moviesWatched}
           value={format(stats.totalMoviesWatched)}
           hint={`${copy.moviesOf} ${format(byType.movie)} ${copy.inUnifiedLibrary}`}
         />
         <Metric
           icon="episodes"
-          className="md:col-span-3 xl:col-span-1"
           label={copy.episodesWatched}
           value={format(stats.totalEpisodesWatched)}
           hint={copy.accumulatedProgress}
         />
+        {GAMES_IN_LIBRARY ? (
+          <Metric
+            icon="games"
+            label={copy.gamesPlayed}
+            value={format(stats.totalGamesPlayed)}
+            hint={`${copy.moviesOf} ${format(byType.game)} ${copy.inUnifiedLibrary}`}
+          />
+        ) : null}
+        {BOOKS_IN_LIBRARY ? (
+          <>
+            <Metric
+              icon="books"
+              label={copy.booksRead}
+              value={format(stats.totalBooksRead)}
+              hint={`${format(stats.totalPagesRead)} ${
+                stats.totalPagesRead === 1 ? copy.pageSingular : copy.pagePlural
+              }`}
+            />
+            <Metric
+              icon="manga"
+              label={copy.mangaRead}
+              value={format(stats.totalMangaRead)}
+              hint={`${format(stats.totalChaptersRead)} ${
+                stats.totalChaptersRead === 1
+                  ? copy.chapterSingular
+                  : copy.chapterPlural
+              }`}
+            />
+          </>
+        ) : null}
         <Metric
           icon="score"
           label={copy.averageScore}
@@ -291,7 +320,7 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
           hint={`${format(stats.ratedCount)} ${
             stats.ratedCount === 1 ? copy.ratedSingular : copy.ratedPlural
           }`}
-          className="col-span-2 border-gold/50 bg-gradient-to-br from-gold-soft to-transparent md:col-span-3 xl:col-span-1"
+          className="border-gold/50 bg-gradient-to-br from-gold-soft to-transparent"
         />
       </div>
 
@@ -323,8 +352,14 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
                   {
                     key: 'book',
                     label: formats.books,
-                    count: byType.book,
+                    count: byType.book - stats.mangaCount,
                     colorClass: 'bg-format-book',
+                  },
+                  {
+                    key: 'manga',
+                    label: copy.manga,
+                    count: stats.mangaCount,
+                    colorClass: 'bg-format-manga',
                   },
                 ]
               : []),
@@ -346,7 +381,7 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
           rows={[
             {
               key: 'watching',
-              label: statuses.watching,
+              label: copy.inProgress,
               count: byStatus.watching,
               colorClass: 'bg-status-watching',
             },

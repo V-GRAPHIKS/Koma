@@ -197,15 +197,18 @@ export default async function OpenGraphImage({
   const { profile, stats } = resolved;
   const initials = computeInitials(profile.name, profile.username);
 
-  const total = stats.totalEntries;
-  const moviesCount = stats.byType.movie;
-  const tvCount = stats.byType.tv;
-  const animeCount = stats.byType.anime;
-
-  const movieFlex = total > 0 ? Math.max(0, moviesCount) : 1;
-  const tvFlex = total > 0 ? Math.max(0, tvCount) : 1;
-  const animeFlex = total > 0 ? Math.max(0, animeCount) : 1;
-  const hasAnyType = movieFlex + tvFlex + animeFlex > 0;
+  const formats = [
+    { label: 'Filmes', count: stats.byType.movie, color: '#DF5B72' },
+    { label: 'Séries', count: stats.byType.tv, color: '#5896F0' },
+    { label: 'Anime', count: stats.byType.anime, color: '#C084FC' },
+    { label: 'Jogos', count: stats.byType.game, color: '#4FC3B0' },
+    {
+      label: 'Livros',
+      count: stats.byType.book - stats.mangaCount,
+      color: '#A3C95B',
+    },
+    { label: 'Mangá', count: stats.mangaCount, color: '#EE7FC4' },
+  ];
 
   return new ImageResponse(
     (
@@ -300,7 +303,7 @@ export default async function OpenGraphImage({
                 color: '#B4B6C2',
               }}
             >
-              @{profile.username}
+              {`@${profile.username}`}
             </div>
           </div>
         </div>
@@ -464,22 +467,15 @@ export default async function OpenGraphImage({
               backgroundColor: '#181920',
             }}
           >
-            {hasAnyType ? (
-              <>
-                {movieFlex > 0 ? (
+            {stats.totalEntries > 0 ? (
+              formats
+                .filter(({ count }) => count > 0)
+                .map(({ label, count, color }) => (
                   <div
-                    style={{ flex: movieFlex, backgroundColor: '#DF5B72' }}
+                    key={label}
+                    style={{ flex: count, backgroundColor: color }}
                   />
-                ) : null}
-                {tvFlex > 0 ? (
-                  <div style={{ flex: tvFlex, backgroundColor: '#5896F0' }} />
-                ) : null}
-                {animeFlex > 0 ? (
-                  <div
-                    style={{ flex: animeFlex, backgroundColor: '#C084FC' }}
-                  />
-                ) : null}
-              </>
+                ))
             ) : (
               <div style={{ flex: 1, backgroundColor: '#40434E' }} />
             )}
@@ -495,39 +491,22 @@ export default async function OpenGraphImage({
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '24px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              {formats.map(({ label, count, color }) => (
                 <div
-                  style={{
-                    width: '10px',
-                    height: '10px',
-                    borderRadius: '999px',
-                    backgroundColor: '#DF5B72',
-                  }}
-                />
-                <span>Filmes: {moviesCount}</span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <div
-                  style={{
-                    width: '10px',
-                    height: '10px',
-                    borderRadius: '999px',
-                    backgroundColor: '#5896F0',
-                  }}
-                />
-                <span>Séries: {tvCount}</span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <div
-                  style={{
-                    width: '10px',
-                    height: '10px',
-                    borderRadius: '999px',
-                    backgroundColor: '#C084FC',
-                  }}
-                />
-                <span>Anime: {animeCount}</span>
-              </div>
+                  key={label}
+                  style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+                >
+                  <div
+                    style={{
+                      width: '10px',
+                      height: '10px',
+                      borderRadius: '999px',
+                      backgroundColor: color,
+                    }}
+                  />
+                  <span>{`${label}: ${count}`}</span>
+                </div>
+              ))}
             </div>
 
             <span style={{ color: '#FFFFFA', fontWeight: 700 }}>
