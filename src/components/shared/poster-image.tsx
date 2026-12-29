@@ -1,7 +1,8 @@
 'use client';
 
-import Image, { type ImageProps } from 'next/image';
+import type { ImageProps } from 'next/image';
 import { useState } from 'react';
+import { MediaImage } from './media-image';
 import { NoCover } from './no-cover';
 
 /** A poster, or a picture of ours when there is none or it no longer loads. */
@@ -22,6 +23,11 @@ export function PosterImage({
   }
 
   return (
-    <Image {...props} src={src} alt={alt} onError={() => setFailedSrc(src)} />
+    <MediaImage
+      {...props}
+      src={src}
+      alt={alt}
+      onError={() => setFailedSrc(src)}
+    />
   );
 }

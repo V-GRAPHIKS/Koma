@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import Image from 'next/image';
+import { MediaImage } from '@/components/shared/media-image';
 import type { ReactNode } from 'react';
 import { ProviderIcon } from '@/components/auth/social-auth-buttons';
 import { useI18n } from '@/components/providers/preferences-provider';
@@ -82,7 +82,7 @@ function DemoPoster({ src }: { src: string | null | undefined }) {
   return (
     <span className="relative block aspect-[2/3] w-14 shrink-0 overflow-hidden rounded-lg border border-line bg-elevated">
       {src ? (
-        <Image src={src} alt="" fill sizes="56px" className="object-cover" />
+        <MediaImage src={src} alt="" fill sizes="56px" className="object-cover" />
       ) : null}
     </span>
   );

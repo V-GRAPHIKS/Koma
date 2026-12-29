@@ -6,14 +6,18 @@ import {
   extractCoverPalette,
   type CoverPalette,
 } from '@/lib/books/cover-palette';
+import { isDirectImage } from '@/lib/media-image';
 import { getNoCover } from '@/lib/no-cover';
 
 const SAMPLE_WIDTH = 48;
 const SAMPLE_HEIGHT = 72;
 const palettes = new Map<string, CoverPalette | null>();
 
-/** Same-origin copy of the cover, so that its pixels can be read. */
+/** The small one is a same-origin copy, so that its pixels can be read. */
 export function getCoverUrl(posterUrl: string, width: 128 | 320): string {
+  if (width === 320 && isDirectImage(posterUrl)) {
+    return posterUrl;
+  }
   return getImageProps({
     src: posterUrl,
     alt: '',

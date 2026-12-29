@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { GamesView } from '@/components/games/games-view';
+import { SessionFinalActions } from '@/components/home/session-final-actions';
 import { SessionHeroActions } from '@/components/home/session-hero-actions';
 import { SessionHeaderNav } from '@/components/home/session-header-nav';
 import {
@@ -36,6 +37,7 @@ export default async function GamesPage() {
       popularGames={popularGames}
       heroCtaSlot={<SessionHeroActions section="games" />}
       headerNavSlot={<SessionHeaderNav />}
+      finalCtaSlot={<SessionFinalActions section="games" />}
     />
   );
 }

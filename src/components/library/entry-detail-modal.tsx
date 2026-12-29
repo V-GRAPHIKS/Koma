@@ -6,7 +6,7 @@ import {
   type MediaFormat,
 } from '@/lib/books/manga';
 import { AnimatePresence, motion } from 'framer-motion';
-import Image from 'next/image';
+import { MediaImage } from '@/components/shared/media-image';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '@/components/providers/preferences-provider';
 import { SPRING_MODAL } from '@/components/shared/motion-primitives';
@@ -461,7 +461,7 @@ function EntryDetailModalContent({
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 top-0 h-56 overflow-hidden"
           >
-            <Image
+            <MediaImage
               src={media.posterUrl}
               alt=""
               fill

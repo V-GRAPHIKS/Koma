@@ -1,7 +1,7 @@
 'use client';
 
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import Image from 'next/image';
+import { MediaImage } from '@/components/shared/media-image';
 import {
   useCallback,
   useEffect,
@@ -407,7 +407,7 @@ export function HeroStage({
             {activeSlide && renderBackdrop ? (
               renderBackdrop(activeSlide)
             ) : heroStageImageUrl ? (
-              <Image
+              <MediaImage
                 src={heroStageImageUrl}
                 alt=""
                 fill
@@ -513,7 +513,7 @@ export function HeroStage({
                       className={`relative aspect-[2/3] w-16 shrink-0 overflow-hidden rounded-xl border border-line bg-gradient-to-br shadow-md dark:border-white/15 dark:shadow-lg ${activeHeroVisual.gradient}`}
                     >
                       {heroThumbUrl ? (
-                        <Image
+                        <MediaImage
                           src={heroThumbUrl}
                           alt={activeSlide.title}
                           fill

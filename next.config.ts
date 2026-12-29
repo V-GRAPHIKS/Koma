@@ -36,6 +36,8 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
+    // 31 days. Making a picture again counts for the monthly limit of Vercel.
+    minimumCacheTTL: 2678400,
     remotePatterns: [
       {
         protocol: "https",

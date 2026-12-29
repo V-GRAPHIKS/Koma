@@ -1,7 +1,8 @@
 'use client';
 
-import Image from 'next/image';
+import { MediaImage } from '@/components/shared/media-image';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { FinalCta } from '@/components/home/final-cta';
 import { HeroStage, type HeroSlide } from '@/components/home/hero-stage';
 import { HowItWorks } from '@/components/home/how-it-works';
 import { LandingSearch } from '@/components/home/landing-search';
@@ -33,7 +34,7 @@ function renderBookBackdrop({ posterUrl }: HeroSlide): ReactNode {
   }
   return (
     <>
-      <Image
+      <MediaImage
         src={posterUrl}
         alt=""
         fill
@@ -41,7 +42,7 @@ function renderBookBackdrop({ posterUrl }: HeroSlide): ReactNode {
         className="scale-125 object-cover opacity-55 blur-3xl"
       />
       <span className="book-hero">
-        <Image
+        <MediaImage
           src={posterUrl}
           alt=""
           fill
@@ -61,7 +62,7 @@ function ShelfDemo({ banners }: { banners: readonly BookBanner[] }) {
       {banners.slice(0, 6).map((book) => (
         <span key={book.id}>
           {book.coverUrl ? (
-            <Image
+            <MediaImage
               src={book.coverUrl}
               alt=""
               fill
@@ -82,6 +83,7 @@ export function BooksView({
   searchSuggestions,
   heroCtaSlot,
   headerNavSlot,
+  finalCtaSlot,
 }: {
   banners: BookBanner[];
   newBooks: NewBook[];
@@ -90,6 +92,7 @@ export function BooksView({
   searchSuggestions: UnifiedMediaItem[];
   heroCtaSlot: ReactNode;
   headerNavSlot: ReactNode;
+  finalCtaSlot: ReactNode;
 }) {
   const { locale, t } = useI18n();
   const [opened, setOpened] = useState<OpenedBook | null>(null);
@@ -110,6 +113,9 @@ export function BooksView({
         backdropUrl: null,
       })),
     [banners, locale],
+  );
+  const ctaPosterUrls = searchSuggestions.flatMap(({ posterUrl }) =>
+    posterUrl ? [posterUrl] : [],
   );
   const getDemoTitle = (id: string) => {
     const book = banners.find((candidate) => candidate.id === id);
@@ -225,6 +231,7 @@ export function BooksView({
             },
           }}
         />
+        <FinalCta posterUrls={ctaPosterUrls} actionsSlot={finalCtaSlot} />
       </main>
 
       <SiteFooter />

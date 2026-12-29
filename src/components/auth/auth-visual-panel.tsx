@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import Image from 'next/image';
+import { MediaImage } from '@/components/shared/media-image';
 import Link from 'next/link';
 import { useState } from 'react';
 import {
@@ -26,7 +26,7 @@ function MarqueePosterTile({ poster }: { poster: AuthWallPoster }) {
   return (
     <div className="relative aspect-[2/3] w-full overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-[#180E25] via-[#3F1F5C] to-[#702632] shadow-2xl">
       {hasFailed ? null : (
-        <Image
+        <MediaImage
           src={poster.posterUrl}
           alt=""
           fill

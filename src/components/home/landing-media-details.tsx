@@ -1,7 +1,7 @@
 'use client';
 
 import { getMediaFormat, isManga } from '@/lib/books/manga';
-import Image from 'next/image';
+import { MediaImage } from '@/components/shared/media-image';
 import {
   useCallback,
   useEffect,
@@ -72,7 +72,7 @@ function RemoteImage({
   }
 
   return (
-    <Image
+    <MediaImage
       src={src}
       alt={alt}
       fill

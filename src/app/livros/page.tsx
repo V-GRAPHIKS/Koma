@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { BooksView } from '@/components/books/books-view';
+import { SessionFinalActions } from '@/components/home/session-final-actions';
 import { SessionHeroActions } from '@/components/home/session-hero-actions';
 import { SessionHeaderNav } from '@/components/home/session-header-nav';
 import { getBookBanners } from '@/lib/books/banner-books';
@@ -39,6 +40,7 @@ export default async function BooksPage() {
       )}
       heroCtaSlot={<SessionHeroActions section="books" />}
       headerNavSlot={<SessionHeaderNav />}
+      finalCtaSlot={<SessionFinalActions section="books" />}
     />
   );
 }

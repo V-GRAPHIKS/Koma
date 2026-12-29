@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { DisplayCarousel } from '@/components/books/display-carousel';
+import { FinalCta } from '@/components/home/final-cta';
 import { HeroStage, type HeroSlide } from '@/components/home/hero-stage';
 import { HowItWorks } from '@/components/home/how-it-works';
 import { LandingSearch } from '@/components/home/landing-search';
@@ -126,6 +127,7 @@ export function GamesView({
   popularGames,
   heroCtaSlot,
   headerNavSlot,
+  finalCtaSlot,
 }: {
   banners: GameBanner[];
   recentGames: GameItem[];
@@ -133,6 +135,7 @@ export function GamesView({
   popularGames: GameItem[];
   heroCtaSlot: ReactNode;
   headerNavSlot: ReactNode;
+  finalCtaSlot: ReactNode;
 }) {
   const { locale, t } = useI18n();
   const [opened, setOpened] = useState<GameItem | null>(null);
@@ -153,6 +156,9 @@ export function GamesView({
         backdropUrl: game.backdropUrl,
       })),
     [banners, locale],
+  );
+  const ctaPosterUrls = [...recentGames, ...classicGames, ...popularGames].map(
+    (game) => game.coverUrl,
   );
   const findCover = (id: string) =>
     classicGames.find((game) => game.id === id)?.coverUrl;
@@ -239,6 +245,7 @@ export function GamesView({
             },
           }}
         />
+        <FinalCta posterUrls={ctaPosterUrls} actionsSlot={finalCtaSlot} />
       </main>
       <SiteFooter />
       {opened ? (

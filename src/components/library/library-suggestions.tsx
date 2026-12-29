@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import { MediaImage } from '@/components/shared/media-image';
 import { pickRotationSet } from '@/components/home/use-reload-rotation';
 import { useI18n } from '@/components/providers/preferences-provider';
 import type { UnifiedMediaItem } from '@/types/media';
@@ -70,7 +70,7 @@ export function LibrarySuggestions({
           >
             <div className="group relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-line bg-elevated transition-colors hover:border-accent-bright/70">
               {item.posterUrl ? (
-                <Image
+                <MediaImage
                   src={item.posterUrl}
                   alt=""
                   fill
