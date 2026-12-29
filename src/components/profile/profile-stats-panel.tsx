@@ -41,7 +41,7 @@ function Metric({
   value,
   hint,
   valueClass = 'text-ink',
-  iconClass = 'bg-elevated text-ink-secondary',
+  iconClass,
   className = '',
 }: {
   icon: keyof typeof METRIC_ICONS;
@@ -49,7 +49,7 @@ function Metric({
   value: ReactNode;
   hint: string;
   valueClass?: string;
-  iconClass?: string;
+  iconClass: string;
   className?: string;
 }) {
   return (
@@ -246,6 +246,7 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
       <div className="grid min-w-0 grid-cols-[repeat(2,minmax(0,1fr))] gap-3 sm:gap-4 lg:grid-cols-[repeat(4,minmax(0,1fr))] xl:gap-5">
         <Metric
           icon="titles"
+          iconClass="bg-format-anime-soft text-format-anime"
           label={copy.totalTitles}
           value={format(totalEntries)}
           hint={copy.inUnifiedLibrary}
@@ -260,12 +261,14 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
         />
         <Metric
           icon="movies"
+          iconClass="bg-format-movie-soft text-format-movie"
           label={copy.moviesWatched}
           value={format(stats.totalMoviesWatched)}
           hint={`${copy.moviesOf} ${format(byType.movie)} ${copy.inUnifiedLibrary}`}
         />
         <Metric
           icon="episodes"
+          iconClass="bg-format-tv-soft text-format-tv"
           label={copy.episodesWatched}
           value={format(stats.totalEpisodesWatched)}
           hint={copy.accumulatedProgress}
@@ -273,6 +276,7 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
         {GAMES_IN_LIBRARY ? (
           <Metric
             icon="games"
+            iconClass="bg-format-game-soft text-format-game"
             label={copy.gamesPlayed}
             value={format(stats.totalGamesPlayed)}
             hint={`${copy.moviesOf} ${format(byType.game)} ${copy.inUnifiedLibrary}`}
@@ -282,6 +286,7 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
           <>
             <Metric
               icon="books"
+              iconClass="bg-format-book-soft text-format-book"
               label={copy.booksRead}
               value={format(stats.totalBooksRead)}
               hint={`${format(stats.totalPagesRead)} ${
@@ -290,6 +295,7 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
             />
             <Metric
               icon="manga"
+              iconClass="bg-format-manga-soft text-format-manga"
               label={copy.mangaRead}
               value={format(stats.totalMangaRead)}
               hint={`${format(stats.totalChaptersRead)} ${

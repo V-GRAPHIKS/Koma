@@ -879,7 +879,6 @@ export interface Dictionary {
     copied: string;
     highlights: {
       title: string;
-      subtitle: string;
       openAriaPrefix: string;
       emptyOwnHint: string;
       showAll: string;

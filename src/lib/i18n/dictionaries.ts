@@ -1057,7 +1057,6 @@ export const dictionaries: Record<Locale, Dictionary> = {
       copied: '✓ Copiado!',
       highlights: {
         title: 'Os favoritos',
-        subtitle: 'Os que mais marcaram',
         openAriaPrefix: 'Abrir detalhes de',
         emptyOwnHint:
           'Ainda não escolheste favoritos. Abre um título na tua biblioteca e toca na estrela para o mostrares aqui.',
@@ -2274,7 +2273,6 @@ export const dictionaries: Record<Locale, Dictionary> = {
       copied: '✓ Copied!',
       highlights: {
         title: 'Favorites',
-        subtitle: 'The most memorable ones',
         openAriaPrefix: 'Open details for',
         emptyOwnHint:
           'You have not picked any favorites yet. Open a title in your library and tap the star to show it here.',

@@ -69,9 +69,6 @@ export function ProfileHighlightsStrip({
             {t.publicProfile.highlights.title}
           </h2>
         </div>
-        <p className="text-xs text-ink-secondary">
-          {t.publicProfile.highlights.subtitle}
-        </p>
       </div>
 
       <CinemaStagger

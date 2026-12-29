@@ -348,7 +348,7 @@ export function PublicLibrarySection({
       ) : null}
 
       {/* Unified Floating Toolbar */}
-      <div className="velvet-surface flex min-w-0 flex-col gap-3 rounded-2xl p-3 xl:flex-row xl:items-center xl:justify-between xl:px-4">
+      <div className="velvet-surface flex min-w-0 flex-col gap-3 rounded-2xl p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between xl:px-4">
         <div
           role="tablist"
           aria-label={t.publicProfile.section.tabsAria}
