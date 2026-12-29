@@ -7,6 +7,14 @@ import { ProfileStatsPanel } from '@/components/profile/profile-stats-panel';
 import { PublicLibrarySection } from '@/components/profile/public-library-section';
 import { PublicProfileHeader } from '@/components/profile/public-profile-header';
 import { getSessionFromHeaders, userHasCredentialPassword } from '@/lib/auth';
+import {
+  countLibrary,
+  listUserEntries,
+} from '@/lib/entries/entries.service';
+import {
+  LIBRARY_SECTIONS,
+  summarizeLibrary,
+} from '@/lib/entries/library-sections';
 import { dictionaries } from '@/lib/i18n/dictionaries';
 import { getFriendshipStatus } from '@/lib/users/friends.service';
 import {
@@ -22,6 +30,13 @@ import type {
   PublicProfileResponse,
   PublicUserProfileDTO,
 } from '@/types/media';
+
+const FIRST_PAGE = {
+  section: 'entertainment',
+  sort: 'updated_at',
+  order: 'desc',
+  limit: 48,
+} as const;
 
 interface PublicProfilePageProps {
   params: Promise<{ username: string }>;
@@ -181,11 +196,7 @@ async function PublicProfileContent({
   try {
     library = await getPublicUserProfile(
       parsedUsername.data,
-      {
-        sort: 'updated_at',
-        order: 'desc',
-        limit: 48,
-      },
+      FIRST_PAGE,
       viewerId,
     );
     profile = library.profile;
@@ -197,6 +208,23 @@ async function PublicProfileContent({
       throw error;
     }
     profile = error.profile;
+  }
+
+  const { sections } = summarizeLibrary(
+    library ? await countLibrary(profile.id) : [],
+  );
+  // Opens on the first section with titles, not on an empty one.
+  const initialSection =
+    LIBRARY_SECTIONS.find((key) => sections[key].statusCounts.all > 0) ??
+    FIRST_PAGE.section;
+  if (library && initialSection !== FIRST_PAGE.section) {
+    library = {
+      ...library,
+      entries: await listUserEntries(profile.id, {
+        ...FIRST_PAGE,
+        section: initialSection,
+      }),
+    };
   }
 
   const [friendshipStatus, hasPassword] = await Promise.all([
@@ -234,6 +262,8 @@ async function PublicProfileContent({
             <PublicLibrarySection
               username={profile.username}
               stats={library.stats}
+              sections={sections}
+              initialSection={initialSection}
               initialEntries={library.entries.items}
               initialNextCursor={library.entries.nextCursor}
             />

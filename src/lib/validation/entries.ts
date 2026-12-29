@@ -16,12 +16,13 @@ const ENTRY_STATUSES = ['watching', 'completed', 'planned', 'dropped'] as const;
 const ENTRY_SORT_FIELDS = ['updated_at', 'score', 'title'] as const;
 const ENTRY_SORT_ORDERS = ['asc', 'desc'] as const;
 
-const SOURCE_BY_TYPE: Record<MediaType, MediaSource> = {
-  movie: 'tmdb',
-  tv: 'tmdb',
-  anime: 'anilist',
-  book: 'openlibrary',
-  game: 'steam',
+const SOURCES_BY_TYPE: Record<MediaType, readonly MediaSource[]> = {
+  movie: ['tmdb'],
+  tv: ['tmdb'],
+  anime: ['anilist'],
+  // AniList for manga.
+  book: ['openlibrary', 'anilist'],
+  game: ['steam'],
 };
 
 export const mediaSourceSchema = z.enum(MEDIA_SOURCES, {
@@ -61,7 +62,7 @@ export const mediaReferenceSchema = z.object({
 
 export const createEntrySchema = z.object({
   media: mediaReferenceSchema.refine(
-    ({ source, type }) => SOURCE_BY_TYPE[type] === source,
+    ({ source, type }) => SOURCES_BY_TYPE[type].includes(source),
     {
       path: ['type'],
       error: 'O tipo não corresponde à fonte indicada.',

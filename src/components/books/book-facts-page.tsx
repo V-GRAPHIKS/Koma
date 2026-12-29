@@ -1,5 +1,6 @@
 'use client';
 
+import { isManga } from '@/lib/books/manga';
 import type { ReactNode } from 'react';
 import { useI18n } from '@/components/providers/preferences-provider';
 import { BookCover } from './book-cover';
@@ -45,13 +46,13 @@ export function BookFactsPage({
 }) {
   const { t, locale } = useI18n();
   const { hasCover } = useCoverPalette(book.posterUrl, book.externalId);
-  const { details, isLoading } = useBookDetails(book.externalId);
+  const { details, isLoading } = useBookDetails(book.externalId, book.source);
   const pages = book.totalEpisodes ?? details?.episodeCount ?? null;
   const genre = details?.genres[0];
   const votes = details?.voteCount ?? 0;
   const facts = [
     { label: t.books.published, value: book.releaseYear },
-    { label: t.books.pages, value: pages },
+    { label: isManga(book) ? t.books.chapters : t.books.pages, value: pages },
     {
       label: t.books.genre,
       value: genre && locale === 'pt' ? (GENRES_PT[genre] ?? genre) : genre,

@@ -1,5 +1,6 @@
 'use client';
 
+import { isManga } from '@/lib/books/manga';
 import { motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { GameCaseFront } from '@/components/games/game-case-front';
@@ -10,7 +11,6 @@ import { PosterImage } from '@/components/shared/poster-image';
 import type { MediaGridViewMode } from '@/components/shared/virtualized-media-grid';
 import { toGame } from '@/lib/games/media-item';
 import type { Dictionary } from '@/lib/i18n/types';
-import type { GameItem } from '@/types/games';
 import type { EntryStatus, MediaType, UserEntryDTO } from '@/types/media';
 
 /** Pages added by one click: a book has hundreds of them. */
@@ -42,8 +42,6 @@ interface EntryCardProps {
   readOnly?: boolean;
   onUpdate?: (entryId: string, patch: EntryOptimisticPatch) => void;
   onOpenDetail?: (entry: UserEntryDTO) => void;
-  /** Opens the case of a game from its cover, instead of the details. */
-  onOpenGame?: (game: GameItem) => void;
   /** The case is open on screen: its place stays empty meanwhile. */
   isCaseOut?: boolean;
 }
@@ -109,7 +107,6 @@ export function EntryCard({
   readOnly = false,
   onUpdate,
   onOpenDetail,
-  onOpenGame,
   isCaseOut = false,
 }: EntryCardProps) {
   const { t } = useI18n();
@@ -126,7 +123,8 @@ export function EntryCard({
   const isSingle = media.type === 'movie' || isGame;
   const game = isGame ? toGame(media) : null;
   const isBook = media.type === 'book';
-  const step = isBook ? BOOK_PAGE_STEP : 1;
+  const manga = isManga(media);
+  const step = isBook && !manga ? BOOK_PAGE_STEP : 1;
   const incrementLabel = isGame
     ? t.games.markPlayed
     : isSingle
@@ -136,10 +134,10 @@ export function EntryCard({
     ? t.games.markPlayedAriaPrefix
     : isSingle
       ? t.library.card.markWatchedAriaPrefix
-      : isBook
+      : isBook && !manga
         ? t.books.incrementAriaPrefix
         : t.library.card.incrementAriaPrefix;
-  const decrementAriaPrefix = isBook
+  const decrementAriaPrefix = isBook && !manga
     ? t.books.decrementAriaPrefix
     : t.library.card.decrementAriaPrefix;
 
@@ -200,13 +198,7 @@ export function EntryCard({
         : 0;
 
   const canOpenDetail = Boolean(onOpenDetail);
-  const handlePosterClick = () => {
-    if (game && onOpenGame) {
-      onOpenGame(game);
-    } else {
-      onOpenDetail?.(entry);
-    }
-  };
+  const handlePosterClick = () => onOpenDetail?.(entry);
   const caseOrigin = game
     ? { 'data-cover': game.id, 'data-out': isCaseOut || undefined }
     : {};
@@ -215,7 +207,7 @@ export function EntryCard({
     movie: t.common.formats.movie,
     tv: t.common.formats.tv,
     anime: t.common.formats.anime,
-    book: t.common.formats.book,
+    book: manga ? t.common.formats.manga : t.common.formats.book,
     game: t.common.formats.game,
   };
 
@@ -238,7 +230,13 @@ export function EntryCard({
   const progressText =
     maxEpisodes !== null
       ? `${entry.progress}/${maxEpisodes}`
-      : `${entry.progress} ${isBook ? t.books.pagesShort : t.library.card.episodesShort}`;
+      : `${entry.progress} ${
+          manga
+            ? t.books.chaptersShort
+            : isBook
+              ? t.books.pagesShort
+              : t.library.card.episodesShort
+        }`;
 
   if (variant === 'gallery') {
     return (

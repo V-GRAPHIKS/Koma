@@ -1,5 +1,6 @@
 'use client';
 
+import { isManga } from '@/lib/books/manga';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -482,7 +483,7 @@ export function MediaSearchBar({
             <span
               className={`inline-flex h-5 shrink-0 items-center rounded border px-1.5 text-xs font-semibold leading-none whitespace-nowrap ${MEDIA_TYPE_BADGE_STYLES[item.type]}`}
             >
-              {typeLabels[item.type]}
+              {isManga(item) ? t.common.formats.manga : typeLabels[item.type]}
             </span>
             {item.releaseYear ? (
               <span className="shrink-0 text-xs tabular-nums">
@@ -494,7 +495,9 @@ export function MediaSearchBar({
             item.totalEpisodes > 0 ? (
               <span className="shrink-0 text-xs tabular-nums text-ink-muted">
                 · {item.totalEpisodes}{' '}
-                {item.type === 'book'
+                {isManga(item)
+                  ? t.books.chaptersShort
+                  : item.type === 'book'
                   ? t.books.pagesShort
                   : t.library.search.episodesShort}
               </span>

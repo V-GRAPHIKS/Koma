@@ -1,5 +1,7 @@
 'use client';
 
+import { isManga } from '@/lib/books/manga';
+import { toGame } from '@/lib/games/media-item';
 import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -101,7 +103,7 @@ function countWatched({
     totalMoviesWatched: media.type === 'movie' ? isCompleted : 0,
     totalEpisodesWatched: hasEpisodes ? progress : 0,
     totalBooksRead: isBook ? isCompleted : 0,
-    totalPagesRead: isBook ? progress : 0,
+    totalPagesRead: isBook && !isManga(media) ? progress : 0,
   };
 }
 
@@ -2617,7 +2619,7 @@ export function LibraryWorkspace({
                       <LibraryBookshelf
                         entries={visibleEntries}
                         openId={openBookId}
-                        onOpen={(entry) => setOpenBookId(entry.id)}
+                        onOpen={(entry) => setSelectedEntryId(entry.id)}
                         onAdd={() => setIsSpotlightOpen(true)}
                         hasMore={nextCursor !== null && !isLoadingMore}
                         onLoadMore={handleLoadMore}
@@ -2638,7 +2640,6 @@ export function LibraryWorkspace({
                             onOpenDetail={(clicked) =>
                               setSelectedEntryId(clicked.id)
                             }
-                            onOpenGame={setOpenGame}
                             isCaseOut={openGame?.id === entry.media.externalId}
                           />
                         )}
@@ -3089,6 +3090,13 @@ export function LibraryWorkspace({
         onClose={() => setSelectedEntryId(null)}
         onSave={handleUpdateEntry}
         onDelete={handleDeleteEntry}
+        onOpenStage={(entry) => {
+          if (entry.media.type === 'game') {
+            setOpenGame(toGame(entry.media));
+          } else {
+            setOpenBookId(entry.id);
+          }
+        }}
       />
 
       <ProfileSettingsModal

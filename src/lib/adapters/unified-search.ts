@@ -218,7 +218,11 @@ export async function unifiedSearch(
   const adapters = options?.adapters ?? defaultAdapters;
   const shouldQueryTmdb =
     params.type === 'all' || params.type === 'movie' || params.type === 'tv';
-  const shouldQueryAnilist = params.type === 'all' || params.type === 'anime';
+  // For books, AniList brings the manga.
+  const shouldQueryAnilist =
+    params.type === 'all' ||
+    params.type === 'anime' ||
+    params.type === 'book';
   // Books have their own tab, and Open Library is too slow to hold back the rest.
   const shouldQueryBooks = params.type === 'book';
 
@@ -236,63 +240,35 @@ export async function unifiedSearch(
     signal: options?.signal,
   };
 
-  if (shouldQueryTmdb && shouldQueryAnilist) {
-    const [tmdbResult, anilistResult] = await Promise.allSettled([
-      adapters.tmdb.search(providerOptions),
-      adapters.anilist.search(providerOptions),
-    ]);
-
-    if (tmdbResult.status === 'fulfilled') {
-      tmdbStatus = 'ok';
-      tmdbCandidates = tmdbResult.value;
-    } else {
-      tmdbStatus = 'error';
-      console.error(
-        `[unifiedSearch] TMDB provider failed: ${getSafeErrorMessage(tmdbResult.reason)}`,
-      );
+  const openlibrary = adapters.openlibrary ?? defaultAdapters.openlibrary;
+  const ask = async (
+    wanted: boolean,
+    name: string,
+    adapter: MediaProviderAdapter,
+  ): Promise<[ProviderStatus, AdapterCandidateItem[]]> => {
+    if (!wanted) {
+      return ['skipped', []];
     }
 
-    if (anilistResult.status === 'fulfilled') {
-      anilistStatus = 'ok';
-      anilistCandidates = anilistResult.value;
-    } else {
-      anilistStatus = 'error';
-      console.error(
-        `[unifiedSearch] AniList provider failed: ${getSafeErrorMessage(anilistResult.reason)}`,
-      );
-    }
-  } else if (shouldQueryTmdb) {
     try {
-      tmdbCandidates = await adapters.tmdb.search(providerOptions);
-      tmdbStatus = 'ok';
+      return ['ok', await adapter.search(providerOptions)];
     } catch (error) {
-      tmdbStatus = 'error';
       console.error(
-        `[unifiedSearch] TMDB provider failed: ${getSafeErrorMessage(error)}`,
+        `[unifiedSearch] ${name} provider failed: ${getSafeErrorMessage(error)}`,
       );
+      return ['error', []];
     }
-  } else if (shouldQueryAnilist) {
-    try {
-      anilistCandidates = await adapters.anilist.search(providerOptions);
-      anilistStatus = 'ok';
-    } catch (error) {
-      anilistStatus = 'error';
-      console.error(
-        `[unifiedSearch] AniList provider failed: ${getSafeErrorMessage(error)}`,
-      );
-    }
-  } else if (shouldQueryBooks) {
-    try {
-      const openlibrary = adapters.openlibrary ?? defaultAdapters.openlibrary;
-      bookCandidates = await openlibrary.search(providerOptions);
-      openlibraryStatus = 'ok';
-    } catch (error) {
-      openlibraryStatus = 'error';
-      console.error(
-        `[unifiedSearch] Open Library provider failed: ${getSafeErrorMessage(error)}`,
-      );
-    }
-  }
+  };
+
+  [
+    [tmdbStatus, tmdbCandidates],
+    [anilistStatus, anilistCandidates],
+    [openlibraryStatus, bookCandidates],
+  ] = await Promise.all([
+    ask(shouldQueryTmdb, 'TMDB', adapters.tmdb),
+    ask(shouldQueryAnilist, 'AniList', adapters.anilist),
+    ask(shouldQueryBooks, 'Open Library', openlibrary),
+  ]);
 
   const allRequestedFailed =
     (!shouldQueryTmdb || tmdbStatus === 'error') &&

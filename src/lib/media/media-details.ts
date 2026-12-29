@@ -14,7 +14,7 @@ import {
 import type { Locale } from '@/lib/i18n/types';
 import { fetchAnimePortugueseSynopsis } from '@/lib/media/portuguese-synopsis';
 import { getGame } from '@/lib/games/featured-games';
-import type { MediaDetailsDTO, MediaType } from '@/types/media';
+import type { MediaDetailsDTO, MediaSource, MediaType } from '@/types/media';
 
 const TMDB_IMAGE_ROOT = 'https://image.tmdb.org/t/p';
 const CAST_LIMIT = 12;
@@ -152,6 +152,14 @@ query AnimeDetails($id: Int!) {
 }
 `.trim();
 
+// A manga has chapters and authors where an anime has episodes and studios.
+const MANGA_DETAILS_QUERY = ANIME_DETAILS_QUERY.replace('type: ANIME', 'type: MANGA')
+  .replace(/\bepisodes\b/, 'episodes: chapters')
+  .replace(
+    'studios(isMain: true) { nodes { name } }',
+    'staff(sort: [RELEVANCE, ID], perPage: 4) { edges { role node { name { full } } } }',
+  );
+
 const anilistPersonSchema = z.object({
   name: z.object({ full: optionalText }).nullable().optional(),
   image: z.object({ large: optionalText }).nullable().optional(),
@@ -177,6 +185,25 @@ const anilistDetailsSchema = z.object({
   seasonYear: optionalNumber,
   startDate: z.object({ year: optionalNumber }).nullable().optional(),
   episodes: optionalNumber,
+  staff: z
+    .object({
+      edges: z
+        .array(
+          z.object({
+            role: optionalText,
+            node: z
+              .object({
+                name: z.object({ full: optionalText }).nullable().optional(),
+              })
+              .nullable()
+              .optional(),
+          }),
+        )
+        .nullable()
+        .optional(),
+    })
+    .nullable()
+    .optional(),
   duration: optionalNumber,
   averageScore: optionalNumber,
   genres: z.array(z.string().nullable()).nullable().optional(),
@@ -402,6 +429,7 @@ async function fetchTmdbDetails(
 async function fetchAnimeDetails(
   externalId: string,
   locale: Locale,
+  type: 'anime' | 'book' = 'anime',
 ): Promise<MediaDetailsDTO | null> {
   const response = await fetch(ANILIST_GRAPHQL_URL, {
     method: 'POST',
@@ -410,7 +438,7 @@ async function fetchAnimeDetails(
       Accept: 'application/json',
     },
     body: JSON.stringify({
-      query: ANIME_DETAILS_QUERY,
+      query: type === 'book' ? MANGA_DETAILS_QUERY : ANIME_DETAILS_QUERY,
       variables: { id: Number(externalId) },
     }),
     signal: buildAniListSignal(),
@@ -440,7 +468,7 @@ async function fetchAnimeDetails(
   const releaseYear = media.seasonYear ?? media.startDate?.year ?? null;
   const overviewEn = sanitizeDescription(media.description);
   const overviewPt =
-    locale === 'pt'
+    locale === 'pt' && type === 'anime'
       ? await fetchAnimePortugueseSynopsis({
           titles: [nativeTitle, english, romaji],
           year: releaseYear,
@@ -457,7 +485,7 @@ async function fetchAnimeDetails(
   return {
     externalId,
     source: 'anilist',
-    type: 'anime',
+    type,
     title,
     originalTitle:
       [romaji, nativeTitle].find(
@@ -476,7 +504,14 @@ async function fetchAnimeDetails(
       cleanText(media.coverImage?.large),
     backdropUrl: banner,
     trailerYoutubeId: YOUTUBE_ID_PATTERN.test(trailerId) ? trailerId : null,
-    credits: compactNames(media.studios?.nodes ?? []),
+    credits:
+      type === 'book'
+        ? compactNames(
+            (media.staff?.edges ?? [])
+              .filter((edge) => /story|art/i.test(edge.role ?? ''))
+              .map((edge) => ({ name: edge.node?.name?.full })),
+          )
+        : compactNames(media.studios?.nodes ?? []),
     cast: (media.characters?.edges ?? []).flatMap((edge) => {
       const name = cleanText(edge?.node?.name?.full);
       if (!name) {
@@ -539,9 +574,13 @@ export async function fetchMediaDetails(
   type: MediaType,
   externalId: string,
   locale: Locale,
+  source?: MediaSource,
 ): Promise<MediaDetailsDTO | null> {
   if (type === 'book') {
-    return fetchBookDetails(externalId);
+    // Both catalogues use plain numbers, so the source tells them apart.
+    return source === 'anilist'
+      ? fetchAnimeDetails(externalId, locale, 'book')
+      : fetchBookDetails(externalId);
   }
   if (type === 'game') {
     return fetchSavedGame(externalId);

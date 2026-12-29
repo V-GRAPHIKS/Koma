@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { useI18n } from '@/components/providers/preferences-provider';
-import type { MediaDetailsDTO } from '@/types/media';
+import type { MediaDetailsDTO, MediaSource } from '@/types/media';
 
 /** `details` stays null while loading and when the catalogue fails. */
-export function useBookDetails(externalId: string) {
+export function useBookDetails(externalId: string, source: MediaSource) {
   const { locale } = useI18n();
-  const url = `/api/media/details/book/${encodeURIComponent(externalId)}?lang=${locale}`;
+  const url = `/api/media/details/book/${encodeURIComponent(externalId)}?lang=${locale}${source === 'anilist' ? '&source=anilist' : ''}`;
   const [outcome, setOutcome] = useState<{
     url: string;
     details: MediaDetailsDTO | null;

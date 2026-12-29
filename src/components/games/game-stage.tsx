@@ -121,6 +121,8 @@ export function GameStage({
       <BookStage
         book={{
           externalId: game.id,
+          source: 'steam',
+          type: 'game',
           title: game.title,
           posterUrl: game.coverUrl,
           releaseYear: game.releaseYear,

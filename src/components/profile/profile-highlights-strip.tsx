@@ -1,5 +1,6 @@
 'use client';
 
+import { isManga } from '@/lib/books/manga';
 import { useState } from 'react';
 import { EntryDetailModal } from '@/components/library/entry-detail-modal';
 import { useI18n } from '@/components/providers/preferences-provider';
@@ -161,7 +162,7 @@ export function ProfileHighlightsStrip({
                   </div>
 
                   <p className="truncate text-xs tabular-nums text-ink-muted">
-                    {typeLabels[entry.media.type]}
+                    {isManga(entry.media) ? t.common.formats.manga : typeLabels[entry.media.type]}
                     {entry.media.releaseYear
                       ? ` · ${entry.media.releaseYear}`
                       : ''}

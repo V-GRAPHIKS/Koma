@@ -1,24 +1,29 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { EntryCard } from '@/components/library/entry-card';
+import { EntryCard, getWatchingLabel } from '@/components/library/entry-card';
 import { EntryDetailModal } from '@/components/library/entry-detail-modal';
 import { useI18n } from '@/components/providers/preferences-provider';
 import {
   EmptyStateArt,
   SlidingTabPill,
 } from '@/components/shared/motion-primitives';
+import { SectionTabs } from '@/components/shared/section-tabs';
 import { useSearchAllPages } from '@/components/shared/use-search-all-pages';
 import {
   VirtualizedMediaGrid,
   type MediaGridViewMode,
 } from '@/components/shared/virtualized-media-grid';
-import { BOOKS_IN_LIBRARY } from '@/lib/books/library-support';
-import { GAMES_IN_LIBRARY } from '@/lib/games/library-support';
+import {
+  LIBRARY_SECTIONS,
+  SECTION_TYPES,
+  type SectionSummaries,
+} from '@/lib/entries/library-sections';
 import type {
   EntryStatus,
   MediaType,
   PublicProfileResponse,
+  SiteSection,
   UserEntryDTO,
   UserProfileStatsDTO,
 } from '@/types/media';
@@ -26,6 +31,8 @@ import type {
 interface PublicLibrarySectionProps {
   username: string;
   stats: UserProfileStatsDTO;
+  sections: SectionSummaries;
+  initialSection: SiteSection;
   initialEntries: UserEntryDTO[];
   initialNextCursor: string | null;
 }
@@ -77,6 +84,8 @@ function SelectChevron() {
 export function PublicLibrarySection({
   username,
   stats,
+  sections,
+  initialSection,
   initialEntries,
   initialNextCursor,
 }: PublicLibrarySectionProps) {
@@ -85,6 +94,7 @@ export function PublicLibrarySection({
   const [nextCursor, setNextCursor] = useState<string | null>(
     initialNextCursor,
   );
+  const [section, setSection] = useState<SiteSection>(initialSection);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
   const [sortOption, setSortOption] = useState<SortOption>('updated_desc');
@@ -108,7 +118,10 @@ export function PublicLibrarySection({
 
   const statusTabs: { value: StatusFilter; label: string }[] = [
     { value: 'all', label: t.common.statuses.all },
-    { value: 'watching', label: t.common.statuses.watching },
+    {
+      value: 'watching',
+      label: getWatchingLabel(SECTION_TYPES[section][0], t.common.statuses),
+    },
     { value: 'completed', label: t.common.statuses.completedPlural },
     { value: 'planned', label: t.common.statuses.plannedPlural },
     { value: 'dropped', label: t.common.statuses.droppedPlural },
@@ -119,12 +132,6 @@ export function PublicLibrarySection({
     { value: 'movie', label: t.common.formats.movies },
     { value: 'tv', label: t.common.formats.tvPlural },
     { value: 'anime', label: t.common.formats.anime },
-    ...(BOOKS_IN_LIBRARY
-      ? [{ value: 'book' as const, label: t.common.formats.books }]
-      : []),
-    ...(GAMES_IN_LIBRARY
-      ? [{ value: 'game' as const, label: t.common.formats.games }]
-      : []),
   ];
 
   const sortOptions: { value: SortOption; label: string }[] = [
@@ -140,6 +147,7 @@ export function PublicLibrarySection({
         sort,
         order,
         limit: '48',
+        section,
       });
 
       if (statusFilter !== 'all') {
@@ -154,7 +162,7 @@ export function PublicLibrarySection({
 
       return params.toString();
     },
-    [sortOption, statusFilter, typeFilter],
+    [section, sortOption, statusFilter, typeFilter],
   );
 
   useEffect(() => {
@@ -305,10 +313,17 @@ export function PublicLibrarySection({
   });
 
   const tabCount = (tab: StatusFilter): number => {
-    if (tab === 'all') {
-      return stats.totalEntries;
+    return sections[section].statusCounts[tab];
+  };
+
+  const handleSectionChange = (next: SiteSection) => {
+    if (next === section) {
+      return;
     }
-    return stats.byStatus[tab];
+    setSection(next);
+    setStatusFilter('all');
+    setTypeFilter('all');
+    setLocalSearch('');
   };
 
   return (
@@ -321,6 +336,16 @@ export function PublicLibrarySection({
           {visibleEntries.length}
         </span>
       </div>
+
+      {LIBRARY_SECTIONS.length > 1 ? (
+        <div className="overflow-hidden rounded-2xl border border-line">
+          <SectionTabs
+            active={section}
+            sections={LIBRARY_SECTIONS}
+            onSelect={handleSectionChange}
+          />
+        </div>
+      ) : null}
 
       {/* Unified Floating Toolbar */}
       <div className="velvet-surface flex min-w-0 flex-col gap-3 rounded-2xl p-3 xl:flex-row xl:items-center xl:justify-between xl:px-4">
@@ -409,23 +434,25 @@ export function PublicLibrarySection({
           </div>
 
           <div className="grid min-w-0 grid-cols-[repeat(2,minmax(0,1fr))] gap-2 sm:flex sm:items-center">
-            <div className="relative min-w-0">
-              <select
-                aria-label={t.publicProfile.section.typeAria}
-                value={typeFilter}
-                onChange={(event) =>
-                  setTypeFilter(event.target.value as TypeFilter)
-                }
-                className="h-9 w-full min-w-0 appearance-none truncate rounded-xl border border-line-strong bg-surface pl-3 pr-8 text-xs font-medium text-ink shadow-xs transition hover:border-accent-bright/60 focus:border-accent-bright focus:outline-none sm:w-auto dark:bg-canvas"
-              >
-                {typeOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-              <SelectChevron />
-            </div>
+            {SECTION_TYPES[section].length > 1 ? (
+              <div className="relative min-w-0">
+                <select
+                  aria-label={t.publicProfile.section.typeAria}
+                  value={typeFilter}
+                  onChange={(event) =>
+                    setTypeFilter(event.target.value as TypeFilter)
+                  }
+                  className="h-9 w-full min-w-0 appearance-none truncate rounded-xl border border-line-strong bg-surface pl-3 pr-8 text-xs font-medium text-ink shadow-xs transition hover:border-accent-bright/60 focus:border-accent-bright focus:outline-none sm:w-auto dark:bg-canvas"
+                >
+                  {typeOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+                <SelectChevron />
+              </div>
+            ) : null}
 
             <div className="relative min-w-0">
               <select

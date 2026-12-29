@@ -399,7 +399,9 @@ export async function countLibrary(userId: string): Promise<LibraryCountRow[]> {
       type: mediaItems.type,
       status: userEntries.status,
       count: sql<number>`COUNT(*)::int`,
-      progress: sql<number>`COALESCE(SUM(${userEntries.progress}), 0)::int`,
+      // Manga chapters are not pages read. Compared as text, so that it
+      // also runs before the database knows the type "book".
+      progress: sql<number>`COALESCE(SUM(${userEntries.progress}) FILTER (WHERE ${mediaItems.type}::text <> 'book' OR ${mediaItems.source} <> 'anilist'), 0)::int`,
       ratedCount: sql<number>`COUNT(${userEntries.score})::int`,
       scoreSum: sql<number>`COALESCE(SUM(${userEntries.score}), 0)::int`,
     })
@@ -453,7 +455,13 @@ async function fetchMediaValues(media: MediaReferenceInput) {
   let details;
   try {
     // Search results are in English too.
-    details = await getCachedMediaDetails(media.type, media.externalId, 'en');
+    details = await getCachedMediaDetails(
+      media.type,
+      media.externalId,
+      'en',
+      // Only books come from two catalogues.
+      ...(media.type === 'book' ? [media.source] : []),
+    );
   } catch (error) {
     console.error(
       '[createUserEntry] Failed to fetch media details:',

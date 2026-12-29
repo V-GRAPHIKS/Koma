@@ -1,5 +1,6 @@
 'use client';
 
+import { isManga } from '@/lib/books/manga';
 import { useState } from 'react';
 import { useI18n } from '@/components/providers/preferences-provider';
 import {
@@ -55,6 +56,9 @@ function BookEditor({
   const { t } = useI18n();
   const closeBook = useCloseBook();
   const total = entry.media.totalEpisodes;
+  const manga = isManga(entry.media);
+  const step = manga ? 1 : BOOK_PAGE_STEP;
+  const unknownTotal = manga ? t.books.unknownChapters : t.books.unknownPages;
   const { status, progress, score, review, beforeCompleted } = draft;
   const percent = total ? Math.round((progress / total) * 100) : null;
   const statusLabels: Record<EntryStatus, string> = {
@@ -143,7 +147,7 @@ function BookEditor({
 
       <section>
         <h3 className={heading}>
-          <label htmlFor="book-progress">{t.books.progress}</label>
+          <label htmlFor="book-progress">{manga ? t.books.chaptersProgress : t.books.progress}</label>
           {percent !== null ? (
             <span className="tabular-nums text-ink">{percent}%</span>
           ) : null}
@@ -162,25 +166,25 @@ function BookEditor({
           <span className="text-sm text-ink-secondary">
             {total !== null
               ? `${t.books.progressOf} ${total}`
-              : t.books.unknownPages}
+              : unknownTotal}
           </span>
           <button
             type="button"
             disabled={progress === 0}
-            onClick={() => changeProgress(progress - BOOK_PAGE_STEP)}
-            aria-label={`${t.books.decrementAriaPrefix} ${entry.media.title}`}
+            onClick={() => changeProgress(progress - step)}
+            aria-label={`${manga ? t.library.card.decrementAriaPrefix : t.books.decrementAriaPrefix} ${entry.media.title}`}
             className={`${STEP_BUTTON} border-line-strong bg-elevated hover:border-accent-bright/60`}
           >
-            −{BOOK_PAGE_STEP}
+            −{step}
           </button>
           <button
             type="button"
             disabled={total !== null && progress >= total}
-            onClick={() => changeProgress(progress + BOOK_PAGE_STEP)}
-            aria-label={`${t.books.incrementAriaPrefix} ${entry.media.title}`}
+            onClick={() => changeProgress(progress + step)}
+            aria-label={`${manga ? t.library.card.incrementAriaPrefix : t.books.incrementAriaPrefix} ${entry.media.title}`}
             className={`${STEP_BUTTON} border-accent bg-accent text-accent-ink hover:bg-accent-hover`}
           >
-            +{BOOK_PAGE_STEP}
+            +{step}
           </button>
         </div>
         {total !== null ? (

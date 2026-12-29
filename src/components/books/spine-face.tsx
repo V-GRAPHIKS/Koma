@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { isManga } from '@/lib/books/manga';
 import type { CoverPalette } from '@/lib/books/cover-palette';
 import {
   getSpineText,
@@ -11,7 +12,13 @@ import { getCoverUrl } from './use-cover-palette';
 /** What the shelf needs from a search result or from a library entry. */
 export type ShelfBook = Pick<
   UnifiedMediaItem,
-  'externalId' | 'title' | 'posterUrl' | 'releaseYear' | 'totalEpisodes'
+  | 'externalId'
+  | 'source'
+  | 'type'
+  | 'title'
+  | 'posterUrl'
+  | 'releaseYear'
+  | 'totalEpisodes'
 > & { author?: string | null };
 
 export function toSpineBook(book: ShelfBook): SpineBook {
@@ -19,7 +26,8 @@ export function toSpineBook(book: ShelfBook): SpineBook {
     externalId: book.externalId,
     title: book.title,
     author: book.author ?? null,
-    pages: book.totalEpisodes,
+    // Chapters say nothing about how thick a volume is.
+    pages: isManga(book) ? null : book.totalEpisodes,
   };
 }
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { isManga } from '@/lib/books/manga';
 import Image from 'next/image';
 import {
   useCallback,
@@ -295,7 +296,7 @@ export function LandingMediaDetails({
   const backRef = useRef<HTMLButtonElement | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
 
-  const url = `/api/media/details/${item.type}/${encodeURIComponent(item.externalId)}?lang=${locale}`;
+  const url = `/api/media/details/${item.type}/${encodeURIComponent(item.externalId)}?lang=${locale}${isManga(item) ? '&source=anilist' : ''}`;
   const requestKey = `${url}#${attempt}`;
   const current = outcome?.key === requestKey ? outcome : null;
   const details = current?.details ?? null;
@@ -353,9 +354,11 @@ export function LandingMediaDetails({
   if (details?.episodeCount && details.episodeCount > 1) {
     facts.push(
       `${details.episodeCount} ${
-        details.type === 'book'
-          ? t.books.pagesShort
-          : t.library.search.episodesShort
+        isManga(details)
+          ? t.books.chaptersShort
+          : details.type === 'book'
+            ? t.books.pagesShort
+            : t.library.search.episodesShort
       }`,
     );
   }
@@ -437,7 +440,7 @@ export function LandingMediaDetails({
                 <span
                   className={`inline-flex h-6 items-center rounded border px-2 font-semibold ${MEDIA_TYPE_BADGE_STYLES[item.type]}`}
                 >
-                  {t.common.formats[item.type]}
+                  {t.common.formats[isManga(item) ? 'manga' : item.type]}
                 </span>
                 {details?.score ? (
                   <span className="inline-flex h-6 items-center rounded border border-gold/40 bg-gold-soft px-2 font-bold tabular-nums text-gold">
@@ -528,7 +531,7 @@ export function LandingMediaDetails({
               {details.cast.length > 0 ? (
                 <Section
                   title={
-                    details.type === 'anime'
+                    details.type === 'anime' || isManga(details)
                       ? t.landing.search.characters
                       : t.landing.search.cast
                   }

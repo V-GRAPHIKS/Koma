@@ -1,5 +1,6 @@
 'use client';
 
+import { isManga } from '@/lib/books/manga';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -228,7 +229,7 @@ export function LandingSearch({
   const getBadge = (item: SearchItem) => {
     if (!isGame(item)) {
       return {
-        label: t.common.formats[item.type],
+        label: t.common.formats[isManga(item) ? 'manga' : item.type],
         style: MEDIA_TYPE_BADGE_STYLES[item.type],
       };
     }

@@ -81,6 +81,7 @@ export interface Dictionary {
       game: string;
       games: string;
       books: string;
+      manga: string;
     };
     statuses: {
       all: string;
@@ -141,6 +142,7 @@ export interface Dictionary {
     recentSubtitle: string;
     completed: string;
     markPlayed: string;
+    openCase: string;
     markPlayedAriaPrefix: string;
     emptyTitle: string;
     emptyHint: string;
@@ -199,6 +201,14 @@ export interface Dictionary {
     pagesShort: string;
     pages: string;
     unknownPages: string;
+    page: string;
+    chapter: string;
+    openBook: string;
+    openManga: string;
+    chapters: string;
+    chaptersShort: string;
+    unknownChapters: string;
+    chaptersProgress: string;
     readersScore: string;
     vote: string;
     votes: string;

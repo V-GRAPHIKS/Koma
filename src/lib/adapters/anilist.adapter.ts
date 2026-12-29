@@ -35,6 +35,17 @@ query SearchAnime($search: String!, $perPage: Int!) {
 }
 `.trim();
 
+// Same shape for manga, with its chapters and who wrote and drew it.
+const SEARCH_MANGA_QUERY = SEARCH_ANIME_QUERY.replace('SearchAnime', 'SearchManga')
+  .replace('type: ANIME', 'type: MANGA')
+  .replace(
+    /\bepisodes\b/,
+    `episodes: chapters
+      staff(sort: [RELEVANCE, ID], perPage: 2) {
+        edges { role node { name { full } } }
+      }`,
+  );
+
 const anilistMediaSchema = z.object({
   id: z.number().int(),
   title: z
@@ -61,6 +72,28 @@ const anilistMediaSchema = z.object({
     .optional(),
   episodes: z.number().int().nullable().optional(),
   popularity: z.number().nullable().optional(),
+  staff: z
+    .object({
+      edges: z
+        .array(
+          z.object({
+            role: z.string().nullable().optional(),
+            node: z
+              .object({
+                name: z
+                  .object({ full: z.string().nullable().optional() })
+                  .nullable()
+                  .optional(),
+              })
+              .nullable()
+              .optional(),
+          }),
+        )
+        .nullable()
+        .optional(),
+    })
+    .nullable()
+    .optional(),
   description: z.string().nullable().optional(),
 });
 
@@ -127,6 +160,7 @@ export function sanitizeDescription(
 
 function normalizeAniListItem(
   media: AniListRawMedia,
+  type: 'anime' | 'book',
 ): AdapterCandidateItem | null {
   const english = media.title?.english?.trim() || null;
   const romaji = media.title?.romaji?.trim() || null;
@@ -158,7 +192,7 @@ function normalizeAniListItem(
   const item: UnifiedMediaItem = {
     externalId: String(media.id),
     source: 'anilist',
-    type: 'anime',
+    type,
     title,
     originalTitle,
     posterUrl,
@@ -167,6 +201,12 @@ function normalizeAniListItem(
     overview: sanitizeDescription(media.description),
   };
 
+  if (type === 'book') {
+    item.author =
+      media.staff?.edges?.find((edge) => /story|art/i.test(edge.role ?? ''))
+        ?.node?.name?.full ?? null;
+  }
+
   const popularity =
     typeof media.popularity === 'number' && Number.isFinite(media.popularity)
       ? media.popularity
@@ -174,7 +214,8 @@ function normalizeAniListItem(
 
   return {
     item,
-    popularity,
+    // Books are ranked together with Open Library's much smaller numbers.
+    popularity: type === 'book' ? popularity / 50 : popularity,
   };
 }
 
@@ -182,7 +223,12 @@ export class AniListAdapter implements MediaProviderAdapter {
   readonly source = 'anilist' as const;
 
   async search(options: SearchProviderOptions): Promise<AdapterCandidateItem[]> {
-    if (options.type !== 'all' && options.type !== 'anime') {
+    const type = options.type === 'book' ? 'book' : 'anime';
+    if (
+      options.type !== 'all' &&
+      options.type !== 'anime' &&
+      options.type !== 'book'
+    ) {
       return [];
     }
 
@@ -193,7 +239,7 @@ export class AniListAdapter implements MediaProviderAdapter {
         Accept: 'application/json',
       },
       body: JSON.stringify({
-        query: SEARCH_ANIME_QUERY,
+        query: type === 'book' ? SEARCH_MANGA_QUERY : SEARCH_ANIME_QUERY,
         variables: {
           search: options.query,
           perPage: options.limit,
@@ -227,7 +273,7 @@ export class AniListAdapter implements MediaProviderAdapter {
         continue;
       }
 
-      const candidate = normalizeAniListItem(media);
+      const candidate = normalizeAniListItem(media, type);
       if (candidate) {
         candidates.push(candidate);
       }

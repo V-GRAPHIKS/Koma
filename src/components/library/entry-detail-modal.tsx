@@ -1,5 +1,6 @@
 'use client';
 
+import { isManga } from '@/lib/books/manga';
 import { AnimatePresence, motion } from 'framer-motion';
 import Image from 'next/image';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -36,6 +37,8 @@ interface EntryDetailModalProps {
   onClose: () => void;
   onSave?: (entryId: string, patch: EntryOptimisticPatch) => void;
   onDelete?: (entryId: string) => void;
+  /** Opens the book or the game case in 3D. */
+  onOpenStage?: (entry: UserEntryDTO) => void;
 }
 
 const SCORE_SCALE = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
@@ -55,6 +58,8 @@ interface EntryDetailModalContentProps {
   onClose: () => void;
   onSave?: (entryId: string, patch: EntryOptimisticPatch) => void;
   onDelete?: (entryId: string) => void;
+  /** Opens the book or the game case in 3D. */
+  onOpenStage?: (entry: UserEntryDTO) => void;
 }
 
 function EntryDetailModalContent({
@@ -63,6 +68,7 @@ function EntryDetailModalContent({
   onClose,
   onSave,
   onDelete,
+  onOpenStage,
 }: EntryDetailModalContentProps) {
   const { t, intlLocale } = useI18n();
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -76,8 +82,10 @@ function EntryDetailModalContent({
   const { media } = entry;
   const maxEpisodes = media.totalEpisodes;
   const isBook = media.type === 'book';
-  const isSingle = media.type === 'movie' || media.type === 'game';
-  const step = isBook ? BOOK_PAGE_STEP : 1;
+  const isGame = media.type === 'game';
+  const isSingle = media.type === 'movie' || isGame;
+  const manga = isManga(media);
+  const step = isBook && !manga ? BOOK_PAGE_STEP : 1;
   const isTmdbTv = media.source === 'tmdb' && media.type === 'tv';
   const cachedSeasons = isTmdbTv
     ? tvSeasonsClientCache.get(media.externalId)
@@ -106,7 +114,7 @@ function EntryDetailModalContent({
     movie: t.common.formats.movie,
     tv: t.common.formats.tv,
     anime: t.common.formats.anime,
-    book: t.common.formats.book,
+    book: manga ? t.common.formats.manga : t.common.formats.book,
     game: t.common.formats.game,
   };
 
@@ -139,17 +147,26 @@ function EntryDetailModalContent({
   const showsDroppedProgress =
     effectiveStatus === 'dropped' && maxEpisodes !== null;
 
+  const [unitSingular, unitPlural] = manga
+    ? [t.books.chapter, t.books.chapters]
+    : isBook
+      ? [t.books.page, t.books.pages]
+      : [t.detailModal.unitSingular, t.detailModal.episodesPlural];
+  const progressLabel = manga
+    ? t.books.chaptersProgress
+    : isBook
+      ? t.books.progress
+      : t.library.card.progressLabel;
+
   const lengthLabel =
     maxEpisodes === null
       ? isBook
-        ? t.books.unknownPages
+        ? manga
+          ? t.books.unknownChapters
+          : t.books.unknownPages
         : t.detailModal.openEndedEpisodes
       : `${maxEpisodes} ${
-          maxEpisodes === 1
-            ? t.detailModal.unitSingular
-            : isBook
-              ? t.books.pages
-              : t.detailModal.episodesPlural
+          maxEpisodes === 1 ? unitSingular : unitPlural
         }`;
 
   const seasonPosition = useMemo(
@@ -351,7 +368,7 @@ function EntryDetailModalContent({
 
     if (maxEpisodes !== null && progress > maxEpisodes) {
       setValidationError(
-        `${t.detailModal.maxProgressErrorPrefix} ${maxEpisodes} ${t.detailModal.maxProgressErrorSuffix}`,
+        `${t.detailModal.maxProgressErrorPrefix} ${maxEpisodes} ${unitPlural}.`,
       );
       return;
     }
@@ -576,13 +593,13 @@ function EntryDetailModalContent({
                 <div className="space-y-3 rounded-2xl border border-line bg-elevated/55 p-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span className="font-semibold text-ink-secondary">
-                      {t.library.card.progressLabel}
+                      {progressLabel}
                     </span>
                     <span className="font-bold tabular-nums text-ink">
                       {effectiveProgress}
                       {maxEpisodes !== null
                         ? ` / ${maxEpisodes}`
-                        : ` ${isBook ? t.books.pagesShort : t.library.card.episodesShort}`}
+                        : ` ${manga ? t.books.chaptersShort : isBook ? t.books.pagesShort : t.library.card.episodesShort}`}
                     </span>
                   </div>
 
@@ -631,14 +648,16 @@ function EntryDetailModalContent({
                           type="button"
                           disabled={progress <= 0}
                           onClick={() => handleProgressValue(progress - step)}
-                          aria-label={`${isBook ? t.books.decrementAriaPrefix : t.library.card.decrementAriaPrefix} ${media.title}`}
+                          aria-label={`${isBook && !manga ? t.books.decrementAriaPrefix : t.library.card.decrementAriaPrefix} ${media.title}`}
                           className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface text-xs font-bold leading-none text-ink transition hover:border-accent-bright/60 hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           −
                         </button>
                         <input
                           id="detail-progress-input"
-                          aria-label={t.detailModal.progressLabel}
+                          aria-label={
+                            isBook ? progressLabel : t.detailModal.progressLabel
+                          }
                           type="number"
                           min={0}
                           max={maxEpisodes ?? undefined}
@@ -665,7 +684,7 @@ function EntryDetailModalContent({
                             maxEpisodes !== null && progress >= maxEpisodes
                           }
                           onClick={() => handleProgressValue(progress + step)}
-                          aria-label={`${isBook ? t.books.incrementAriaPrefix : t.library.card.incrementAriaPrefix} ${media.title}`}
+                          aria-label={`${isBook && !manga ? t.books.incrementAriaPrefix : t.library.card.incrementAriaPrefix} ${media.title}`}
                           className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-accent px-3 text-xs font-bold leading-none text-accent-ink transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           +{step}
@@ -685,6 +704,40 @@ function EntryDetailModalContent({
                   ) : null}
                 </div>
               )}
+
+              {isGame && !readOnly ? (
+                <button
+                  type="button"
+                  aria-pressed={status === 'completed'}
+                  onClick={() => handleStatusSelect('completed')}
+                  className={`inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold leading-none whitespace-nowrap transition ${
+                    status === 'completed'
+                      ? 'border-status-completed/50 bg-status-completed-soft text-status-completed'
+                      : 'border-line-strong bg-surface text-ink hover:border-gold/65 hover:text-gold'
+                  }`}
+                >
+                  {status === 'completed' ? '✓ ' : ''}
+                  {t.games.markPlayed}
+                </button>
+              ) : null}
+
+              {onOpenStage && (isBook || (isGame && media.posterUrl)) ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    // Keeps what was changed here before leaving the panel.
+                    handleSaveChanges();
+                    onOpenStage(entry);
+                  }}
+                  className="inline-flex h-11 w-full items-center justify-center rounded-xl border border-line-strong bg-surface px-3 text-xs font-semibold leading-none whitespace-nowrap text-ink transition hover:border-accent-bright/60 hover:bg-elevated"
+                >
+                  {isGame
+                    ? t.games.openCase
+                    : manga
+                      ? t.books.openManga
+                      : t.books.openBook}
+                </button>
+              ) : null}
             </div>
 
             {/* Right Column: Title, Status Pills, 1-10 Champagne Gold Score, Editorial Review */}
@@ -1188,6 +1241,7 @@ export function EntryDetailModal({
   onClose,
   onSave,
   onDelete,
+  onOpenStage,
 }: EntryDetailModalProps) {
   return (
     <AnimatePresence>
@@ -1199,6 +1253,7 @@ export function EntryDetailModal({
           onClose={onClose}
           onSave={onSave}
           onDelete={onDelete}
+          onOpenStage={onOpenStage}
         />
       ) : null}
     </AnimatePresence>

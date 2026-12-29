@@ -38,6 +38,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
   const parsedQuery = publicProfileQuerySchema.safeParse({
     status: searchParams.get('status'),
     type: searchParams.get('type'),
+    section: searchParams.get('section'),
     sort: searchParams.get('sort'),
     order: searchParams.get('order'),
     limit: searchParams.get('limit'),

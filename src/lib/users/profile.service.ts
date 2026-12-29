@@ -296,7 +296,9 @@ export async function getUserProfileStats(
         type: mediaItems.type,
         count: sql<number>`COUNT(*)::int`,
         completed: sql<number>`(COUNT(*) FILTER (WHERE ${userEntries.status} = 'completed'))::int`,
-        progress: sql<number>`COALESCE(SUM(${userEntries.progress}), 0)::int`,
+        // Manga chapters are not pages read. Compared as text, so that it
+      // also runs before the database knows the type "book".
+      progress: sql<number>`COALESCE(SUM(${userEntries.progress}) FILTER (WHERE ${mediaItems.type}::text <> 'book' OR ${mediaItems.source} <> 'anilist'), 0)::int`,
       })
       .from(userEntries)
       .innerJoin(mediaItems, eq(userEntries.mediaItemId, mediaItems.id))
