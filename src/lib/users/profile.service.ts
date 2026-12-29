@@ -1,4 +1,4 @@
-import { and, asc, eq, isNotNull, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull, lte, or, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { friendships, mediaItems, userEntries, users } from '@/db/schema';
 import {
@@ -16,6 +16,7 @@ import type {
   PublicProfileResponse,
   PublicUserProfileDTO,
   ScoreDistributionItem,
+  StatCoversDTO,
   UserEntryDTO,
   UserProfileStatsDTO,
   UserSearchResultDTO,
@@ -23,6 +24,9 @@ import type {
 
 /** Keeps the profile light when someone stars a whole library. */
 const MAX_PROFILE_HIGHLIGHTS = 100;
+
+/** How many covers go next to each number. */
+const STAT_COVERS = 4;
 
 export class UserNotFoundError extends Error {
   constructor(message = 'Perfil de utilizador não encontrado.') {
@@ -340,6 +344,100 @@ export async function getUserProfileStats(
     typeRows,
     scoreRows,
   });
+}
+
+export interface StatCoverRow {
+  externalId: string;
+  title: string;
+  posterUrl: string | null;
+  type: MediaType;
+  source: MediaSource;
+  status: EntryStatus;
+  progress: number;
+  score: number | null;
+}
+
+/** Puts the titles, latest first, under each number they count for. */
+export function groupStatCovers(rows: readonly StatCoverRow[]): StatCoversDTO {
+  const pick = (matching: readonly StatCoverRow[]) =>
+    matching
+      .slice(0, STAT_COVERS)
+      .map(({ externalId, title, posterUrl }) => ({
+        externalId,
+        title,
+        posterUrl,
+      }));
+  const completed = rows.filter(({ status }) => status === 'completed');
+
+  return {
+    titles: pick(rows),
+    completed: pick(completed),
+    movies: pick(completed.filter(({ type }) => type === 'movie')),
+    episodes: pick(
+      rows.filter(
+        ({ type, progress }) =>
+          (type === 'tv' || type === 'anime') && progress > 0,
+      ),
+    ),
+    games: pick(completed.filter(({ type }) => type === 'game')),
+    books: pick(
+      completed.filter((row) => row.type === 'book' && !isManga(row)),
+    ),
+    manga: pick(completed.filter(isManga)),
+    // The best ones; the sort keeps the latest first among equals.
+    score: pick(
+      rows
+        .filter(({ score }) => score !== null)
+        .sort((a, b) => (b.score ?? 0) - (a.score ?? 0)),
+    ),
+  };
+}
+
+/** Only for a viewer who may see the library. */
+export async function getUserStatCovers(
+  userId: string,
+): Promise<StatCoversDTO> {
+  // The latest of each kind and the best scores are enough for every group.
+  const ranked = db.$with('ranked').as(
+    db
+      .select({
+        externalId: mediaItems.externalId,
+        title: mediaItems.title,
+        posterUrl: mediaItems.posterUrl,
+        type: mediaItems.type,
+        source: mediaItems.source,
+        status: userEntries.status,
+        progress: userEntries.progress,
+        score: userEntries.score,
+        updatedAt: userEntries.updatedAt,
+        id: userEntries.id,
+        kindRank:
+          sql<number>`row_number() over (partition by ${mediaItems.type}, ${mediaItems.source}, ${userEntries.status}, ${userEntries.progress} > 0 order by ${userEntries.updatedAt} desc, ${userEntries.id})`.as(
+            'kind_rank',
+          ),
+        scoreRank:
+          sql<number>`row_number() over (order by ${userEntries.score} desc nulls last, ${userEntries.updatedAt} desc, ${userEntries.id})`.as(
+            'score_rank',
+          ),
+      })
+      .from(userEntries)
+      .innerJoin(mediaItems, eq(userEntries.mediaItemId, mediaItems.id))
+      .where(eq(userEntries.userId, userId)),
+  );
+
+  const rows = await db
+    .with(ranked)
+    .select()
+    .from(ranked)
+    .where(
+      or(
+        lte(ranked.kindRank, STAT_COVERS),
+        lte(ranked.scoreRank, STAT_COVERS),
+      ),
+    )
+    .orderBy(desc(ranked.updatedAt), asc(ranked.id));
+
+  return groupStatCovers(rows);
 }
 
 /** The favourites the user chose, first chosen first. */

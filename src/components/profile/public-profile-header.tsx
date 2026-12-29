@@ -9,6 +9,7 @@ import {
   ProfileSettingsModal,
 } from '@/components/library/profile-settings-modal';
 import { FriendActions } from '@/components/profile/friend-actions';
+import { InProgressCard } from '@/components/profile/in-progress-card';
 import { useI18n } from '@/components/providers/preferences-provider';
 import {
   AccountMenu,
@@ -18,7 +19,12 @@ import { EnlargeableAvatar } from '@/components/shared/enlargeable-avatar';
 import { KomaLogo } from '@/components/shared/koma-logo';
 import { CinemaReveal } from '@/components/shared/motion-primitives';
 import { LocaleControls } from '@/components/shared/locale-controls';
-import type { FriendshipStatus, PublicUserProfileDTO } from '@/types/media';
+import type {
+  FriendshipStatus,
+  PublicUserProfileDTO,
+  UserEntryDTO,
+  UserProfileStatsDTO,
+} from '@/types/media';
 
 interface PublicProfileHeaderProps {
   profile: PublicUserProfileDTO;
@@ -27,6 +33,10 @@ interface PublicProfileHeaderProps {
   friendshipStatus: FriendshipStatus | null;
   featuredPosterUrl?: string | null;
   hasPassword: boolean;
+  /** Null when the viewer may not see the library. */
+  stats: UserProfileStatsDTO | null;
+  /** The latest title in progress of each section that has one. */
+  inProgress: UserEntryDTO[];
 }
 
 export function PublicProfileHeader({
@@ -35,6 +45,8 @@ export function PublicProfileHeader({
   friendshipStatus,
   featuredPosterUrl = null,
   hasPassword,
+  stats,
+  inProgress,
 }: PublicProfileHeaderProps) {
   const router = useRouter();
   const { t, intlLocale } = useI18n();
@@ -76,6 +88,18 @@ export function PublicProfileHeader({
   const isOwnProfile =
     viewerUser !== null &&
     viewerUser.username.toLowerCase() === profile.username.toLowerCase();
+
+  const { formats } = t.common;
+  const favoriteFormat = stats
+    ? [
+        { label: formats.movies, count: stats.byType.movie },
+        { label: formats.tvPlural, count: stats.byType.tv },
+        { label: formats.anime, count: stats.byType.anime },
+        { label: formats.books, count: stats.byType.book - stats.mangaCount },
+        { label: formats.manga, count: stats.mangaCount },
+        { label: formats.games, count: stats.byType.game },
+      ].reduce((top, format) => (format.count > top.count ? format : top))
+    : null;
 
   const initials = computeUserInitials(profile.name, profile.username);
 
@@ -155,7 +179,7 @@ export function PublicProfileHeader({
         <CinemaReveal immediate y={12} duration={0.45}>
           <div
             className={`velvet-surface relative flex flex-col justify-end overflow-hidden rounded-3xl border-line-strong p-5 sm:p-8 lg:p-10 dark:border-line-strong ${
-              profile.coverUrl ? 'min-h-72 sm:min-h-76' : 'sm:min-h-64'
+              profile.coverUrl ? 'min-h-88 lg:min-h-96' : 'lg:min-h-80'
             }`}
           >
             {/* The user's cover, or a backdrop from Highlight #1 */}
@@ -200,26 +224,26 @@ export function PublicProfileHeader({
               <div className="bg-koma-grid pointer-events-none absolute inset-0 opacity-40" />
             )}
 
-            <div className="relative flex min-w-0 flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-              <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
+            <div className="relative flex min-w-0 flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
+              <div className="flex min-w-0 flex-1 flex-col gap-4 sm:flex-row sm:items-end sm:gap-7">
                 {/* Editorial Framed Avatar */}
-                <div className="relative w-fit shrink-0 rounded-[22px] bg-gradient-to-br from-accent-bright/60 via-gold/40 to-line-strong p-[2px] shadow-xl">
+                <div className="relative w-fit shrink-0 rounded-[30px] bg-gradient-to-br from-accent-bright/60 via-gold/40 to-line-strong p-[3px] shadow-xl">
                   {profile.avatarUrl && failedAvatarUrl !== profile.avatarUrl ? (
                     <EnlargeableAvatar
                       src={profile.avatarUrl}
                       name={profile.name}
                       onError={() => setFailedAvatarUrl(profile.avatarUrl)}
-                      buttonClassName="rounded-[20px]"
-                      imageClassName="h-20 w-20 rounded-[20px] bg-surface object-cover sm:h-24 sm:w-24"
+                      buttonClassName="rounded-[27px]"
+                      imageClassName="h-28 w-28 rounded-[27px] bg-surface object-cover sm:h-36 sm:w-36 xl:h-44 xl:w-44"
                     />
                   ) : (
-                    <div className="flex h-20 w-20 items-center justify-center rounded-[20px] bg-surface font-display text-2xl font-extrabold tracking-tight text-accent-bright sm:h-24 sm:w-24 sm:text-3xl">
+                    <div className="flex h-28 w-28 items-center justify-center rounded-[27px] bg-surface font-display text-4xl font-extrabold tracking-tight text-accent-bright sm:h-36 sm:w-36 sm:text-5xl xl:h-44 xl:w-44">
                       {initials}
                     </div>
                   )}
                 </div>
 
-                <div className="min-w-0 flex-1 space-y-2">
+                <div className="min-w-0 flex-1 space-y-2.5">
                   {profile.isPrivate || isOwnProfile ? (
                   <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-2.5">
                     {profile.isPrivate ? (
@@ -245,38 +269,48 @@ export function PublicProfileHeader({
                   </div>
                   ) : null}
 
-                  <h1 className="min-w-0 break-words font-display text-3xl font-extrabold leading-tight tracking-tight text-ink sm:text-4xl">
+                  <h1 className="min-w-0 break-words font-display text-4xl font-extrabold leading-none tracking-tight text-ink sm:text-5xl xl:text-6xl">
                     {profile.name}
                   </h1>
 
-                  <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-ink-secondary sm:text-sm">
-                    <span className="break-all font-semibold text-ink">
-                      @{profile.username}
-                    </span>
-                    <span
-                      className="hidden text-ink-muted sm:inline"
-                      aria-hidden="true"
-                    >
-                      ·
-                    </span>
-                    <span>
-                      {t.publicProfile.memberSince} {joinedLabel}
-                    </span>
-                  </div>
+                  <p className="break-all text-base font-semibold text-ink sm:text-lg">
+                    @{profile.username}
+                  </p>
 
                   {profile.bio && profile.bio.trim().length > 0 ? (
-                    <p className="max-w-2xl whitespace-pre-line break-words pt-1 text-sm leading-relaxed text-ink-secondary sm:text-base">
+                    <p className="max-w-2xl whitespace-pre-line break-words text-base leading-relaxed text-ink sm:text-lg">
                       {profile.bio}
                     </p>
                   ) : null}
+
+                  <ul className="flex min-w-0 flex-wrap gap-2 pt-1 text-xs text-ink-secondary sm:text-sm">
+                    <li className="rounded-full border border-line-strong bg-canvas/70 px-3 py-1.5 backdrop-blur-md">
+                      {t.publicProfile.memberSince}{' '}
+                      <span className="font-semibold text-ink">
+                        {joinedLabel}
+                      </span>
+                    </li>
+                    {favoriteFormat && favoriteFormat.count > 0 ? (
+                      <li className="rounded-full border border-line-strong bg-canvas/70 px-3 py-1.5 backdrop-blur-md">
+                        {t.publicProfile.favoriteFormat}:{' '}
+                        <span className="font-semibold text-ink">
+                          {favoriteFormat.label}
+                        </span>
+                      </li>
+                    ) : null}
+                  </ul>
                 </div>
               </div>
 
+              <div className="flex w-full min-w-0 shrink-0 flex-col gap-3 lg:w-96 xl:w-[30rem]">
+              {inProgress.length > 0 ? (
+                <InProgressCard entries={inProgress} />
+              ) : null}
               <div
-                className={`shrink-0 gap-2 sm:gap-2.5 ${
+                className={`gap-2 sm:gap-2.5 ${
                   isOwnProfile
-                    ? 'grid grid-cols-[repeat(2,minmax(0,1fr))] sm:flex sm:items-center'
-                    : 'flex flex-col sm:flex-row sm:items-start'
+                    ? 'grid grid-cols-[repeat(2,minmax(0,1fr))] xl:flex xl:justify-end'
+                    : 'flex flex-col sm:flex-row sm:items-start lg:justify-end'
                 }`}
               >
                 {!isOwnProfile && friendshipStatus !== null ? (
@@ -367,6 +401,7 @@ export function PublicProfileHeader({
                     </span>
                   </Link>
                 ) : null}
+              </div>
               </div>
             </div>
           </div>

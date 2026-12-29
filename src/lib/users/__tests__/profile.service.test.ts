@@ -26,8 +26,10 @@ import {
   getPublicUserProfile,
   getUserProfileHighlights,
   getUserProfileStats,
+  groupStatCovers,
   normalizeAverageScore,
   PrivateProfileError,
+  type StatCoverRow,
   UserNotFoundError,
 } from '../profile.service';
 
@@ -274,6 +276,62 @@ describe('profile.service', () => {
       expect(emptyStats.scoreDistribution.every((b) => b.count === 0)).toBe(
         true,
       );
+    });
+  });
+
+  describe('groupStatCovers', () => {
+    const row = (
+      externalId: string,
+      changes: Partial<StatCoverRow>,
+    ): StatCoverRow => ({
+      externalId,
+      title: externalId,
+      posterUrl: null,
+      type: 'movie',
+      source: 'tmdb',
+      status: 'planned',
+      progress: 0,
+      score: null,
+      ...changes,
+    });
+
+    it('puts each title only under the numbers it counts for', () => {
+      const covers = groupStatCovers([
+        row('planned-movie', { progress: 1 }),
+        row('movie', { status: 'completed', score: 7 }),
+        row('series', { type: 'tv', status: 'watching', progress: 3 }),
+        row('unseen-series', { type: 'tv', status: 'watching' }),
+        row('manga', {
+          type: 'book',
+          source: 'anilist',
+          status: 'completed',
+          score: 9,
+        }),
+        row('book', {
+          type: 'book',
+          source: 'openlibrary',
+          status: 'completed',
+          score: 9,
+        }),
+        row('game', { type: 'game', source: 'steam', status: 'dropped' }),
+      ]);
+      const ids = Object.fromEntries(
+        Object.entries(covers).map(([key, items]) => [
+          key,
+          items.map(({ externalId }) => externalId),
+        ]),
+      );
+
+      expect(ids).toEqual({
+        titles: ['planned-movie', 'movie', 'series', 'unseen-series'],
+        completed: ['movie', 'manga', 'book'],
+        movies: ['movie'],
+        episodes: ['series'],
+        games: [],
+        books: ['book'],
+        manga: ['manga'],
+        score: ['manga', 'book', 'movie'],
+      });
     });
   });
 

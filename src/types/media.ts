@@ -194,6 +194,25 @@ export interface UserProfileStatsDTO {
   scoreDistribution: ScoreDistributionItem[];
 }
 
+/** A cover shown next to a number of the profile. */
+export type StatCoverDTO = Pick<
+  UserEntryMediaDTO,
+  'externalId' | 'title' | 'posterUrl'
+>;
+
+export type StatCoverKey =
+  | 'titles'
+  | 'completed'
+  | 'movies'
+  | 'episodes'
+  | 'games'
+  | 'books'
+  | 'manga'
+  | 'score';
+
+/** Some of the titles behind each number of the profile, latest first. */
+export type StatCoversDTO = Record<StatCoverKey, StatCoverDTO[]>;
+
 export interface PublicProfileResponse {
   profile: PublicUserProfileDTO;
   stats: UserProfileStatsDTO;

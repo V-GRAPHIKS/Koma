@@ -6,10 +6,17 @@ import { useI18n } from '@/components/providers/preferences-provider';
 import { CINEMA_EASE } from '@/components/shared/motion-primitives';
 import { BOOKS_IN_LIBRARY } from '@/lib/books/library-support';
 import { GAMES_IN_LIBRARY } from '@/lib/games/library-support';
-import type { UserProfileStatsDTO } from '@/types/media';
+import { PosterImage } from '@/components/shared/poster-image';
+import type {
+  StatCoverDTO,
+  StatCoversDTO,
+  UserProfileStatsDTO,
+} from '@/types/media';
+import './profile-stats.css';
 
 interface ProfileStatsPanelProps {
   stats: UserProfileStatsDTO;
+  covers: StatCoversDTO;
 }
 
 function computePercentage(part: number, total: number): number {
@@ -19,8 +26,8 @@ function computePercentage(part: number, total: number): number {
   return Math.round((part / total) * 100);
 }
 
-const CARD_CLASS = 'velvet-surface min-w-0 rounded-2xl border-line-strong';
-const METRIC_PADDING = 'p-5 sm:p-6 xl:p-7';
+const METRIC_PADDING = 'p-4 sm:p-5 xl:p-6';
+const COVER_SLOTS = [0, 1, 2, 3];
 const PANEL_PADDING = 'p-5 xl:px-7';
 
 const METRIC_ICONS = {
@@ -35,11 +42,68 @@ const METRIC_ICONS = {
     'M10 3l2.1 4.5 4.9.6-3.6 3.3 1 4.8L10 13.8l-4.4 2.4 1-4.8L3 8.1l4.9-.6z',
 };
 
+/** The latest titles behind a number, as a hand of cards. */
+function CoverFan({ covers }: { covers: StatCoverDTO[] }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="flex min-w-0 shrink-0 @[15rem]:justify-end"
+    >
+      {COVER_SLOTS.map((slot) => {
+        const cover = covers[slot];
+        return (
+          <div
+            key={slot}
+            title={cover?.title}
+            style={{ zIndex: COVER_SLOTS.length - slot }}
+            className={`relative aspect-[2/3] w-9 shrink-0 overflow-hidden rounded-md transition-transform duration-300 not-first:-ml-2 @[15rem]:w-10 @[18rem]:w-12 @[18rem]:rounded-lg @[22rem]:w-15 @[22rem]:not-first:-ml-3 ${
+              cover
+                ? 'bg-elevated shadow-[0_0_0_2px_var(--bg-surface),0_8px_18px_-6px_rgba(0,0,0,0.8)] hover:-translate-y-1.5'
+                : 'border border-dashed border-line-strong bg-canvas'
+            }`}
+          >
+            {cover ? (
+              <PosterImage
+                src={cover.posterUrl}
+                alt=""
+                fill
+                sizes="64px"
+                className="object-cover"
+                seed={cover.externalId}
+              />
+            ) : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The shape of every card here: two square corners and two cut ones. */
+function Plate({
+  className = '',
+  surfaceClass,
+  children,
+}: {
+  className?: string;
+  surfaceClass: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={`stat-plate min-w-0 ${className}`}>
+      <div className={`stat-plate-surface ${surfaceClass}`}>{children}</div>
+    </div>
+  );
+}
+
 function Metric({
   icon,
   label,
   value,
   hint,
+  detail,
+  bar,
+  covers,
   valueClass = 'text-ink',
   iconClass,
   className = '',
@@ -48,16 +112,21 @@ function Metric({
   label: string;
   value: ReactNode;
   hint: string;
+  /** At the other end of the line below the bar. */
+  detail: string;
+  /** The filled parts of the bar, from 0 to 100. */
+  bar: { share: number; colorClass: string }[];
+  covers: StatCoverDTO[];
   valueClass?: string;
   iconClass: string;
   className?: string;
 }) {
   return (
-    <div className={`${CARD_CLASS} ${METRIC_PADDING} ${className}`}>
-      <div className="flex min-w-0 items-center justify-between gap-2">
-        <p className="min-w-0 text-sm font-medium leading-snug text-ink-secondary">
-          {label}
-        </p>
+    <Plate
+      className={className}
+      surfaceClass={`@container flex min-w-0 flex-col ${METRIC_PADDING}`}
+    >
+      <div className="flex min-w-0 items-center gap-2.5">
         <span
           aria-hidden="true"
           className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${iconClass}`}
@@ -72,16 +141,40 @@ function Metric({
             />
           </svg>
         </span>
+        <p className="min-w-0 text-sm font-semibold leading-snug text-ink-secondary sm:text-base">
+          {label}
+        </p>
       </div>
-      <p
-        className={`mt-5 truncate font-display text-4xl font-extrabold tracking-tight tabular-nums 2xl:text-5xl ${valueClass}`}
+
+      <div className="mt-4 flex min-w-0 flex-1 flex-col justify-between gap-3 @[15rem]:flex-row @[15rem]:items-center">
+        <p
+          className={`min-w-0 truncate font-display text-4xl font-extrabold leading-tight tracking-tight tabular-nums @[18rem]:text-5xl @[22rem]:text-6xl ${valueClass}`}
+        >
+          {value}
+        </p>
+        <CoverFan covers={covers} />
+      </div>
+
+      <div
+        aria-hidden="true"
+        className="mt-4 flex h-2 gap-0.5 overflow-hidden rounded-full bg-elevated"
       >
-        {value}
-      </p>
-      <p className="mt-2 truncate text-sm tabular-nums text-ink-muted">
-        {hint}
-      </p>
-    </div>
+        {bar.map(({ share, colorClass }) => (
+          <motion.div
+            key={colorClass}
+            initial={{ scaleX: 0 }}
+            animate={{ scaleX: 1 }}
+            transition={{ duration: 0.65, ease: CINEMA_EASE }}
+            style={{ width: `${share}%` }}
+            className={`h-full origin-left rounded-full ${colorClass}`}
+          />
+        ))}
+      </div>
+      <div className="mt-2.5 flex min-w-0 flex-wrap justify-between gap-x-3 gap-y-0.5 text-xs tabular-nums sm:text-sm">
+        <span className="text-ink-secondary">{hint}</span>
+        <span className="text-ink-muted">{detail}</span>
+      </div>
+    </Plate>
   );
 }
 
@@ -105,7 +198,7 @@ function Breakdown({
   const visibleRows = rows.filter(({ count }) => count > 0);
 
   return (
-    <div className={`${CARD_CLASS} ${PANEL_PADDING}`}>
+    <Plate surfaceClass={PANEL_PADDING}>
       <h2 className="font-display text-lg font-bold tracking-tight text-ink">
         {title}
       </h2>
@@ -151,11 +244,11 @@ function Breakdown({
           </div>
         ))}
       </dl>
-    </div>
+    </Plate>
   );
 }
 
-function ScoreHistogram({ stats }: ProfileStatsPanelProps) {
+function ScoreHistogram({ stats }: { stats: UserProfileStatsDTO }) {
   const { t } = useI18n();
   const copy = t.publicProfile.stats;
   const buckets = stats.scoreDistribution;
@@ -170,7 +263,10 @@ function ScoreHistogram({ stats }: ProfileStatsPanelProps) {
     .join(', ');
 
   return (
-    <div className={`${CARD_CLASS} ${PANEL_PADDING} flex flex-col md:col-span-2 xl:col-span-1`}>
+    <Plate
+      className="md:col-span-2 xl:col-span-1"
+      surfaceClass={`${PANEL_PADDING} flex flex-col`}
+    >
       <div className="flex min-w-0 items-baseline justify-between gap-2">
         <h2 className="truncate font-display text-lg font-bold tracking-tight text-ink">
           {copy.scoreDistTitle}
@@ -227,16 +323,46 @@ function ScoreHistogram({ stats }: ProfileStatsPanelProps) {
           </div>
         ))}
       </div>
-    </div>
+    </Plate>
   );
 }
 
-export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
+export function ProfileStatsPanel({ stats, covers }: ProfileStatsPanelProps) {
   const { t, intlLocale } = useI18n();
   const copy = t.publicProfile.stats;
   const { formats, statuses } = t.common;
   const { byType, byStatus, totalEntries } = stats;
   const format = (value: number) => value.toLocaleString(intlLocale);
+  const bookCount = byType.book - stats.mangaCount;
+  const episodic = byType.tv + byType.anime;
+  const bestScore = stats.scoreDistribution.findLast(
+    ({ count }) => count > 0,
+  )?.score;
+  /** How many of one format are finished: the bar and the line below it. */
+  const finished = (done: number, total: number, colorClass: string) => {
+    const share = computePercentage(done, total);
+    return {
+      bar: [{ share, colorClass }],
+      ofLibrary: `${copy.moviesOf} ${format(total)} ${copy.inUnifiedLibrary}`,
+      percentage: `${share}%`,
+    };
+  };
+  const movies = finished(
+    stats.totalMoviesWatched,
+    byType.movie,
+    'bg-format-movie',
+  );
+  const games = finished(
+    stats.totalGamesPlayed,
+    byType.game,
+    'bg-format-game',
+  );
+  const books = finished(stats.totalBooksRead, bookCount, 'bg-format-book');
+  const manga = finished(
+    stats.totalMangaRead,
+    stats.mangaCount,
+    'bg-format-manga',
+  );
 
   return (
     <section
@@ -250,6 +376,17 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
           label={copy.totalTitles}
           value={format(totalEntries)}
           hint={copy.inUnifiedLibrary}
+          detail={`${format(byStatus.planned)} ${copy.notStarted}`}
+          bar={[
+            {
+              share: computePercentage(
+                totalEntries - byStatus.planned,
+                totalEntries,
+              ),
+              colorClass: 'bg-format-anime',
+            },
+          ]}
+          covers={covers.titles}
         />
         <Metric
           icon="completed"
@@ -258,13 +395,24 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
           valueClass="text-status-completed"
           iconClass="bg-status-completed-soft text-status-completed"
           hint={`${computePercentage(byStatus.completed, totalEntries)}% ${copy.ofTotal}`}
+          detail={`${format(byStatus.planned + byStatus.watching)} ${copy.toFinish}`}
+          bar={[
+            {
+              share: computePercentage(byStatus.completed, totalEntries),
+              colorClass: 'bg-status-completed',
+            },
+          ]}
+          covers={covers.completed}
         />
         <Metric
           icon="movies"
           iconClass="bg-format-movie-soft text-format-movie"
           label={copy.moviesWatched}
           value={format(stats.totalMoviesWatched)}
-          hint={`${copy.moviesOf} ${format(byType.movie)} ${copy.inUnifiedLibrary}`}
+          hint={movies.ofLibrary}
+          detail={movies.percentage}
+          bar={movies.bar}
+          covers={covers.movies}
         />
         <Metric
           icon="episodes"
@@ -272,6 +420,18 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
           label={copy.episodesWatched}
           value={format(stats.totalEpisodesWatched)}
           hint={copy.accumulatedProgress}
+          detail={`${format(episodic)} ${episodic === 1 ? copy.titleSingular : copy.titlePlural}`}
+          bar={[
+            {
+              share: computePercentage(byType.tv, episodic),
+              colorClass: 'bg-format-tv',
+            },
+            {
+              share: computePercentage(byType.anime, episodic),
+              colorClass: 'bg-format-anime',
+            },
+          ]}
+          covers={covers.episodes}
         />
         {GAMES_IN_LIBRARY ? (
           <Metric
@@ -279,7 +439,10 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
             iconClass="bg-format-game-soft text-format-game"
             label={copy.gamesPlayed}
             value={format(stats.totalGamesPlayed)}
-            hint={`${copy.moviesOf} ${format(byType.game)} ${copy.inUnifiedLibrary}`}
+            hint={games.ofLibrary}
+            detail={games.percentage}
+            bar={games.bar}
+            covers={covers.games}
           />
         ) : null}
         {BOOKS_IN_LIBRARY ? (
@@ -292,6 +455,9 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
               hint={`${format(stats.totalPagesRead)} ${
                 stats.totalPagesRead === 1 ? copy.pageSingular : copy.pagePlural
               }`}
+              detail={`${books.percentage} ${copy.ofTotal}`}
+              bar={books.bar}
+              covers={covers.books}
             />
             <Metric
               icon="manga"
@@ -303,6 +469,9 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
                   ? copy.chapterSingular
                   : copy.chapterPlural
               }`}
+              detail={`${manga.percentage} ${copy.ofTotal}`}
+              bar={manga.bar}
+              covers={covers.manga}
             />
           </>
         ) : null}
@@ -326,7 +495,12 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
           hint={`${format(stats.ratedCount)} ${
             stats.ratedCount === 1 ? copy.ratedSingular : copy.ratedPlural
           }`}
-          className="border-gold/50 bg-gradient-to-br from-gold-soft to-transparent"
+          detail={bestScore ? `${copy.bestScore} ${bestScore}` : ''}
+          bar={[
+            { share: (stats.averageScore ?? 0) * 10, colorClass: 'bg-gold' },
+          ]}
+          covers={covers.score}
+          className="stat-plate-gold"
         />
       </div>
 
@@ -358,7 +532,7 @@ export function ProfileStatsPanel({ stats }: ProfileStatsPanelProps) {
                   {
                     key: 'book',
                     label: formats.books,
-                    count: byType.book - stats.mangaCount,
+                    count: bookCount,
                     colorClass: 'bg-format-book',
                   },
                   {

@@ -21,6 +21,7 @@ import {
   findPublicUserByUsername,
   getPublicUserProfile,
   getUserProfileStats,
+  getUserStatCovers,
   PrivateProfileError,
   UserNotFoundError,
 } from '@/lib/users/profile.service';
@@ -37,6 +38,9 @@ const FIRST_PAGE = {
   order: 'desc',
   limit: 48,
 } as const;
+
+/** The header shows the latest title in progress of each one, in this order. */
+const IN_PROGRESS_SECTIONS = ['entertainment', 'books', 'games'] as const;
 
 interface PublicProfilePageProps {
   params: Promise<{ username: string }>;
@@ -151,7 +155,7 @@ function PublicProfileSkeleton() {
       </div>
 
       <div className="mx-auto w-full max-w-[1920px] space-y-6 px-4 py-6 sm:px-6 lg:px-10">
-        <div className="velvet-shimmer h-48 rounded-3xl border border-line" />
+        <div className="velvet-shimmer h-80 rounded-3xl border border-line" />
         <div className="velvet-shimmer h-72 rounded-3xl border border-line" />
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {Array.from({ length: 4 }).map((_, idx) => (
@@ -227,9 +231,23 @@ async function PublicProfileContent({
     };
   }
 
-  const [friendshipStatus, hasPassword] = await Promise.all([
+  const [friendshipStatus, hasPassword, covers, inProgress] = await Promise.all([
     loadFriendshipStatus(viewerId, profile.id),
     viewerId === profile.id ? userHasCredentialPassword(viewerId) : false,
+    library ? getUserStatCovers(profile.id) : null,
+    library
+      ? Promise.all(
+          IN_PROGRESS_SECTIONS.map((section) =>
+            listUserEntries(profile.id, {
+              section,
+              status: 'watching',
+              sort: 'updated_at',
+              order: 'desc',
+              limit: 1,
+            }),
+          ),
+        ).then((lists) => lists.flatMap(({ items }) => items))
+      : [],
   ]);
 
   return (
@@ -249,12 +267,14 @@ async function PublicProfileContent({
         friendshipStatus={friendshipStatus}
         featuredPosterUrl={library?.highlights[0]?.media.posterUrl ?? null}
         hasPassword={hasPassword}
+        stats={library?.stats ?? null}
+        inProgress={inProgress}
       />
 
       <main className="mx-auto mt-6 flex w-full min-w-0 max-w-[1920px] flex-1 flex-col gap-6 px-4 sm:px-6 lg:px-10">
-        {library ? (
+        {library && covers ? (
           <>
-            <ProfileStatsPanel stats={library.stats} />
+            <ProfileStatsPanel stats={library.stats} covers={covers} />
             <ProfileHighlightsStrip
               highlights={library.highlights}
               isOwnProfile={viewerId === profile.id}

@@ -874,6 +874,7 @@ export interface Dictionary {
     yourProfileBadge: string;
     openPhotoAria: string;
     memberSince: string;
+    favoriteFormat: string;
     copyLink: string;
     copied: string;
     highlights: {
@@ -902,6 +903,9 @@ export interface Dictionary {
       chapterPlural: string;
       manga: string;
       inProgress: string;
+      notStarted: string;
+      toFinish: string;
+      bestScore: string;
       averageScore: string;
       ratedSingular: string;
       ratedPlural: string;
