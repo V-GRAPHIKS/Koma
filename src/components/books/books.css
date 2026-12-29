@@ -263,10 +263,12 @@
 .book-related-cover { width: 100%; aspect-ratio: 2 / 3; }
 .book-3d .book-related { flex: 1; min-height: 0; grid-auto-rows: minmax(118px, 1fr); }
 .book-3d .book-related-cover { flex: 1 1 0; min-height: 0; width: auto; max-width: 100%; }
-.book-sheet { position: absolute; inset: 0; overflow: auto; padding: 74px 14px 24px; opacity: 0; }
+/* On a phone: a panel with a fixed bar for the close button, and the pages scroll below it. */
+.book-sheet { position: absolute; inset: auto 0 0; display: flex; height: 92dvh; flex-direction: column; overflow: hidden; border-color: var(--line-strong); border-radius: 24px 24px 0 0; opacity: 0; }
+.book-sheet-bar { display: flex; flex: none; justify-content: flex-end; padding: 12px 16px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--bg-elevated) 45%, transparent); }
+.book-sheet-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: env(safe-area-inset-bottom); }
 .book-sheet .book-page { overflow: visible; padding: 22px 18px; }
-.book-sheet .book-page:first-child { border-radius: 14px 14px 0 0; }
-.book-sheet .book-page + .book-page { border-top: 1px dashed var(--line-strong); border-radius: 0 0 14px 14px; }
+.book-sheet .book-page + .book-page { border-top: 1px dashed var(--line-strong); }
 
 @media (max-width: 700px) {
   .book-case { padding: 6px; border-radius: 20px; }

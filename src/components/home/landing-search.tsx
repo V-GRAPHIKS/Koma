@@ -9,6 +9,7 @@ import { useDialogKeyboard } from '@/components/home/use-dialog-keyboard';
 import { useReloadRotation } from '@/components/home/use-reload-rotation';
 import { MEDIA_TYPE_BADGE_STYLES } from '@/components/library/entry-card';
 import { useI18n } from '@/components/providers/preferences-provider';
+import { EmptySearchArt } from '@/components/shared/empty-search-art';
 import {
   EmptyStateArt,
   SPRING_MODAL,
@@ -557,10 +558,14 @@ export function LandingSearch({
                           </div>
                         ) : foundUsers.length > 0 ? null : (
                           <div className="flex flex-col items-center py-10 text-center">
-                            <EmptyStateArt
-                              variant="frame"
-                              className="h-20 w-20"
-                            />
+                            {current ? (
+                              <EmptySearchArt section={section} />
+                            ) : (
+                              <EmptyStateArt
+                                variant="frame"
+                                className="h-20 w-20"
+                              />
+                            )}
                             <p className="mt-3 max-w-md break-words text-sm leading-relaxed text-ink-secondary">
                               {current
                                 ? `${t.library.search.noResultsPrefix} “${trimmed}”${t.library.search.noResultsSuffix}`

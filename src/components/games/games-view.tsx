@@ -215,11 +215,7 @@ export function GamesView({
                 {t.games.unavailableHint}
               </p>
             </div>
-          ) : (
-            <p className="px-1.5 text-xs text-ink-muted sm:px-16">
-              {t.games.source}
-            </p>
-          )}
+          ) : null}
         </div>
         <HowItWorks
           section="games"

@@ -183,7 +183,6 @@ export interface Dictionary {
     previousImage: string;
     nextImage: string;
     trailerError: string;
-    source: string;
     unavailableTitle: string;
     unavailableHint: string;
   };

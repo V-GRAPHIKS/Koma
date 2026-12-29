@@ -14,6 +14,7 @@ import {
   type RemoveMediaResult,
 } from '@/components/library/remove-saved-button';
 import { useI18n } from '@/components/providers/preferences-provider';
+import { EmptySearchArt } from '@/components/shared/empty-search-art';
 import {
   EmptyStateArt,
   SPRING_MODAL,
@@ -865,7 +866,7 @@ export function MediaSearchBar({
                   ) : hasSearched &&
                     foundUsers.length > 0 ? null : hasSearched ? (
                     <div className="flex flex-col items-center justify-center py-10 text-center">
-                      <EmptyStateArt variant="frame" className="h-16 w-16" />
+                      <EmptySearchArt section={section} />
                       <p className="mt-3 max-w-md break-words text-xs font-medium text-ink-secondary">
                         {t.library.search.noResultsPrefix} &ldquo;{query.trim()}
                         &rdquo;

@@ -528,6 +528,26 @@ export function BookStage({
 
   const share = Math.min(1, Math.max(0, readShare));
 
+  // On a sheet it has a bar of its own, so the pages never scroll under it.
+  const closeButton = (
+    <button
+      ref={closeRef}
+      type="button"
+      onClick={() => void close()}
+      aria-label={t.detailModal.close}
+      className={`${isSpread ? 'absolute right-4 top-4 z-10 h-11 w-11' : 'h-10 w-10 shrink-0'} inline-flex items-center justify-center rounded-xl border border-line-strong bg-elevated text-ink transition hover:border-accent-bright/70 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright`}
+    >
+      <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className="h-4 w-4">
+        <path
+          d="M4 4l8 8M12 4l-8 8"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+        />
+      </svg>
+    </button>
+  );
+
   return createPortal(
     <CloseBookContext value={close}>
     <div
@@ -547,7 +567,7 @@ export function BookStage({
         } as CSSProperties
       }
       onClick={(event) => {
-        if (!(event.target as HTMLElement).closest('.book-page, button')) {
+        if (!(event.target as HTMLElement).closest('.book-page, .book-sheet, button')) {
           void close();
         }
       }}
@@ -620,28 +640,16 @@ export function BookStage({
       </div>
 
       {isSpread ? null : (
-        <div className="book-sheet" data-dialog-scroll>
-          <div className="book-page">{left}</div>
-          <div className="book-page">{right}</div>
+        <div className="book-sheet velvet-surface">
+          <div className="book-sheet-bar">{closeButton}</div>
+          <div className="book-sheet-scroll" data-dialog-scroll>
+            <div className="book-page">{left}</div>
+            <div className="book-page">{right}</div>
+          </div>
         </div>
       )}
 
-      <button
-        ref={closeRef}
-        type="button"
-        onClick={() => void close()}
-        aria-label={t.detailModal.close}
-        className="absolute right-4 top-4 z-10 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-line-strong bg-elevated text-ink transition hover:border-accent-bright/70 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright"
-      >
-        <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" className="h-4 w-4">
-          <path
-            d="M4 4l8 8M12 4l-8 8"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-          />
-        </svg>
-      </button>
+      {isSpread ? closeButton : null}
     </div>
     </CloseBookContext>,
     document.body,
