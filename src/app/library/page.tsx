@@ -9,6 +9,10 @@ import {
   listUserEntries,
 } from '@/lib/entries/entries.service';
 import {
+  getBookSuggestions,
+  getGameSuggestions,
+} from '@/lib/entries/section-suggestions';
+import {
   LIBRARY_SECTIONS,
   summarizeLibrary,
 } from '@/lib/entries/library-sections';
@@ -116,6 +120,9 @@ async function AuthenticatedLibrary({
       initialSections={sections}
       initialTypeCounts={typeCounts}
       recommendations={recommendations}
+      // Not awaited: they come after the page, which works without them.
+      bookSuggestions={getBookSuggestions()}
+      gameSuggestions={getGameSuggestions()}
     />
   );
 }

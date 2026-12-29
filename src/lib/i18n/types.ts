@@ -220,6 +220,8 @@ export interface Dictionary {
     englishSummary: string;
     summaryLoading: string;
     wantTitle: string;
+    wantMangaTitle: string;
+    wantMangaHint: string;
     wantHint: string;
     incrementAriaPrefix: string;
     decrementAriaPrefix: string;

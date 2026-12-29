@@ -146,7 +146,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       openCase: 'Abrir a caixa',
       markPlayedAriaPrefix: 'Marcar como jogado:',
       emptyTitle: 'Ainda não tens jogos',
-      emptyHint: 'Pesquisa um jogo e junta a primeira caixa à tua coleção.',
+      emptyHint: 'Começa a coleção com uma destas caixas ou procura o que andas a jogar.',
       searchPlaceholder: 'Pesquisar jogos…',
       searchAria: 'Pesquisa de jogos',
       searchHint: 'Escreve pelo menos 2 caracteres e escolhe um jogo para abrir a caixa.',
@@ -233,7 +233,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         ],
       },
       emptyTitle: 'Ainda não tens livros',
-      emptyHint: 'Pesquisa um livro e põe o primeiro na tua estante.',
+      emptyHint: 'Começa a estante com um destes livros e mangás ou procura o que andas a ler.',
       title: 'Livros em destaque',
       subtitle:
         'Romances, mangá, programação, culinária e muito mais. Escolhe uma lombada para abrir o livro.',
@@ -266,6 +266,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
       englishSummary: 'Resumo disponível só em inglês.',
       summaryLoading: 'A carregar o resumo…',
       wantTitle: 'Queres ler este livro?',
+      wantMangaTitle: 'Queres ler este mangá?',
+      wantMangaHint:
+        'Junta-o à tua biblioteca para registares o capítulo, a nota e a crítica.',
       wantHint:
         'Junta-o à tua biblioteca para registares a página, a nota e a crítica.',
       incrementAriaPrefix: 'Avançar 10 páginas em',
@@ -1335,7 +1338,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       openCase: 'Open the case',
       markPlayedAriaPrefix: 'Mark as played:',
       emptyTitle: 'No games yet',
-      emptyHint: 'Search for a game and add the first case to your collection.',
+      emptyHint: 'Start your collection with one of these cases or search for what you are playing.',
       searchPlaceholder: 'Search games…',
       searchAria: 'Game search',
       searchHint: 'Type at least 2 characters and pick a game to open its case.',
@@ -1422,7 +1425,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         ],
       },
       emptyTitle: 'No books yet',
-      emptyHint: 'Search for a book and put the first one on your shelf.',
+      emptyHint: 'Start your shelf with one of these books and manga or search for what you are reading.',
       title: 'Featured books',
       subtitle:
         'Novels, manga, programming, cooking and much more. Pick a spine to open the book.',
@@ -1455,6 +1458,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
       englishSummary: 'Summary only available in English.',
       summaryLoading: 'Loading the summary…',
       wantTitle: 'Want to read this book?',
+      wantMangaTitle: 'Want to read this manga?',
+      wantMangaHint:
+        'Add it to your library to record your chapter, score and review.',
       wantHint:
         'Add it to your library to record your page, score and review.',
       incrementAriaPrefix: 'Go forward 10 pages in',

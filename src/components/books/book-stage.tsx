@@ -94,6 +94,11 @@ function findOrigin(book: ShelfBook, origin: BookOrigin): HTMLElement | null {
   );
 }
 
+/** Degrees a cover is turned on the page, when it does not face the front. */
+function getRestTilt(source: HTMLElement | null): number {
+  return Number(source?.dataset.tilt ?? 0);
+}
+
 function play(
   element: Element | null,
   keyframes: Keyframe[],
@@ -283,8 +288,11 @@ export function BookStage({
     const source = findOrigin(book, origin);
     const rect = source?.getBoundingClientRect();
     // A case under the cursor is already turned on the page.
+    const restTilt = getRestTilt(source);
     const startTilt =
-      isCase && source?.matches(':hover') ? CASE_HOVER_TILT : 0;
+      (isCase || restTilt > 0) && source?.matches(':hover')
+        ? CASE_HOVER_TILT
+        : restTilt;
 
     const rest = restTransform(current);
     const turnAfter = (flight: number) =>
@@ -452,7 +460,7 @@ export function BookStage({
                       },
                     ]
                   : []),
-                { transform: coverTransform(rect, current) },
+                { transform: coverTransform(rect, current, getRestTilt(target)) },
               ]
             : rect
             ? [

@@ -46,6 +46,13 @@ const SEARCH_MANGA_QUERY = SEARCH_ANIME_QUERY.replace('SearchAnime', 'SearchMang
       }`,
   );
 
+const POPULAR_MANGA_QUERY = SEARCH_MANGA_QUERY.replace(
+  'SearchManga($search: String!, ',
+  'PopularManga(',
+)
+  .replace('search: $search, ', 'format: MANGA, ')
+  .replace('SEARCH_MATCH, ', '');
+
 const anilistMediaSchema = z.object({
   id: z.number().int(),
   title: z
@@ -219,6 +226,68 @@ function normalizeAniListItem(
   };
 }
 
+async function fetchCandidates(
+  query: string,
+  variables: Record<string, string | number>,
+  type: 'anime' | 'book',
+  signal?: AbortSignal,
+): Promise<AdapterCandidateItem[]> {
+  const response = await fetch(ANILIST_GRAPHQL_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({ query, variables }),
+    signal: buildSignal(signal),
+  });
+
+  if (!response.ok) {
+    throw new Error(`AniList request failed with HTTP ${response.status}.`);
+  }
+
+  const payload: unknown = await response.json();
+  const parsed = anilistResponseSchema.safeParse(payload);
+
+  if (!parsed.success) {
+    throw new Error('AniList returned an unexpected response payload.');
+  }
+
+  if (Array.isArray(parsed.data.errors) && parsed.data.errors.length > 0) {
+    const firstMessage =
+      parsed.data.errors[0]?.message ?? 'GraphQL query error';
+    throw new Error(`AniList GraphQL error: ${firstMessage}`);
+  }
+
+  const mediaList = parsed.data.data?.Page?.media ?? [];
+  const candidates: AdapterCandidateItem[] = [];
+
+  for (const media of mediaList) {
+    if (!media) {
+      continue;
+    }
+
+    const candidate = normalizeAniListItem(media, type);
+    if (candidate) {
+      candidates.push(candidate);
+    }
+  }
+
+  return candidates;
+}
+
+/** The manga most people on AniList have read or want to read. */
+export async function fetchPopularManga(
+  limit: number,
+): Promise<UnifiedMediaItem[]> {
+  const candidates = await fetchCandidates(
+    POPULAR_MANGA_QUERY,
+    { perPage: limit },
+    'book',
+  );
+  return candidates.map(({ item }) => item);
+}
+
 export class AniListAdapter implements MediaProviderAdapter {
   readonly source = 'anilist' as const;
 
@@ -232,53 +301,12 @@ export class AniListAdapter implements MediaProviderAdapter {
       return [];
     }
 
-    const response = await fetch(ANILIST_GRAPHQL_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify({
-        query: type === 'book' ? SEARCH_MANGA_QUERY : SEARCH_ANIME_QUERY,
-        variables: {
-          search: options.query,
-          perPage: options.limit,
-        },
-      }),
-      signal: buildSignal(options.signal),
-    });
-
-    if (!response.ok) {
-      throw new Error(`AniList request failed with HTTP ${response.status}.`);
-    }
-
-    const payload: unknown = await response.json();
-    const parsed = anilistResponseSchema.safeParse(payload);
-
-    if (!parsed.success) {
-      throw new Error('AniList returned an unexpected response payload.');
-    }
-
-    if (Array.isArray(parsed.data.errors) && parsed.data.errors.length > 0) {
-      const firstMessage =
-        parsed.data.errors[0]?.message ?? 'GraphQL query error';
-      throw new Error(`AniList GraphQL error: ${firstMessage}`);
-    }
-
-    const mediaList = parsed.data.data?.Page?.media ?? [];
-    const candidates: AdapterCandidateItem[] = [];
-
-    for (const media of mediaList) {
-      if (!media) {
-        continue;
-      }
-
-      const candidate = normalizeAniListItem(media, type);
-      if (candidate) {
-        candidates.push(candidate);
-      }
-    }
-
+    const candidates = await fetchCandidates(
+      type === 'book' ? SEARCH_MANGA_QUERY : SEARCH_ANIME_QUERY,
+      { search: options.query, perPage: options.limit },
+      type,
+      options.signal,
+    );
     return candidates.slice(0, options.limit);
   }
 }

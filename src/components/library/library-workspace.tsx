@@ -21,6 +21,9 @@ import {
 import { LandingDetailsDialog } from '@/components/home/landing-details-dialog';
 import { useReloadRotationIndex } from '@/components/home/use-reload-rotation';
 import { LibraryBookshelf } from '@/components/books/bookshelf';
+import { BookFactsPage } from '@/components/books/book-facts-page';
+import { BookStage } from '@/components/books/book-stage';
+import { PublicBookPage } from '@/components/books/public-book-page';
 import { LibraryBookStage } from '@/components/books/library-book-stage';
 import { GameStage } from '@/components/games/game-stage';
 import { useI18n } from '@/components/providers/preferences-provider';
@@ -62,6 +65,10 @@ import type {
 } from '@/types/media';
 import { EntryCard, type EntryOptimisticPatch } from './entry-card';
 import { EntryDetailModal } from './entry-detail-modal';
+import {
+  SectionSuggestions,
+  SHELF_SUGGESTION_SETS,
+} from './section-suggestions';
 import { countSuggestionSets, LibrarySuggestions } from './library-suggestions';
 import {
   buildMediaKey,
@@ -176,6 +183,8 @@ interface LibraryWorkspaceProps {
   initialSections: SectionSummaries;
   initialTypeCounts: Record<MediaType, number>;
   recommendations?: UnifiedMediaItem[];
+  bookSuggestions: Promise<UnifiedMediaItem[]>;
+  gameSuggestions: Promise<UnifiedMediaItem[]>;
 }
 
 interface EntriesPagePayload {
@@ -380,6 +389,8 @@ export function LibraryWorkspace({
   initialSections,
   initialTypeCounts,
   recommendations = [],
+  bookSuggestions,
+  gameSuggestions,
 }: LibraryWorkspaceProps) {
   const router = useRouter();
   const { t, intlLocale } = useI18n();
@@ -445,6 +456,10 @@ export function LibraryWorkspace({
   /** The book taken out of the shelf view. */
   const [openBookId, setOpenBookId] = useState<string | null>(null);
   const [openGame, setOpenGame] = useState<GameItem | null>(null);
+  /** A suggested book, open before it is in the library. */
+  const [suggestedBook, setSuggestedBook] = useState<UnifiedMediaItem | null>(
+    null,
+  );
   const [profileUser, setProfileUser] = useState<EditableUserProfile>(user);
   // The page stays mounted, so edits made on the profile page arrive as props.
   const [receivedUser, setReceivedUser] = useState(user);
@@ -464,6 +479,10 @@ export function LibraryWorkspace({
   const suggestionsSetIndex = useReloadRotationIndex(
     'koma:library-suggestions-set',
     countSuggestionSets(recommendations.length),
+  );
+  const shelfSetIndex = useReloadRotationIndex(
+    'koma:shelf-suggestions-set',
+    SHELF_SUGGESTION_SETS,
   );
   const [toastError, setToastError] = useState<string | null>(null);
   const [toastSuccess, setToastSuccess] = useState<string | null>(null);
@@ -550,6 +569,7 @@ export function LibraryWorkspace({
         selectedEntryId !== null ||
         openBookId !== null ||
         openGame !== null ||
+        suggestedBook !== null ||
         suggestionDetails !== null ||
         isProfileModalOpen ||
         isMobileFilterSheetOpen
@@ -594,6 +614,7 @@ export function LibraryWorkspace({
     selectedEntryId,
     openBookId,
     openGame,
+    suggestedBook,
     suggestionDetails,
   ]);
 
@@ -897,11 +918,6 @@ export function LibraryWorkspace({
         : null,
     [entries, selectedEntryId],
   );
-  // An empty shelf already says where the first book goes.
-  const isEmptyShelf =
-    viewMode === 'shelf' &&
-    statusFilter === 'all' &&
-    localQuery.trim().length === 0;
   const openBook = openBookId
     ? (entries.find((entry) => entry.id === openBookId) ?? null)
     : null;
@@ -1700,6 +1716,13 @@ export function LibraryWorkspace({
     typeCounts.movie + typeCounts.tv + typeCounts.anime,
   );
   const hasAnyEntries = statusCounts.all > 0;
+  // The count already includes a title still being added, the list does not.
+  const isSectionEmpty =
+    !hasAnyEntries ||
+    (entries.length === 0 &&
+      statusFilter === 'all' &&
+      typeFilter === 'all' &&
+      localQuery.trim().length === 0);
   // Clearing empties every section, so it counts them all.
   const libraryTotal = Object.values(typeCounts).reduce(
     (sum, count) => sum + count,
@@ -2530,33 +2553,56 @@ export function LibraryWorkspace({
                       />
                     ))}
                   </div>
-                ) : visibleEntries.length === 0 && !isEmptyShelf ? (
+                ) : visibleEntries.length === 0 ? (
                   <div className="velvet-surface flex flex-col items-center justify-center rounded-3xl px-4 py-12 text-center sm:px-8 sm:py-14">
-                    {hasAnyEntries || section !== 'entertainment' ? (
+                    {!isSectionEmpty ? (
                       <EmptyStateArt variant="frame" className="h-24 w-24" />
                     ) : null}
                     <p className="mt-4 font-display text-xl font-bold text-ink sm:text-2xl">
-                      {!hasAnyEntries
+                      {isSectionEmpty
                         ? section === 'entertainment'
                           ? t.library.empty.libraryTitle
                           : t[section].emptyTitle
                         : t.library.empty.filteredTitle}
                     </p>
                     <p className="mt-1.5 max-w-md text-sm leading-relaxed text-ink-secondary">
-                      {!hasAnyEntries
+                      {isSectionEmpty
                         ? section === 'entertainment'
                           ? t.library.empty.libraryHint
                           : t[section].emptyHint
                         : t.library.empty.filteredHint}
                     </p>
 
-                    {hasAnyEntries || section !== 'entertainment' ? null : (
+                    {!isSectionEmpty ? null : section === 'entertainment' ? (
                       <LibrarySuggestions
                         pool={recommendations}
                         setIndex={suggestionsSetIndex}
                         addingKeys={addingKeys}
                         onAdd={(item) => void handleAddMedia(item)}
                         onOpenDetails={setSuggestionDetails}
+                      />
+                    ) : (
+                      <SectionSuggestions
+                        key={section}
+                        section={section}
+                        pool={
+                          section === 'games'
+                            ? gameSuggestions
+                            : bookSuggestions
+                        }
+                        setIndex={shelfSetIndex}
+                        addingKeys={addingKeys}
+                        openId={
+                          openGame?.id ?? suggestedBook?.externalId ?? null
+                        }
+                        onAdd={(item) => void handleAddMedia(item)}
+                        onOpen={(item) => {
+                          if (item.type === 'game') {
+                            setOpenGame(toGame(item));
+                          } else {
+                            setSuggestedBook(item);
+                          }
+                        }}
                       />
                     )}
 
@@ -3073,6 +3119,22 @@ export function LibraryWorkspace({
           onClosed={() => setOpenBookId(null)}
           onSave={handleUpdateEntry}
           onDelete={handleDeleteEntry}
+        />
+      ) : null}
+
+      {suggestedBook ? (
+        <BookStage
+          key={suggestedBook.externalId}
+          book={suggestedBook}
+          origin="cover"
+          onClosed={() => setSuggestedBook(null)}
+          left={<BookFactsPage book={suggestedBook} />}
+          right={
+            <PublicBookPage
+              book={suggestedBook}
+              onLibraryChange={handleLibraryChange}
+            />
+          }
         />
       ) : null}
 

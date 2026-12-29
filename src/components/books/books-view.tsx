@@ -4,7 +4,6 @@ import Image from 'next/image';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { HeroStage, type HeroSlide } from '@/components/home/hero-stage';
 import { HowItWorks } from '@/components/home/how-it-works';
-import { LandingLibraryButton } from '@/components/home/landing-library-button';
 import { LandingSearch } from '@/components/home/landing-search';
 import { useI18n } from '@/components/providers/preferences-provider';
 import { SiteFooter } from '@/components/shared/site-footer';
@@ -13,91 +12,17 @@ import type { BookBanner } from '@/lib/books/banner-books';
 import { BOOKS_IN_LIBRARY } from '@/lib/books/library-support';
 import type { NewBook } from '@/lib/adapters/openlibrary.adapter';
 import type { UnifiedMediaItem } from '@/types/media';
-import { BookCover } from './book-cover';
 import { BookFactsPage } from './book-facts-page';
-import { BookStage, useCloseBook, type BookOrigin } from './book-stage';
+import { BookStage, type BookOrigin } from './book-stage';
 import { FeaturedBookshelf } from './bookshelf';
 import { NewBooksCarousel } from './new-books-carousel';
-import { getBookVariables } from './spine-face';
-import { useCoverPalette } from './use-cover-palette';
+import { PublicBookPage } from './public-book-page';
 
 const RELATED_COUNT = 3;
 
 interface OpenedBook {
   book: UnifiedMediaItem;
   origin: BookOrigin;
-}
-
-function RelatedBook({
-  book,
-  onOpen,
-}: {
-  book: UnifiedMediaItem;
-  onOpen: () => void;
-}) {
-  const { palette, hasCover } = useCoverPalette(
-    book.posterUrl,
-    book.externalId,
-  );
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      style={getBookVariables(book, palette, hasCover)}
-      className="group min-w-0 rounded-lg text-left text-xs leading-snug text-ink-secondary transition hover:text-ink focus-visible:outline-2 focus-visible:outline-accent-bright"
-    >
-      <BookCover
-        book={book}
-        hasCover={hasCover}
-        className="relative mb-2 aspect-[2/3] w-full rounded-[4px] transition-transform group-hover:-translate-y-1"
-      />
-      <span className="line-clamp-2 break-words">{book.title}</span>
-    </button>
-  );
-}
-
-/** Right page for visitors: save the book, or go on to another one. */
-function PublicBookPage({
-  book,
-  related,
-  onOpenRelated,
-}: {
-  book: UnifiedMediaItem;
-  related: readonly UnifiedMediaItem[];
-  onOpenRelated: (book: UnifiedMediaItem) => void;
-}) {
-  const { t } = useI18n();
-  const closeBook = useCloseBook();
-
-  return (
-    <div className="space-y-7">
-      <div>
-        <h2 className="font-display text-xl font-extrabold tracking-tight">
-          {t.books.wantTitle}
-        </h2>
-        <p className="mb-4 mt-2 text-sm leading-relaxed text-ink-secondary">
-          {BOOKS_IN_LIBRARY ? t.books.wantHint : t.books.soonHint}
-        </p>
-        {BOOKS_IN_LIBRARY ? <LandingLibraryButton item={book} /> : null}
-      </div>
-      {related.length > 0 ? (
-        <div>
-          <h3 className="mb-3 text-sm font-semibold text-ink-muted">
-            {t.books.related}
-          </h3>
-          <div className="grid grid-cols-3 items-start gap-3">
-            {related.map((other) => (
-              <RelatedBook
-                key={other.externalId}
-                book={other}
-                onOpen={() => void closeBook(() => onOpenRelated(other))}
-              />
-            ))}
-          </div>
-        </div>
-      ) : null}
-    </div>
-  );
 }
 
 /** Books only have a cover: it stands in front of its own colours. */
