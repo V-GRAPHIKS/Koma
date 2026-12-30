@@ -36,16 +36,19 @@ const FORMAT_DOT_CLASSES: Record<MediaFormat, string> = {
 /** Gold, silver and bronze for the first three. */
 const MEDAL_CLASSES = [
   {
-    frame: 'border-[#EAB34B]/55 group-hover:border-[#EAB34B]',
-    seal: 'border-[#EAB34B]/70 bg-black/80 text-[#EAB34B]',
+    frame:
+      'border-[#F2B93F] shadow-[0_0_22px_-4px_rgba(242,185,63,0.55)] group-hover:border-[#FFD673]',
+    seal: 'border-[#FFD673] bg-[#F2B93F] text-[#14110B]',
   },
   {
-    frame: 'border-[#BCC7D8]/55 group-hover:border-[#BCC7D8]',
-    seal: 'border-[#BCC7D8]/70 bg-black/80 text-[#BCC7D8]',
+    frame:
+      'border-[#CBD5E4] shadow-[0_0_22px_-4px_rgba(203,213,228,0.55)] group-hover:border-[#F1F5FB]',
+    seal: 'border-[#F1F5FB] bg-[#CBD5E4] text-[#14110B]',
   },
   {
-    frame: 'border-[#D9824A]/55 group-hover:border-[#D9824A]',
-    seal: 'border-[#D9824A]/70 bg-black/80 text-[#D9824A]',
+    frame:
+      'border-[#DE8248] shadow-[0_0_22px_-4px_rgba(222,130,72,0.55)] group-hover:border-[#F5A873]',
+    seal: 'border-[#F5A873] bg-[#DE8248] text-[#14110B]',
   },
 ];
 
@@ -118,10 +121,10 @@ export function ProfileHighlightsStrip({
                 className="group flex w-full min-w-0 flex-col gap-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
               >
                 <div
-                  className={`relative aspect-[2/3] w-full overflow-hidden rounded-2xl border bg-surface transition-all duration-300 group-hover:-translate-y-1 ${
+                  className={`relative aspect-[2/3] w-full overflow-hidden rounded-2xl bg-surface transition-all duration-300 group-hover:-translate-y-1 ${
                     medal
-                      ? medal.frame
-                      : 'border-line/80 shadow-xs group-hover:border-accent-bright/55 group-hover:shadow-[0_18px_36px_-18px_rgba(0,0,0,0.6)]'
+                      ? `border-2 ${medal.frame}`
+                      : 'border border-line/80 shadow-xs group-hover:border-accent-bright/55 group-hover:shadow-[0_18px_36px_-18px_rgba(0,0,0,0.6)]'
                   }`}
                 >
                   <PosterImage
