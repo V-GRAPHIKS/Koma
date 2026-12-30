@@ -5,15 +5,15 @@ import { resetRateLimitStore } from '@/lib/security/rate-limit';
 vi.mock('@/db', () => ({ db: {} }));
 vi.mock('@/lib/auth', () => ({ getSessionFromHeaders: vi.fn() }));
 vi.mock('@/lib/entries/entries.service', () => ({
-  deleteAllUserEntries: vi.fn(),
+  deleteSectionEntries: vi.fn(),
 }));
 
 import { getSessionFromHeaders } from '@/lib/auth';
-import { deleteAllUserEntries } from '@/lib/entries/entries.service';
+import { deleteSectionEntries } from '@/lib/entries/entries.service';
 import { DELETE } from '../route';
 
 const getSessionMock = vi.mocked(getSessionFromHeaders);
-const deleteAllMock = vi.mocked(deleteAllUserEntries);
+const deleteMock = vi.mocked(deleteSectionEntries);
 
 const session = {
   user: {
@@ -28,8 +28,8 @@ const session = {
   session: { id: 'session-1', expiresAt: new Date('2027-01-01T00:00:00.000Z') },
 };
 
-const request = () =>
-  new NextRequest('http://localhost:3000/api/entries/all', {
+const request = (query = '?section=games') =>
+  new NextRequest(`http://localhost:3000/api/entries/all${query}`, {
     method: 'DELETE',
   });
 
@@ -46,18 +46,30 @@ describe('DELETE /api/entries/all', () => {
   it('refuses without a session and deletes nothing', async () => {
     getSessionMock.mockResolvedValue(null);
     expect((await DELETE(request())).status).toBe(401);
-    expect(deleteAllMock).not.toHaveBeenCalled();
+    expect(deleteMock).not.toHaveBeenCalled();
   });
 
-  it('empties only the library of the signed-in user', async () => {
+  it.each(['', '?section=', '?section=all'])(
+    'deletes nothing without a known section (%s)',
+    async (query) => {
+      getSessionMock.mockResolvedValue(session);
+      expect((await DELETE(request(query))).status).toBe(400);
+      expect(deleteMock).not.toHaveBeenCalled();
+    },
+  );
+
+  it('empties only the section of the signed-in user', async () => {
     getSessionMock.mockResolvedValue(session);
     expect((await DELETE(request())).status).toBe(204);
-    expect(deleteAllMock).toHaveBeenCalledExactlyOnceWith(session.user.id);
+    expect(deleteMock).toHaveBeenCalledExactlyOnceWith(
+      session.user.id,
+      'games',
+    );
   });
 
   it('answers 500 when the database fails', async () => {
     getSessionMock.mockResolvedValue(session);
-    deleteAllMock.mockRejectedValue(new Error('down'));
+    deleteMock.mockRejectedValue(new Error('down'));
     vi.spyOn(console, 'error').mockImplementation(() => {});
     expect((await DELETE(request())).status).toBe(500);
   });

@@ -3,24 +3,27 @@
 import { useId, useRef, useState } from 'react';
 import { useI18n } from '@/components/providers/preferences-provider';
 import { useDialogScroll } from '@/components/shared/use-dialog-scroll';
+import type { SiteSection } from '@/types/media';
 
 const DIALOG_BUTTON_CLASSES =
   'inline-flex h-11 items-center justify-center rounded-xl px-4 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright disabled:cursor-wait disabled:opacity-60';
 
-/** Removes every title from the library, after a confirmation. */
+/** Removes every title of the open section, after a confirmation. */
 export function ClearLibraryButton({
+  section,
   total,
   variant,
   onClear,
 }: {
-  /** Titles in the whole library, whatever filter is on. */
+  section: SiteSection;
+  /** Titles in the whole section, whatever filter is on. */
   total: number;
   /** The toolbar has little room, so its label is shorter. */
   variant: 'toolbar' | 'sidebar';
   onClear: () => Promise<void>;
 }) {
   const { t } = useI18n();
-  const copy = t.library.clear;
+  const copy = { ...t.library.clear, ...t.library.clear.sections[section] };
   const titleId = useId();
   const warningId = useId();
   const dialogRef = useRef<HTMLDialogElement | null>(null);

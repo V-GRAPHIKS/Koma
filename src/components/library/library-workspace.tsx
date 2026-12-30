@@ -1658,12 +1658,14 @@ export function LibraryWorkspace({
   const handleClearLibrary = useCallback(async () => {
     // A change still being saved must not reach the server after the clearing.
     await Promise.allSettled(patchQueuesRef.current.values());
-    const response = await fetch('/api/entries/all', { method: 'DELETE' });
+    const response = await fetch(`/api/entries/all?section=${section}`, {
+      method: 'DELETE',
+    });
     if (!response.ok) {
       throw new Error(`Clearing failed with HTTP ${response.status}.`);
     }
     window.location.reload();
-  }, []);
+  }, [section]);
 
   async function handleSignOut(): Promise<boolean> {
     try {
@@ -1772,11 +1774,6 @@ export function LibraryWorkspace({
       statusFilter === 'all' &&
       typeFilter === 'all' &&
       localQuery.trim().length === 0);
-  // Clearing empties every section, so it counts them all.
-  const libraryTotal = Object.values(typeCounts).reduce(
-    (sum, count) => sum + count,
-    0,
-  );
   const summary: { label: string; value: string; isScore?: boolean }[] = [
     ...(section === 'books'
       ? [
@@ -2176,10 +2173,11 @@ export function LibraryWorkspace({
                 </div>
               ) : null}
 
-              {libraryTotal > 0 ? (
+              {statusCounts.all > 0 ? (
                 <ClearLibraryButton
+                  section={section}
                   variant="sidebar"
-                  total={libraryTotal}
+                  total={statusCounts.all}
                   onClear={handleClearLibrary}
                 />
               ) : null}
@@ -2310,10 +2308,11 @@ export function LibraryWorkspace({
                         <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent-bright" />
                         {t.library.updating}
                       </span>
-                    ) : libraryTotal > 0 ? (
+                    ) : statusCounts.all > 0 ? (
                       <ClearLibraryButton
+                        section={section}
                         variant="toolbar"
-                        total={libraryTotal}
+                        total={statusCounts.all}
                         onClear={handleClearLibrary}
                       />
                     ) : null}

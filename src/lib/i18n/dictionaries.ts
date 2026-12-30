@@ -638,16 +638,32 @@ export const dictionaries: Record<Locale, Dictionary> = {
       signingOut: 'A sair…',
       updating: 'A sincronizar…',
       clear: {
-        button: 'Limpar biblioteca',
         buttonShort: 'Limpar',
-        title: 'Limpar a biblioteca toda?',
-        warning:
-          'Todos os filmes, séries e anime são removidos, com as notas, as críticas, o progresso e os favoritos. Não é possível voltar atrás.',
+        sections: {
+          entertainment: {
+            button: 'Limpar séries',
+            title: 'Limpar filmes, séries e anime?',
+            warning:
+              'Todos os filmes, séries e anime da tua biblioteca são removidos, com as notas, as críticas, o progresso e os favoritos. O resto da biblioteca fica como está. Não é possível voltar atrás.',
+          },
+          games: {
+            button: 'Limpar jogos',
+            title: 'Limpar todos os jogos?',
+            warning:
+              'Todos os jogos da tua biblioteca são removidos, com as notas, as críticas, o progresso e os favoritos. O resto da biblioteca fica como está. Não é possível voltar atrás.',
+          },
+          books: {
+            button: 'Limpar livros',
+            title: 'Limpar livros e mangás?',
+            warning:
+              'Todos os livros e mangás da tua biblioteca são removidos, com as notas, as críticas, o progresso e os favoritos. O resto da biblioteca fica como está. Não é possível voltar atrás.',
+          },
+        },
         totalLabel: 'Títulos a remover',
         cancel: 'Cancelar',
         confirm: 'Limpar tudo',
         clearing: 'A limpar…',
-        failed: 'Não foi possível limpar a biblioteca. Tenta de novo.',
+        failed: 'Não foi possível limpar. Tenta de novo.',
       },
       filterPlaceholder: 'Filtrar por título…',
       filterAria: 'Filtrar a biblioteca por título',
@@ -1872,16 +1888,32 @@ export const dictionaries: Record<Locale, Dictionary> = {
       signingOut: 'Signing out…',
       updating: 'Syncing…',
       clear: {
-        button: 'Clear library',
         buttonShort: 'Clear',
-        title: 'Clear the whole library?',
-        warning:
-          'Every movie, series and anime is removed, along with scores, reviews, progress and favorites. This cannot be undone.',
+        sections: {
+          entertainment: {
+            button: 'Clear series',
+            title: 'Clear movies, series and anime?',
+            warning:
+              'Every movie, series and anime in your library is removed, along with scores, reviews, progress and favorites. The rest of the library stays as it is. This cannot be undone.',
+          },
+          games: {
+            button: 'Clear games',
+            title: 'Clear all games?',
+            warning:
+              'Every game in your library is removed, along with scores, reviews, progress and favorites. The rest of the library stays as it is. This cannot be undone.',
+          },
+          books: {
+            button: 'Clear books',
+            title: 'Clear books and manga?',
+            warning:
+              'Every book and manga in your library is removed, along with scores, reviews, progress and favorites. The rest of the library stays as it is. This cannot be undone.',
+          },
+        },
         totalLabel: 'Titles to remove',
         cancel: 'Cancel',
         confirm: 'Clear all',
         clearing: 'Clearing…',
-        failed: 'The library could not be cleared. Try again.',
+        failed: 'Nothing could be cleared. Try again.',
       },
       filterPlaceholder: 'Filter by title…',
       filterAria: 'Filter the library by title',

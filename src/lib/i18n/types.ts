@@ -1,4 +1,5 @@
 import type { GameGenre, GamePlatform } from '@/types/games';
+import type { SiteSection } from '@/types/media';
 
 export type Locale = 'pt' | 'en';
 
@@ -495,10 +496,11 @@ export interface Dictionary {
     signingOut: string;
     updating: string;
     clear: {
-      button: string;
       buttonShort: string;
-      title: string;
-      warning: string;
+      sections: Record<
+        SiteSection,
+        { button: string; title: string; warning: string }
+      >;
       totalLabel: string;
       cancel: string;
       confirm: string;

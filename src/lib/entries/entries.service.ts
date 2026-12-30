@@ -31,7 +31,7 @@ import type {
   MediaReferenceInput,
   UpdateEntryInput,
 } from '@/lib/validation/entries';
-import type { EntryStatus, UserEntryDTO } from '@/types/media';
+import type { EntryStatus, SiteSection, UserEntryDTO } from '@/types/media';
 
 export class EntryValidationError extends Error {
   readonly details?: Record<string, string[]>;
@@ -670,7 +670,24 @@ export async function deleteUserEntry(
   }
 }
 
-/** Empties the library: every title, with its score, review and favourite. */
-export async function deleteAllUserEntries(userId: string): Promise<void> {
-  await db.delete(userEntries).where(eq(userEntries.userId, userId));
+/**
+ * Empties one section of the library: every title in it, with its score,
+ * review and favourite.
+ */
+export async function deleteSectionEntries(
+  userId: string,
+  section: SiteSection,
+): Promise<void> {
+  await db.delete(userEntries).where(
+    and(
+      eq(userEntries.userId, userId),
+      inArray(
+        userEntries.mediaItemId,
+        db
+          .select({ id: mediaItems.id })
+          .from(mediaItems)
+          .where(inArray(mediaItems.type, [...SECTION_TYPES[section]])),
+      ),
+    ),
+  );
 }
