@@ -12,7 +12,7 @@ export function getTitleKey({ source, type, externalId }: TitleRef): string {
 
 /**
  * Titles are kept in English, except the ones of books, which are in the
- * language they were written in. AniList and IGDB have none in Portuguese.
+ * language they were written in. MangaUpdates and IGDB have none in Portuguese.
  */
 export function hasTitleIn({ source }: TitleRef, locale: Locale): boolean {
   return source === 'openlibrary' || (source === 'tmdb' && locale === 'pt');

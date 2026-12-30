@@ -2,7 +2,12 @@ import type { GameConsole } from '@/lib/games/consoles';
 import type { Locale } from '@/lib/i18n/types';
 import type { GamePlatform, PlatformFamily } from '@/types/games';
 
-export type MediaSource = 'tmdb' | 'anilist' | 'openlibrary' | 'steam' | 'igdb';
+export type MediaSource =
+  | 'tmdb'
+  | 'openlibrary'
+  | 'mangaupdates'
+  | 'steam'
+  | 'igdb';
 
 export type MediaType = 'movie' | 'tv' | 'anime' | 'book' | 'game';
 
@@ -53,10 +58,8 @@ export interface MediaPersonDTO {
 }
 
 export interface MediaCastMemberDTO extends MediaPersonDTO {
-  /** Character played by a live-action actor (movies and TV only). */
+  /** Who they play, or give their voice to. */
   character: string | null;
-  /** Japanese voice actor of an anime character. */
-  voiceActor: MediaPersonDTO | null;
 }
 
 export interface MediaDetailsDTO {

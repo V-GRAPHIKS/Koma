@@ -4,7 +4,13 @@ import { LIBRARY_SECTIONS } from '@/lib/entries/library-sections';
 import { GAMES_IN_LIBRARY } from '@/lib/games/library-support';
 import type { MediaSource, MediaType } from '@/types/media';
 
-const MEDIA_SOURCES = ['tmdb', 'anilist', 'openlibrary', 'steam', 'igdb'] as const;
+const MEDIA_SOURCES = [
+  'tmdb',
+  'openlibrary',
+  'mangaupdates',
+  'steam',
+  'igdb',
+] as const;
 const MEDIA_TYPES = [
   'movie',
   'tv',
@@ -19,15 +25,15 @@ const ENTRY_SORT_ORDERS = ['asc', 'desc'] as const;
 const SOURCES_BY_TYPE: Record<MediaType, readonly MediaSource[]> = {
   movie: ['tmdb'],
   tv: ['tmdb'],
-  anime: ['anilist'],
-  // AniList for manga.
-  book: ['openlibrary', 'anilist'],
+  anime: ['tmdb'],
+  // MangaUpdates for manga.
+  book: ['openlibrary', 'mangaupdates'],
   // Steam for games saved before the catalogue came from IGDB.
   game: ['igdb', 'steam'],
 };
 
 export const mediaSourceSchema = z.enum(MEDIA_SOURCES, {
-  error: 'A fonte deve ser "tmdb", "anilist", "openlibrary", "steam" ou "igdb".',
+  error: 'A fonte deve ser "tmdb", "openlibrary", "mangaupdates", "steam" ou "igdb".',
 });
 
 export const mediaTypeSchema = z.enum(MEDIA_TYPES, {
@@ -46,7 +52,7 @@ const normalizedReviewSchema = z
   .max(2000, 'A review não pode exceder 2000 caracteres.')
   .transform((value) => (value.length === 0 ? null : value));
 
-/** Identifies one title. Its data always comes from TMDB, AniList, Open Library, IGDB or Steam. */
+/** Identifies one title. Its data always comes from TMDB, Open Library, MangaUpdates, IGDB or Steam. */
 export const mediaReferenceSchema = z.object({
   externalId: z
     .string({

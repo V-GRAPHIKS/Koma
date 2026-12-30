@@ -7,7 +7,7 @@ import {
 import { clearSearchCache, unifiedSearch } from '../unified-search';
 
 function createMockAdapter(
-  source: 'tmdb' | 'anilist',
+  source: 'tmdb' | 'mangaupdates' | 'openlibrary',
   impl: MediaProviderAdapter['search'],
 ): MediaProviderAdapter {
   return {
@@ -19,7 +19,7 @@ function createMockAdapter(
 function makeCandidate(
   overrides: Partial<AdapterCandidateItem['item']> &
     Pick<AdapterCandidateItem['item'], 'externalId' | 'source' | 'type' | 'title'>,
-  meta?: { isJapaneseAnimation?: boolean; popularity?: number },
+  meta?: { popularity?: number },
 ): AdapterCandidateItem {
   return {
     item: {
@@ -46,88 +46,34 @@ describe('unifiedSearch', () => {
     vi.restoreAllMocks();
   });
 
-  it('runs TMDB and AniList in parallel for type=all, deduplicates Japanese animation and matching title/year, and ranks results', async () => {
+  it('ranks by title match and fame, without internal data', async () => {
+    const title = (externalId: string, name: string, popularity: number) =>
+      makeCandidate(
+        { externalId, source: 'tmdb', type: 'tv', title: name },
+        { popularity },
+      );
     const tmdb = createMockAdapter('tmdb', async () => [
-      makeCandidate(
-        {
-          externalId: '209867',
-          source: 'tmdb',
-          type: 'tv',
-          title: "Frieren: Beyond Journey's End",
-          releaseYear: 2023,
-        },
-        { isJapaneseAnimation: true, popularity: 500 },
-      ),
-      makeCandidate(
-        {
-          externalId: '9999',
-          source: 'tmdb',
-          type: 'movie',
-          title: 'Frieren - Special Documentary',
-          originalTitle: 'Sousou no Frieren',
-          releaseYear: 2023,
-        },
-        { isJapaneseAnimation: false, popularity: 400 },
-      ),
-      makeCandidate(
-        {
-          externalId: '500',
-          source: 'tmdb',
-          type: 'movie',
-          title: 'Frieren',
-          releaseYear: 2020,
-        },
-        { isJapaneseAnimation: false, popularity: 10 },
-      ),
-      makeCandidate(
-        {
-          externalId: '501',
-          source: 'tmdb',
-          type: 'tv',
-          title: 'The Frieren Chronicles',
-          releaseYear: 2022,
-        },
-        { isJapaneseAnimation: false, popularity: 999 },
-      ),
-    ]);
-
-    const anilist = createMockAdapter('anilist', async () => [
-      makeCandidate(
-        {
-          externalId: '154587',
-          source: 'anilist',
-          type: 'anime',
-          title: "Frieren: Beyond Journey's End",
-          originalTitle: 'Sousou no Frieren',
-          releaseYear: 2023,
-          totalEpisodes: 28,
-        },
-        { popularity: 310000 },
-      ),
+      title('501', 'The Frieren Chronicles', 20),
+      title('500', 'Frieren', 10),
+      title('209867', "Frieren: Beyond Journey's End", 50000),
     ]);
 
     const response = await unifiedSearch(
       { q: 'Frieren', type: 'all', limit: 20 },
-      { adapters: { tmdb, anilist } },
+      { adapters: { tmdb } },
     );
 
-    expect(tmdb.search).toHaveBeenCalledTimes(1);
-    expect(anilist.search).toHaveBeenCalledTimes(1);
     expect(response.meta).toEqual({
       total: 3,
-      sources: { tmdb: 'ok', anilist: 'ok', openlibrary: 'skipped' },
+      sources: { tmdb: 'ok', mangaupdates: 'skipped', openlibrary: 'skipped' },
     });
-
     // A famous near match goes before an obscure exact one ("Frieren").
-    expect(response.items.map((item) => `${item.source}:${item.externalId}`)).toEqual([
-      'anilist:154587',
-      'tmdb:500',
-      'tmdb:501',
+    expect(response.items.map((item) => item.externalId)).toEqual([
+      '209867',
+      '500',
+      '501',
     ]);
-
-    // Exposed items must not contain internal metadata
     for (const item of response.items) {
-      expect('isJapaneseAnimation' in item).toBe(false);
       expect('popularity' in item).toBe(false);
     }
   });
@@ -135,102 +81,68 @@ describe('unifiedSearch', () => {
   it('ignores accents when matching titles', async () => {
     const tmdb = createMockAdapter('tmdb', async () => [
       makeCandidate(
+        { externalId: '2', source: 'tmdb', type: 'anime', title: 'Dai-Shogun' },
+        { popularity: 2500 },
+      ),
+      makeCandidate(
         { externalId: '1', source: 'tmdb', type: 'tv', title: 'Shōgun' },
         { popularity: 900 },
-      ),
-    ]);
-    const anilist = createMockAdapter('anilist', async () => [
-      makeCandidate(
-        { externalId: '2', source: 'anilist', type: 'anime', title: 'Dai-Shogun' },
-        { popularity: 2500 },
       ),
     ]);
 
     const response = await unifiedSearch(
       { q: 'shogun', type: 'all', limit: 20 },
-      { adapters: { tmdb, anilist } },
+      { adapters: { tmdb } },
     );
 
     expect(response.items[0].title).toBe('Shōgun');
   });
 
-  it('keeps TMDB Japanese animation items as fallback when AniList fails', async () => {
-    const tmdb = createMockAdapter('tmdb', async () => [
-      makeCandidate(
-        {
-          externalId: '209867',
-          source: 'tmdb',
-          type: 'tv',
-          title: "Frieren: Beyond Journey's End",
-          releaseYear: 2023,
-        },
-        { isJapaneseAnimation: true, popularity: 150 },
-      ),
-    ]);
-
-    const anilist = createMockAdapter('anilist', async () => {
-      throw new Error('AniList timeout');
-    });
-
-    const response = await unifiedSearch(
-      { q: 'frieren', type: 'all', limit: 20 },
-      { adapters: { tmdb, anilist } },
-    );
-
-    expect(response.meta).toEqual({
-      total: 1,
-      sources: { tmdb: 'ok', anilist: 'error', openlibrary: 'skipped' },
-    });
-    expect(response.items[0]?.externalId).toBe('209867');
-  });
-
-  it('marks unused providers as skipped according to type filter', async () => {
-    const tmdb = createMockAdapter('tmdb', async () => [
+  it('asks only the providers of each type, and copes when one fails', async () => {
+    const tmdb = createMockAdapter('tmdb', async () => []);
+    const openlibrary = createMockAdapter('openlibrary', async () => [
       makeCandidate({
         externalId: '10',
-        source: 'tmdb',
-        type: 'movie',
-        title: 'Dune',
-      }),
-    ]);
-    const anilist = createMockAdapter('anilist', async () => [
-      makeCandidate({
-        externalId: '20',
-        source: 'anilist',
-        type: 'anime',
+        source: 'openlibrary',
+        type: 'book',
         title: 'Monster',
       }),
     ]);
+    const mangaupdates = createMockAdapter('mangaupdates', async () => {
+      throw new Error('down');
+    });
+    const adapters = { tmdb, mangaupdates, openlibrary };
 
-    const movieResponse = await unifiedSearch(
-      { q: 'dune', type: 'movie', limit: 10 },
-      { adapters: { tmdb, anilist } },
-    );
-    expect(movieResponse.meta.sources).toEqual({ tmdb: 'ok', anilist: 'skipped', openlibrary: 'skipped' });
-    expect(tmdb.search).toHaveBeenCalledTimes(1);
-    expect(anilist.search).toHaveBeenCalledTimes(0);
-
-    const animeResponse = await unifiedSearch(
+    const anime = await unifiedSearch(
       { q: 'monster', type: 'anime', limit: 10 },
-      { adapters: { tmdb, anilist } },
+      { adapters },
     );
-    expect(animeResponse.meta.sources).toEqual({ tmdb: 'skipped', anilist: 'ok', openlibrary: 'skipped' });
+    expect(anime.meta.sources).toEqual({
+      tmdb: 'ok',
+      mangaupdates: 'skipped',
+      openlibrary: 'skipped',
+    });
+
+    const books = await unifiedSearch(
+      { q: 'monster', type: 'book', limit: 10 },
+      { adapters },
+    );
+    expect(books.meta).toEqual({
+      total: 1,
+      sources: { tmdb: 'skipped', mangaupdates: 'error', openlibrary: 'ok' },
+    });
     expect(tmdb.search).toHaveBeenCalledTimes(1);
-    expect(anilist.search).toHaveBeenCalledTimes(1);
   });
 
   it('throws UpstreamSearchError when all requested providers fail', async () => {
     const tmdb = createMockAdapter('tmdb', async () => {
       throw new Error('TMDB 500');
     });
-    const anilist = createMockAdapter('anilist', async () => {
-      throw new Error('AniList 503');
-    });
 
     await expect(
       unifiedSearch(
         { q: 'frieren', type: 'all', limit: 10 },
-        { adapters: { tmdb, anilist } },
+        { adapters: { tmdb } },
       ),
     ).rejects.toBeInstanceOf(UpstreamSearchError);
   });
@@ -247,15 +159,14 @@ describe('unifiedSearch', () => {
         title: 'Interstellar',
       }),
     ]);
-    const anilist = createMockAdapter('anilist', async () => []);
 
     await unifiedSearch(
       { q: 'Interstellar', type: 'all', limit: 10 },
-      { adapters: { tmdb, anilist } },
+      { adapters: { tmdb } },
     );
     await unifiedSearch(
       { q: 'interstellar', type: 'all', limit: 10 },
-      { adapters: { tmdb, anilist } },
+      { adapters: { tmdb } },
     );
     expect(tmdb.search).toHaveBeenCalledTimes(1);
 
@@ -263,24 +174,22 @@ describe('unifiedSearch', () => {
 
     await unifiedSearch(
       { q: 'Interstellar', type: 'all', limit: 10 },
-      { adapters: { tmdb, anilist } },
+      { adapters: { tmdb } },
     );
     expect(tmdb.search).toHaveBeenCalledTimes(2);
 
     // Degraded response must not be cached
-    const failingAnilist = createMockAdapter('anilist', async () => {
+    const mangaupdates = createMockAdapter('mangaupdates', async () => {
       throw new Error('down');
     });
+    const openlibrary = createMockAdapter('openlibrary', async () => []);
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await unifiedSearch(
+        { q: 'matrix', type: 'book', limit: 10 },
+        { adapters: { tmdb, mangaupdates, openlibrary } },
+      );
+    }
 
-    await unifiedSearch(
-      { q: 'matrix', type: 'all', limit: 10 },
-      { adapters: { tmdb, anilist: failingAnilist } },
-    );
-    await unifiedSearch(
-      { q: 'matrix', type: 'all', limit: 10 },
-      { adapters: { tmdb, anilist: failingAnilist } },
-    );
-
-    expect(failingAnilist.search).toHaveBeenCalledTimes(2);
+    expect(mangaupdates.search).toHaveBeenCalledTimes(2);
   });
 });

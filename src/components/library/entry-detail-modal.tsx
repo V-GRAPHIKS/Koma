@@ -98,7 +98,7 @@ function EntryDetailModalContent({
   const isSingle = media.type === 'movie' || isGame;
   const manga = isManga(media);
   const step = isBook && !manga ? BOOK_PAGE_STEP : 1;
-  const isTmdbTv = media.source === 'tmdb' && media.type === 'tv';
+  const isTmdbTv = media.source === 'tmdb' && media.type !== 'movie';
   const seasonsKey = `${locale}:${media.externalId}`;
   const cachedSeasons = isTmdbTv
     ? tvSeasonsClientCache.get(seasonsKey)

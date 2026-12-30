@@ -49,7 +49,7 @@ export async function GET(request: NextRequest) {
 
     const isDegraded =
       result.meta.sources.tmdb === 'error' ||
-      result.meta.sources.anilist === 'error' ||
+      result.meta.sources.mangaupdates === 'error' ||
       result.meta.sources.openlibrary === 'error';
 
     return jsonOk(result, {

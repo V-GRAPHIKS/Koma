@@ -6,12 +6,12 @@ import { SiteFooterLinks } from '@/components/shared/site-footer-links';
 
 const SOURCES: Readonly<Record<string, string>> = {
   TMDB: 'https://www.themoviedb.org',
-  AniList: 'https://anilist.co',
   'Open Library': 'https://openlibrary.org',
+  MangaUpdates: 'https://www.mangaupdates.com',
   'IGDB.com': 'https://www.igdb.com',
   Steam: 'https://store.steampowered.com',
 };
-const SOURCE_NAMES = /(TMDB|AniList|Open Library|IGDB\.com|Steam)/;
+const SOURCE_NAMES = /(TMDB|Open Library|MangaUpdates|IGDB\.com|Steam)/;
 
 /** The credits, with the first mention of each source as a link to it. */
 function Credits({ text }: { text: string }) {

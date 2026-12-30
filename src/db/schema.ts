@@ -17,6 +17,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { PROFILE_IMAGE_KINDS } from '../lib/profile-images';
 import { REPORT_REASONS } from '../lib/report-reasons';
+import type { MediaSource } from '../types/media';
 
 const bytea = customType<{ data: Buffer }>({
   dataType: () => 'bytea',
@@ -24,10 +25,12 @@ const bytea = customType<{ data: Buffer }>({
 
 export const mediaSourceEnum = pgEnum('media_source', [
   'tmdb',
+  // No longer used: PostgreSQL cannot take a value out.
   'anilist',
   'openlibrary',
   'steam',
   'igdb',
+  'mangaupdates',
 ]);
 export const mediaTypeEnum = pgEnum('media_type', [
   'movie',
@@ -180,7 +183,7 @@ export const mediaItems = pgTable(
   {
     id: uuid('id').defaultRandom().primaryKey(),
     externalId: text('external_id').notNull(),
-    source: mediaSourceEnum('source').notNull(),
+    source: mediaSourceEnum('source').$type<MediaSource>().notNull(),
     type: mediaTypeEnum('type').notNull(),
     title: text('title').notNull(),
     posterUrl: text('poster_url'),

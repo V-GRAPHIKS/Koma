@@ -4,21 +4,21 @@ import {
   applyTmdbAuth,
   buildSignal,
   extractReleaseYear,
+  isJapaneseAnimation,
   TMDB_API_BASE_URL,
 } from '@/lib/adapters/tmdb.adapter';
+import { ANIME_FILTER, getAiringAnime } from '@/lib/showcase/anime-filter';
 import { withTitles } from '@/lib/media/titles.service';
 import type { UnifiedMediaItem } from '@/types/media';
 
 const POSTER_URL = 'https://image.tmdb.org/t/p/w500';
-const ANILIST_URL = 'https://graphql.anilist.co';
-const ANILIST_IMAGES = 'https://s4.anilist.co/';
-const TIMEOUT_MS = 8000;
-const ANIMATION_GENRE = 16;
 const RECENT_DAYS = 60;
 const RECENT_PER_FORMAT = 8;
 const MAX_PER_ROW = 20;
 /** Keeps out the hundreds of daily shows and unknown films. */
 const MIN_RECENT_VOTES = 5;
+/** A new anime takes longer to get votes on TMDB. */
+const MIN_RECENT_ANIME_VOTES = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const RETRY_SOON = { stale: 60, revalidate: 60, expire: 3600 };
 
@@ -40,21 +40,6 @@ const tmdbSchema = z.object({
   genre_ids: z.array(z.number()).nullish(),
   original_language: z.string().nullish(),
 });
-const anilistSchema = z.object({
-  id: z.number().int().positive(),
-  title: z.object({
-    english: z.string().nullish(),
-    romaji: z.string().nullish(),
-  }),
-  coverImage: z.object({ extraLarge: z.string().startsWith(ANILIST_IMAGES) }),
-  episodes: z.number().int().nullish(),
-  startDate: z.object({
-    year: z.number().nullish(),
-    month: z.number().nullish(),
-    day: z.number().nullish(),
-  }),
-});
-
 /** With the day it came out, as YYYY-MM-DD, to put the newest first. */
 interface DatedItem {
   item: UnifiedMediaItem;
@@ -63,7 +48,7 @@ interface DatedItem {
 
 export function toTmdbItem(
   value: unknown,
-  type: 'movie' | 'tv',
+  type: 'movie' | 'tv' | 'anime',
 ): DatedItem | null {
   const parsed = tmdbSchema.safeParse(value);
   if (!parsed.success || parsed.data.adult) {
@@ -71,10 +56,8 @@ export function toTmdbItem(
   }
   const raw = parsed.data;
   const title = (type === 'movie' ? raw.title : raw.name)?.trim();
-  // Anime has its own row, from AniList.
-  const isAnime =
-    raw.original_language === 'ja' && raw.genre_ids?.includes(ANIMATION_GENRE);
-  if (!title || isAnime) {
+  // Anime has a row of its own.
+  if (!title || (type === 'tv' && isJapaneseAnimation(raw))) {
     return null;
   }
   const date = type === 'movie' ? raw.release_date : raw.first_air_date;
@@ -94,37 +77,9 @@ export function toTmdbItem(
   };
 }
 
-export function toAnimeItem(value: unknown): DatedItem | null {
-  const parsed = anilistSchema.safeParse(value);
-  const title =
-    parsed.data?.title.english?.trim() || parsed.data?.title.romaji?.trim();
-  if (!parsed.success || !title) {
-    return null;
-  }
-  const { id, coverImage, episodes, startDate } = parsed.data;
-  const { year, month, day } = startDate;
-  return {
-    releasedOn:
-      year && month && day
-        ? `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
-        : '',
-    item: {
-      externalId: String(id),
-      source: 'anilist',
-      type: 'anime',
-      title,
-      originalTitle: null,
-      posterUrl: coverImage.extraLarge,
-      releaseYear: year ?? null,
-      totalEpisodes: episodes ?? null,
-      overview: null,
-    },
-  };
-}
-
 async function fetchTmdb(
   path: string,
-  type: 'movie' | 'tv',
+  type: 'movie' | 'tv' | 'anime',
   params: Record<string, string> = {},
 ): Promise<DatedItem[]> {
   const url = new URL(TMDB_API_BASE_URL + path);
@@ -145,38 +100,6 @@ async function fetchTmdb(
     .object({ results: z.array(z.unknown()) })
     .parse(await response.json());
   return results.flatMap((value) => toTmdbItem(value, type) ?? []);
-}
-
-/** `since` and `until` as YYYYMMDD, or null for any date. */
-async function fetchAnime(
-  since: number | null,
-  until: number | null,
-): Promise<DatedItem[]> {
-  const response = await fetch(ANILIST_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({
-      query: `query ($since: FuzzyDateInt, $until: FuzzyDateInt) {
-        Page(page: 1, perPage: ${MAX_PER_ROW}) {
-          media(type: ANIME, isAdult: false, sort: [TRENDING_DESC], startDate_greater: $since, startDate_lesser: $until) {
-            id title { english romaji } coverImage { extraLarge } episodes startDate { year month day }
-          }
-        }
-      }`,
-      // A null filter would match nothing.
-      variables: since && until ? { since, until } : {},
-    }),
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
-  if (!response.ok) {
-    throw new Error(`AniList request failed with HTTP ${response.status}.`);
-  }
-  const { data } = z
-    .object({
-      data: z.object({ Page: z.object({ media: z.array(z.unknown()) }) }),
-    })
-    .parse(await response.json());
-  return data.Page.media.flatMap((value) => toAnimeItem(value) ?? []);
 }
 
 /** The best known of each format, all together with the newest first. */
@@ -215,7 +138,6 @@ export async function getFilmRows(): Promise<FilmRows> {
   const now = Date.now();
   const today = new Date(now).toISOString().slice(0, 10);
   const since = new Date(now - RECENT_DAYS * DAY_MS).toISOString().slice(0, 10);
-  const toNumber = (date: string) => Number(date.replaceAll('-', ''));
   const popular = {
     sort_by: 'popularity.desc',
     'vote_count.gte': String(MIN_RECENT_VOTES),
@@ -235,10 +157,17 @@ export async function getFilmRows(): Promise<FilmRows> {
         'first_air_date.lte': today,
       }),
     ),
-    attempt(fetchAnime(toNumber(since), toNumber(today) + 1)),
+    attempt(
+      fetchTmdb('/discover/tv', 'anime', {
+        ...ANIME_FILTER,
+        'vote_count.gte': String(MIN_RECENT_ANIME_VOTES),
+        'first_air_date.gte': since,
+        'first_air_date.lte': today,
+      }),
+    ),
     attempt(fetchTmdb('/trending/movie/week', 'movie')),
     attempt(fetchTmdb('/trending/tv/week', 'tv')),
-    attempt(fetchAnime(null, null)),
+    attempt(fetchTmdb('/discover/tv', 'anime', getAiringAnime(new Date(now)))),
   ]);
 
   const toRow = (list: readonly DatedItem[]) =>

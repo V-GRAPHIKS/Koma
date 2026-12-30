@@ -46,8 +46,8 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: "https",
-        hostname: "s4.anilist.co",
-        pathname: "/**",
+        hostname: "cdn.mangaupdates.com",
+        pathname: "/image/**",
       },
       {
         // Redirects to archive.org, which next/image follows.

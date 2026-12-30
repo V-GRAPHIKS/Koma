@@ -7,7 +7,7 @@ import type { MediaDetailsDTO, MediaSource } from '@/types/media';
 /** `details` stays null while loading and when the catalogue fails. */
 export function useBookDetails(externalId: string, source: MediaSource) {
   const { locale } = useI18n();
-  const url = `/api/media/details/book/${encodeURIComponent(externalId)}?lang=${locale}${source === 'anilist' ? '&source=anilist' : ''}`;
+  const url = `/api/media/details/book/${encodeURIComponent(externalId)}?lang=${locale}${source !== 'openlibrary' ? '&source=mangaupdates' : ''}`;
   const [outcome, setOutcome] = useState<{
     url: string;
     details: MediaDetailsDTO | null;

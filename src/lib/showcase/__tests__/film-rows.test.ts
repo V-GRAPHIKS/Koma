@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('next/cache', () => ({ cacheLife: vi.fn() }));
 
-import { mixRecent, toAnimeItem, toTmdbItem } from '../film-rows';
+import { mixRecent, toTmdbItem } from '../film-rows';
 
 const movie = {
   id: 1,
@@ -14,14 +14,15 @@ const movie = {
 };
 const anime = {
   id: 2,
-  title: { english: null, romaji: 'Spirit Circle' },
-  coverImage: { extraLarge: 'https://s4.anilist.co/cover.jpg' },
-  episodes: 12,
-  startDate: { year: 2026, month: 12, day: 5 },
+  name: 'Spirit Circle',
+  poster_path: '/circle.jpg',
+  first_air_date: '2026-12-05',
+  genre_ids: [16],
+  original_language: 'ja',
 };
 
 describe('film rows', () => {
-  it('leaves out adult titles, the ones without a poster and anime on TMDB', () => {
+  it('leaves out adult titles, the ones without a poster and anime among the series', () => {
     expect(toTmdbItem(movie, 'movie')?.item).toMatchObject({
       externalId: '1',
       title: 'Digger',
@@ -29,17 +30,13 @@ describe('film rows', () => {
     });
     expect(toTmdbItem({ ...movie, adult: true }, 'movie')).toBeNull();
     expect(toTmdbItem({ ...movie, poster_path: null }, 'movie')).toBeNull();
-    expect(
-      toTmdbItem(
-        { ...movie, genre_ids: [16], original_language: 'ja' },
-        'movie',
-      ),
-    ).toBeNull();
+    expect(toTmdbItem(anime, 'tv')).toBeNull();
+    expect(toTmdbItem(anime, 'anime')?.item.type).toBe('anime');
   });
 
   it('puts the newest first, without what has not come out yet', () => {
     const film = toTmdbItem(movie, 'movie')!;
-    const show = toAnimeItem(anime)!;
+    const show = toTmdbItem(anime, 'anime')!;
     const future = { ...film, releasedOn: '2027-01-08' };
     const undated = { ...film, releasedOn: '' };
 

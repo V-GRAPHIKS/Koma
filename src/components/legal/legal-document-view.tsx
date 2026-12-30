@@ -12,6 +12,25 @@ import {
 import { LocaleControls } from '@/components/shared/locale-controls';
 import { SiteFooterLinks } from '@/components/shared/site-footer-links';
 
+const ADDRESS = /([\w.-]+@[\w-]+(?:\.[\w-]+)+|www\.[\w-]+(?:\.[\w-]+)+)/;
+
+/** The addresses in a text, as links. */
+function LinkedText({ text }: { text: string }) {
+  return text.split(ADDRESS).map((part, index) =>
+    index % 2 === 1 ? (
+      <a
+        key={index}
+        href={part.includes('@') ? `mailto:${part}` : `https://${part}`}
+        className="break-words font-semibold text-accent-bright underline underline-offset-2"
+      >
+        {part}
+      </a>
+    ) : (
+      part
+    ),
+  );
+}
+
 interface LegalDocumentViewProps {
   kind: 'privacy' | 'terms';
 }
@@ -241,7 +260,7 @@ export function LegalDocumentView({ kind }: LegalDocumentViewProps) {
                         {section.title}
                       </h2>
                       <p className="mt-2.5 text-sm leading-relaxed text-ink-secondary sm:leading-7">
-                        {section.body}
+                        <LinkedText text={section.body} />
                       </p>
                     </article>
                   </CinemaStaggerItem>

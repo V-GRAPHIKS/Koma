@@ -67,7 +67,7 @@ interface UnifiedSearchPayload {
     total: number;
     sources: {
       tmdb: 'ok' | 'error' | 'skipped';
-      anilist: 'ok' | 'error' | 'skipped';
+      mangaupdates: 'ok' | 'error' | 'skipped';
       openlibrary: 'ok' | 'error' | 'skipped';
     };
   };

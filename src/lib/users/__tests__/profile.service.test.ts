@@ -173,7 +173,7 @@ describe('profile.service', () => {
                     // Neither are the pages of a book.
                     { type: 'book', source: 'openlibrary', count: 2, completed: 1, progress: 640 },
                     // Manga counts apart from books, in chapters.
-                    { type: 'book', source: 'anilist', count: 3, completed: 2, progress: 95 },
+                    { type: 'book', source: 'mangaupdates', count: 3, completed: 2, progress: 95 },
                     { type: 'game', source: 'steam', count: 5, completed: 4, progress: 4 },
                   ],
                 }),
@@ -305,7 +305,7 @@ describe('profile.service', () => {
         row('unfinished-series', { type: 'tv', status: 'watching' }),
         row('manga', {
           type: 'book',
-          source: 'anilist',
+          source: 'mangaupdates',
           status: 'completed',
           score: 9,
         }),
@@ -359,10 +359,10 @@ describe('profile.service', () => {
                     media: {
                       id: 'media-1',
                       externalId: '154587',
-                      source: 'anilist',
+                      source: 'tmdb',
                       type: 'anime',
                       title: 'Sousou no Frieren',
-                      posterUrl: 'https://s4.anilist.co/frieren.jpg',
+                      posterUrl: 'https://image.tmdb.org/t/p/w500/frieren.jpg',
                       releaseYear: 2023,
                       totalEpisodes: 28,
                     },
@@ -524,7 +524,7 @@ describe('profile.service', () => {
                       media: {
                         id: 'media-42',
                         externalId: '154587',
-                        source: 'anilist',
+                        source: 'tmdb',
                         type: 'anime',
                         title: 'Sousou no Frieren',
                         posterUrl: null,

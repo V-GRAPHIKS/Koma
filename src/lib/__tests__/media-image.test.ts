@@ -19,16 +19,18 @@ describe('media-image', () => {
     expect(isTmdbImage('https://image.tmdb.org.evil.com/t/p/w500/a.jpg')).toBe(
       false,
     );
-    expect(isDirectImage('https://s4.anilist.co/file/a.jpg')).toBe(true);
+    expect(isDirectImage('https://cdn.mangaupdates.com/image/a.jpg')).toBe(true);
     expect(isDirectImage('https://covers.openlibrary.org/b/id/1-L.jpg')).toBe(
       false,
     );
   });
 
-  it('uses the lighter AniList cover', () => {
-    expect(toSmallCover('https://s4.anilist.co/x/cover/large/b.jpg')).toBe(
-      'https://s4.anilist.co/x/cover/medium/b.jpg',
+  it('uses the lighter MangaUpdates cover', () => {
+    const thumb = 'https://cdn.mangaupdates.com/image/thumb/i1.jpg';
+    expect(toSmallCover('https://cdn.mangaupdates.com/image/i1.jpg')).toBe(
+      thumb,
     );
+    expect(toSmallCover(thumb)).toBe(thumb);
     expect(toSmallCover(TMDB)).toBe(TMDB);
   });
 });

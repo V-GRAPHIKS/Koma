@@ -5,7 +5,7 @@ import { dictionaries } from '@/lib/i18n/dictionaries';
 export const metadata: Metadata = {
   title: dictionaries.pt.pageTitles.privacy,
   description:
-    'Como o Koma protege as tuas credenciais, garante a privacidade absoluta do teu email e assegura a portabilidade e eliminação dos teus dados.',
+    'Que dados o Koma guarda, para quê, durante quanto tempo, quem os recebe e como os podes ver, corrigir ou apagar.',
 };
 
 export default function PrivacyPage() {

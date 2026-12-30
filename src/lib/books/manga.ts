@@ -4,7 +4,7 @@ import type { MediaSource, MediaType } from '@/types/media';
 export type MediaFormat = MediaType | 'manga';
 
 /**
- * Manga is shelved with the books, but comes from AniList and is read in
+ * Manga is shelved with the books, but comes from MangaUpdates and is read in
  * chapters instead of pages.
  */
 export function isManga({
@@ -14,7 +14,7 @@ export function isManga({
   type: MediaType;
   source: MediaSource;
 }): boolean {
-  return type === 'book' && source === 'anilist';
+  return type === 'book' && source !== 'openlibrary';
 }
 
 export function getMediaFormat(media: {

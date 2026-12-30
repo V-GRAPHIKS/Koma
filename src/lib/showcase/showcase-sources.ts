@@ -1,18 +1,4 @@
 import type { ShowcaseMediaId } from '@/lib/showcase/showcase-media';
-import type { MediaType, UnifiedMediaItem } from '@/types/media';
-
-/** Catalog titles sourced from AniList, keyed by their AniList id. */
-export const ANILIST_ID_TO_SHOWCASE_ID: Readonly<
-  Record<number, ShowcaseMediaId>
-> = {
-  154587: 'frieren',
-  161645: 'apothecary',
-  5114: 'fma-brotherhood',
-  9253: 'steins-gate',
-  16498: 'attack-on-titan',
-  101348: 'vinland-saga',
-  1: 'cowboy-bebop',
-};
 
 interface TmdbShowcaseTarget {
   id: ShowcaseMediaId;
@@ -35,36 +21,11 @@ export const TMDB_SHOWCASE_TARGETS: readonly TmdbShowcaseTarget[] = [
   { id: 'andor', mediaType: 'tv', tmdbId: 83867 },
   { id: 'arcane', mediaType: 'tv', tmdbId: 94605 },
   { id: 'the-last-of-us', mediaType: 'tv', tmdbId: 100088 },
+  { id: 'frieren', mediaType: 'tv', tmdbId: 209867 },
+  { id: 'apothecary', mediaType: 'tv', tmdbId: 220542 },
+  { id: 'fma-brotherhood', mediaType: 'tv', tmdbId: 31911 },
+  { id: 'steins-gate', mediaType: 'tv', tmdbId: 42509 },
+  { id: 'attack-on-titan', mediaType: 'tv', tmdbId: 1429 },
+  { id: 'vinland-saga', mediaType: 'tv', tmdbId: 88803 },
+  { id: 'cowboy-bebop', mediaType: 'tv', tmdbId: 30991 },
 ];
-
-/** The provider record behind a catalog card, as the details view expects it. */
-export function toShowcaseMediaItem(card: {
-  id: string;
-  formatKey: MediaType;
-  title: string;
-  year: string;
-  posterUrl: string | null;
-}): UnifiedMediaItem | null {
-  const tmdb = TMDB_SHOWCASE_TARGETS.find((target) => target.id === card.id);
-  const anilistId = Object.entries(ANILIST_ID_TO_SHOWCASE_ID).find(
-    ([, id]) => id === card.id,
-  )?.[0];
-  const externalId = tmdb ? String(tmdb.tmdbId) : anilistId;
-  if (!externalId) {
-    return null;
-  }
-
-  const releaseYear = Number.parseInt(card.year, 10);
-
-  return {
-    externalId,
-    source: tmdb ? 'tmdb' : 'anilist',
-    type: card.formatKey,
-    title: card.title,
-    originalTitle: null,
-    posterUrl: card.posterUrl,
-    releaseYear: Number.isFinite(releaseYear) ? releaseYear : null,
-    totalEpisodes: null,
-    overview: null,
-  };
-}

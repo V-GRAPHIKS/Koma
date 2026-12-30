@@ -93,11 +93,11 @@ const samplePublicProfile: PublicProfileResponse = {
       media: {
         id: '44444444-4444-4444-8444-444444444444',
         externalId: '154587',
-        source: 'anilist',
+        source: 'tmdb',
         type: 'anime',
         title: 'Sousou no Frieren',
         posterUrl:
-          'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/frieren.jpg',
+          'https://image.tmdb.org/t/p/w500/frieren.jpg',
         releaseYear: 2023,
         totalEpisodes: 28,
       },
@@ -116,10 +116,10 @@ const samplePublicProfile: PublicProfileResponse = {
         media: {
           id: '44444444-4444-4444-8444-444444444444',
           externalId: '154587',
-          source: 'anilist',
+          source: 'tmdb',
           type: 'anime',
           title: 'Sousou no Frieren',
-          posterUrl: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/frieren.jpg',
+          posterUrl: 'https://image.tmdb.org/t/p/w500/frieren.jpg',
           releaseYear: 2023,
           totalEpisodes: 28,
         },

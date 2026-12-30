@@ -442,7 +442,7 @@ export async function countLibrary(userId: string): Promise<LibraryCountRow[]> {
       count: sql<number>`COUNT(*)::int`,
       // Manga chapters are not pages read. Compared as text, so that it
       // also runs before the database knows the type "book".
-      progress: sql<number>`COALESCE(SUM(${userEntries.progress}) FILTER (WHERE ${mediaItems.type}::text <> 'book' OR ${mediaItems.source} <> 'anilist'), 0)::int`,
+      progress: sql<number>`COALESCE(SUM(${userEntries.progress}) FILTER (WHERE ${mediaItems.type}::text <> 'book' OR ${mediaItems.source} = 'openlibrary'), 0)::int`,
       ratedCount: sql<number>`COUNT(${userEntries.score})::int`,
       scoreSum: sql<number>`COALESCE(SUM(${userEntries.score}), 0)::int`,
     })

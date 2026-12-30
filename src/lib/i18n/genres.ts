@@ -1,6 +1,6 @@
 import type { Locale } from './types';
 
-/** Open Library and AniList only have their genres in English. */
+/** Open Library and MangaUpdates only have their genres in English. */
 const GENRES_PT: Record<string, string> = {
   'Science fiction': 'Ficção científica',
   Fantasy: 'Fantasia',
@@ -40,6 +40,14 @@ const GENRES_PT: Record<string, string> = {
   'Slice of Life': 'Quotidiano',
   Sports: 'Desporto',
   Supernatural: 'Sobrenatural',
+  'Gender Bender': 'Troca de género',
+  Historical: 'Histórico',
+  Mature: 'Para adultos',
+  Adult: 'Para adultos',
+  'Martial Arts': 'Artes marciais',
+  'School Life': 'Vida escolar',
+  'Sci-fi': 'Ficção científica',
+  Tragedy: 'Tragédia',
 };
 
 /** Genres that already come translated stay as they are. */

@@ -231,6 +231,7 @@ export interface Dictionary {
     summary: string;
     noSummary: string;
     englishSummary: string;
+    mangaSource: string;
     summaryLoading: string;
     wantTitle: string;
     wantMangaTitle: string;
@@ -286,7 +287,6 @@ export interface Dictionary {
       noTrailer: string;
       cast: string;
       characters: string;
-      voiceLabel: string;
       gallery: string;
       enlargeImage: string;
       closeImage: string;
@@ -357,6 +357,7 @@ export interface Dictionary {
       privacyLink: string;
       termsLink: string;
       supportLink: string;
+      removalLink: string;
       attribution: string;
     };
   };

@@ -66,10 +66,10 @@ const completedEntry: UserEntryDTO = {
   media: {
     id: '44444444-4444-4444-8444-444444444444',
     externalId: '154587',
-    source: 'anilist',
+    source: 'tmdb',
     type: 'anime',
     title: "Frieren: Beyond Journey's End",
-    posterUrl: 'https://s4.anilist.co/cover.jpg',
+    posterUrl: 'https://image.tmdb.org/t/p/w500/cover.jpg',
     releaseYear: 2023,
     totalEpisodes: 28,
   },

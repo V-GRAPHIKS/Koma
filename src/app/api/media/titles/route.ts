@@ -12,12 +12,12 @@ import {
 
 const refSchema = z
   .string()
-  .regex(/^(tmdb:(movie|tv)|openlibrary:book):[1-9]\d{0,11}$/)
+  .regex(/^(tmdb:(movie|tv|anime)|openlibrary:book):[1-9]\d{0,11}$/)
   .transform((ref) => {
     const [source, type, externalId] = ref.split(':');
     return {
       source: source as 'tmdb' | 'openlibrary',
-      type: type as 'movie' | 'tv' | 'book',
+      type: type as 'movie' | 'tv' | 'anime' | 'book',
       externalId,
     };
   });

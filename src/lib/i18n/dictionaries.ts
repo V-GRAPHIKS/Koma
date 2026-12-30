@@ -300,6 +300,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       summary: 'Resumo',
       noSummary: 'Este livro ainda não tem resumo.',
       englishSummary: 'Resumo disponível só em inglês.',
+      mangaSource: 'Ver no MangaUpdates',
       summaryLoading: 'A carregar o resumo…',
       wantTitle: 'Queres ler este livro?',
       wantMangaTitle: 'Queres ler este mangá?',
@@ -325,7 +326,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       soonHint:
         'Em breve vais poder guardá-lo na tua biblioteca e registar a página, a nota e a crítica.',
       addToShelf: 'Adicionar um livro à estante',
-      footerCredit: 'Livros e capas com dados do Open Library.',
+      footerCredit: 'Livros com dados do Open Library, mangas com dados do MangaUpdates.',
     },
     landing: {
       navSignIn: 'Entrar',
@@ -359,7 +360,6 @@ export const dictionaries: Record<Locale, Dictionary> = {
         noTrailer: 'Não há trailer disponível.',
         cast: 'Elenco',
         characters: 'Personagens e vozes',
-        voiceLabel: 'Voz',
         gallery: 'Imagens',
         enlargeImage: 'Ampliar imagem',
         closeImage: 'Fechar imagem',
@@ -504,8 +504,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
         privacyLink: 'Privacidade',
         termsLink: 'Termos',
         supportLink: 'Suporte',
+        removalLink: 'Remover conteúdo',
         attribution:
-          'Filmes e séries com dados do TMDB, animes com dados do AniList. Este produto usa a API do TMDB, mas não é aprovado nem certificado pelo TMDB.',
+          'Filmes, séries e animes com dados do TMDB. Este produto usa a API do TMDB, mas não é aprovado nem certificado pelo TMDB.',
       },
     },
     auth: {
@@ -1210,44 +1211,64 @@ export const dictionaries: Record<Locale, Dictionary> = {
           'Recolhemos apenas o que é preciso para teres conta e biblioteca no Koma. Não há publicidade e não vendemos dados.',
         sections: [
           {
-            title: '1. Entrar na conta',
+            title: '1. Quem trata os teus dados',
             body:
-              'Entras com a tua conta Google ou Discord. Esse serviço dá-nos o teu nome, email, foto e os dados técnicos da ligação, nunca a tua palavra-passe. Usamos cookies só para manter a tua sessão iniciada. Para travar abusos, limitamos o número de tentativas e podemos pedir uma verificação de segurança da Cloudflare (Turnstile).',
+              'O Koma é um projeto pessoal e gratuito, feito em Portugal. O responsável pelo tratamento dos teus dados é Nashi. Para qualquer assunto de privacidade, escreve para nashiswaggin@gmail.com.',
           },
           {
-            title: '2. Email',
+            title: '2. Entrar na conta',
+            body:
+              'Entras com a tua conta Google ou Discord. Esse serviço dá-nos o teu nome, email, foto e os dados técnicos da ligação, nunca a tua palavra-passe. Em cada sessão guardamos também o endereço IP e o navegador que usaste, para proteger a conta. Usamos cookies só para manter a tua sessão iniciada, e o teu navegador lembra-se do idioma e da vista que escolheste. Para travar abusos, limitamos o número de tentativas e podemos pedir uma verificação de segurança da Cloudflare (Turnstile).',
+          },
+          {
+            title: '3. Email',
             body:
               'Usamos o teu email só para reconhecer a tua conta quando entras. O teu email nunca aparece no perfil, na pesquisa nem nos ficheiros que exportas.',
           },
           {
-            title: '3. O que os outros veem',
+            title: '4. O que os outros veem',
             body:
               'O teu nome, @, foto, capa e biografia são visíveis para todos, e o perfil pode ser encontrado na pesquisa do Koma. A biblioteca, as notas, as críticas e as estatísticas também são públicas, exceto se ligares «Perfil privado»: nesse caso só os teus amigos as veem. A tua lista de amigos só é visível para ti.',
           },
           {
-            title: '4. Mensagens entre amigos',
+            title: '5. Mensagens entre amigos',
             body:
               'As mensagens ficam guardadas na base de dados do Koma e só aparecem às duas pessoas da conversa. Não são cifradas ponto a ponto. Se limpares uma conversa, ela deixa de aparecer só para ti. As mensagens são apagadas quando uma das pessoas elimina a conta.',
           },
           {
-            title: '5. Bloqueios e denúncias',
+            title: '6. Bloqueios e denúncias',
             body:
               'Se bloqueares alguém, guardamos esse bloqueio até o retirares. A outra pessoa não recebe nenhum aviso. Quando denuncias um perfil, guardamos quem denunciou, o motivo e os detalhes que escreveres, apenas para analisar o caso. A pessoa denunciada não fica a saber quem foi.',
           },
           {
-            title: '6. Mensagens de suporte',
+            title: '7. Mensagens de suporte',
             body:
               'Quando nos escreves pela página de suporte, guardamos o email e a mensagem para te podermos responder. Podes pedir-nos para os apagar.',
           },
           {
-            title: '7. Serviços externos',
+            title: '8. Porque podemos usar os dados',
             body:
-              'As pesquisas são feitas pelo servidor do Koma ao TMDB, ao AniList, ao Open Library e ao IGDB, sem lhes enviar o teu email nem a tua conta. Os trailers só são carregados do YouTube quando carregas em reproduzir. Não usamos publicidade nem vendemos dados.',
+              'Usamos os dados da conta, a biblioteca, as amizades e as mensagens para te dar o serviço que pediste ao criar a conta (contrato). Usamos o IP, o navegador, os bloqueios e as denúncias para manter o Koma seguro e travar abusos (interesse legítimo). Usamos as mensagens de suporte para te responder (interesse legítimo). Se a lei nos obrigar a guardar ou entregar algum dado, fazemo-lo por obrigação legal. Não usamos os teus dados para publicidade nem para decisões automáticas sobre ti.',
           },
           {
-            title: '8. Exportar e apagar',
+            title: '9. Quem mais recebe dados',
             body:
-              'Podes descarregar a tua biblioteca em JSON ou CSV e eliminar a conta quando quiseres, em «Definições da conta». Ao eliminar, apagamos o teu perfil, biblioteca, amizades e mensagens. As denúncias que fizeste mantêm-se, mas sem ligação à tua conta.',
+              'O site está alojado na Vercel e a base de dados na Neon, em servidores em Londres. A Cloudflare faz a verificação de segurança, e a Google ou o Discord tratam da entrada na conta. As mensagens de suporte e as denúncias podem chegar-nos por email, através do Gmail. As pesquisas são feitas pelo servidor do Koma ao TMDB, ao Open Library, ao MangaUpdates e ao IGDB, sem lhes enviar o teu email nem a tua conta. Muitas imagens vêm diretamente dos servidores do TMDB, do MangaUpdates, do IGDB e da Steam, que assim recebem o teu endereço IP, como em qualquer site. Os trailers só são carregados do YouTube quando carregas em reproduzir. Algumas destas empresas são dos Estados Unidos e podem tratar dados fora da União Europeia, com as garantias que o RGPD exige. O Reino Unido tem uma decisão de adequação da Comissão Europeia. Não vendemos dados a ninguém.',
+          },
+          {
+            title: '10. Durante quanto tempo',
+            body:
+              'Guardamos a conta, a biblioteca, as amizades e as mensagens enquanto tiveres conta. O registo de uma sessão, com o IP e o navegador, é apagado quando terminas essa sessão ou, no máximo, quando eliminas a conta. As mensagens de suporte ficam enquanto forem precisas para tratar do assunto, e podes pedir que as apaguemos antes. Ao eliminares a conta, apagamos logo o teu perfil, biblioteca, amizades, mensagens e sessões. As denúncias que fizeste mantêm-se, mas sem ligação à tua conta.',
+          },
+          {
+            title: '11. Os teus direitos',
+            body:
+              'Podes pedir para ver, corrigir, apagar ou receber uma cópia dos teus dados, limitar o seu uso ou opor-te a ele. Muito disto fazes sozinho em «Definições da conta»: editar o perfil, descarregar a biblioteca em JSON ou CSV e eliminar a conta. Para o resto, escreve para nashiswaggin@gmail.com. Respondemos no prazo de um mês. Se achares que não tratámos bem os teus dados, podes apresentar queixa à Comissão Nacional de Proteção de Dados, em www.cnpd.pt.',
+          },
+          {
+            title: '12. Idade mínima',
+            body:
+              'Só podes ter conta no Koma a partir dos 16 anos. Se soubermos que uma conta é de alguém mais novo, eliminamos a conta e os dados. Se és pai, mãe ou tutor e achas que é o caso, escreve para nashiswaggin@gmail.com.',
           },
         ],
       },
@@ -1259,7 +1280,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
           {
             title: '1. A tua conta',
             body:
-              'Entras com a tua conta Google ou Discord. És responsável por a manter segura e pelo que é feito com a tua conta no Koma.',
+              'Tens de ter pelo menos 16 anos para criar conta. Entras com a tua conta Google ou Discord. És responsável por a manter segura e pelo que é feito com a tua conta no Koma.',
           },
           {
             title: '2. Respeito pelos outros',
@@ -1272,17 +1293,22 @@ export const dictionaries: Record<Locale, Dictionary> = {
               'As críticas e listas continuam a ser tuas. Ao guardá-las, autorizas o Koma a mostrá-las no teu perfil, de acordo com as tuas definições de privacidade.',
           },
           {
-            title: '4. TMDB, AniList, Open Library e IGDB',
+            title: '4. De onde vêm os dados',
             body:
-              'Títulos, datas, capas e episódios vêm do TMDB e do AniList. Os livros vêm do Open Library. Os jogos vêm do IGDB.com, com textos e trailers da Steam. Este produto usa a API do TMDB, mas não é aprovado nem certificado pelo TMDB.',
+              'Filmes, séries e animes: títulos, datas, capas e episódios do TMDB. Livros: Open Library. Mangas: MangaUpdates. Jogos: IGDB.com, com textos e trailers da Steam. As capas, as imagens e as marcas pertencem aos seus donos e servem só para identificar cada título. O Koma não tem filmes, episódios, livros nem jogos para ver, ler ou descarregar. Este produto usa a API do TMDB, mas não é aprovado nem certificado pelo TMDB.',
           },
           {
-            title: '5. Disponibilidade',
+            title: '5. Pedir a remoção de conteúdo',
+            body:
+              'Se uma capa, uma imagem ou um texto no Koma viola os teus direitos, se alguém usou uma fotografia tua ou se viste conteúdo ilegal, escreve para nashiswaggin@gmail.com. Diz-nos o endereço da página, o que deve sair e porquê, o teu nome e um email para resposta, e confirma que a informação é verdadeira. Se for sobre abuso sexual de crianças, não precisas de indicar o nome. Confirmamos que recebemos o pedido, analisamo-lo o mais depressa possível e dizemos-te o que decidimos. Se retirarmos algo publicado por um utilizador, explicamos-lhe o motivo, e ele pode responder para o mesmo email se não concordar. Para perfis e conversas, também podes usar a opção «Denunciar».',
+          },
+          {
+            title: '6. Disponibilidade',
             body:
               'O Koma é gratuito e fornecido tal como está. Fazemos o possível para o manter a funcionar, mas pode haver falhas, nossas ou dos serviços de que depende.',
           },
           {
-            title: '6. Encerrar a conta',
+            title: '7. Encerrar a conta',
             body:
               'Podes eliminar a tua conta quando quiseres. Podemos suspender contas que violem estas regras ou ponham em causa a segurança dos outros. Para qualquer dúvida, usa a página de suporte.',
           },
@@ -1584,6 +1610,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       summary: 'Summary',
       noSummary: 'This book has no summary yet.',
       englishSummary: 'Summary only available in English.',
+      mangaSource: 'View on MangaUpdates',
       summaryLoading: 'Loading the summary…',
       wantTitle: 'Want to read this book?',
       wantMangaTitle: 'Want to read this manga?',
@@ -1609,7 +1636,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       soonHint:
         'Soon you can save it to your library and record your page, score and review.',
       addToShelf: 'Add a book to the shelf',
-      footerCredit: 'Books and covers with data from Open Library.',
+      footerCredit: 'Books with data from Open Library, manga with data from MangaUpdates.',
     },
     landing: {
       navSignIn: 'Sign in',
@@ -1643,7 +1670,6 @@ export const dictionaries: Record<Locale, Dictionary> = {
         noTrailer: 'No trailer available.',
         cast: 'Cast',
         characters: 'Characters and voices',
-        voiceLabel: 'Voice',
         gallery: 'Images',
         enlargeImage: 'Enlarge image',
         closeImage: 'Close image',
@@ -1788,8 +1814,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
         privacyLink: 'Privacy',
         termsLink: 'Terms',
         supportLink: 'Support',
+        removalLink: 'Remove content',
         attribution:
-          'Movie and series data from TMDB, anime data from AniList. This product uses the TMDB API but is not endorsed or certified by TMDB.',
+          'Movie, series and anime data from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.',
       },
     },
     auth: {
@@ -2486,44 +2513,64 @@ export const dictionaries: Record<Locale, Dictionary> = {
           'We only collect what is needed for you to have an account and a library on Koma. There are no ads and we do not sell data.',
         sections: [
           {
-            title: '1. Signing in',
+            title: '1. Who handles your data',
             body:
-              'You sign in with your Google or Discord account. That service gives us your name, email, photo and the technical details of the connection, never your password. We use cookies only to keep you signed in. To stop abuse, we limit the number of attempts and may ask for a security check from Cloudflare (Turnstile).',
+              'Koma is a free personal project made in Portugal. The person responsible for your data (the data controller) is Nashi. For anything about privacy, write to nashiswaggin@gmail.com.',
           },
           {
-            title: '2. Email',
+            title: '2. Signing in',
+            body:
+              'You sign in with your Google or Discord account. That service gives us your name, email, photo and the technical details of the connection, never your password. For each session we also store the IP address and the browser you used, to protect your account. We use cookies only to keep you signed in, and your browser remembers the language and view you chose. To stop abuse, we limit the number of attempts and may ask for a security check from Cloudflare (Turnstile).',
+          },
+          {
+            title: '3. Email',
             body:
               'We only use your email to recognize your account when you sign in. Your email never appears on your profile, in search or in the files you export.',
           },
           {
-            title: '3. What others see',
+            title: '4. What others see',
             body:
               'Your name, @, photo, cover and bio are visible to everyone, and your profile can be found in Koma search. Your library, scores, reviews and stats are also public, unless you turn on “Private profile”: then only your friends see them. Your friends list is visible only to you.',
           },
           {
-            title: '4. Messages between friends',
+            title: '5. Messages between friends',
             body:
               'Messages are stored in the Koma database and are shown only to the two people in the conversation. They are not end-to-end encrypted. If you clear a conversation, it disappears only for you. Messages are deleted when either person deletes their account.',
           },
           {
-            title: '5. Blocks and reports',
+            title: '6. Blocks and reports',
             body:
               'If you block someone, we keep that block until you remove it. The other person is not notified. When you report a profile, we store who reported it, the reason and any details you write, only to look into the case. The reported person does not find out who it was.',
           },
           {
-            title: '6. Support messages',
+            title: '7. Support messages',
             body:
               'When you write to us through the support page, we store your email and message so we can reply. You can ask us to delete them.',
           },
           {
-            title: '7. External services',
+            title: '8. Why we can use the data',
             body:
-              'Searches are made by the Koma server to TMDB, AniList, Open Library and IGDB, without sending them your email or account. Trailers are only loaded from YouTube when you press play. We have no advertising and do not sell data.',
+              'We use your account details, library, friendships and messages to give you the service you asked for when you created the account (contract). We use the IP address, browser, blocks and reports to keep Koma safe and stop abuse (legitimate interest). We use support messages to reply to you (legitimate interest). If the law requires us to keep or hand over any data, we do so under that legal obligation. We do not use your data for advertising or for automated decisions about you.',
           },
           {
-            title: '8. Export and delete',
+            title: '9. Who else receives data',
             body:
-              'You can download your library as JSON or CSV and delete your account whenever you like, in “Account settings”. When you delete it, we remove your profile, library, friendships and messages. Reports you made are kept, but no longer linked to your account.',
+              'The site is hosted by Vercel and the database by Neon, on servers in London. Cloudflare runs the security check, and Google or Discord handle signing in. Support messages and reports may reach us by email, through Gmail. Searches are made by the Koma server to TMDB, Open Library, MangaUpdates and IGDB, without sending them your email or account. Many images come straight from the servers of TMDB, MangaUpdates, IGDB and Steam, which therefore receive your IP address, as on any website. Trailers are only loaded from YouTube when you press play. Some of these companies are from the United States and may handle data outside the European Union, with the safeguards the GDPR requires. The United Kingdom has an adequacy decision from the European Commission. We do not sell data to anyone.',
+          },
+          {
+            title: '10. How long we keep it',
+            body:
+              'We keep your account, library, friendships and messages for as long as you have an account. The record of a session, with the IP address and browser, is deleted when you sign out of it or, at the latest, when you delete your account. Support messages are kept for as long as they are needed to deal with the matter, and you can ask us to delete them sooner. When you delete your account, we immediately remove your profile, library, friendships, messages and sessions. Reports you made are kept, but no longer linked to your account.',
+          },
+          {
+            title: '11. Your rights',
+            body:
+              'You can ask to see, correct, delete or receive a copy of your data, to limit its use or to object to it. You can do much of this yourself in “Account settings”: edit your profile, download your library as JSON or CSV and delete your account. For the rest, write to nashiswaggin@gmail.com. We reply within one month. If you think we have not handled your data properly, you can complain to the Portuguese data protection authority (Comissão Nacional de Proteção de Dados), at www.cnpd.pt, or to the authority of the country you live in.',
+          },
+          {
+            title: '12. Minimum age',
+            body:
+              'Koma is for people aged 16 or over. If we learn that an account belongs to someone younger, we delete the account and its data. If you are a parent or guardian and think this is the case, write to nashiswaggin@gmail.com.',
           },
         ],
       },
@@ -2535,7 +2582,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
           {
             title: '1. Your account',
             body:
-              'You sign in with your Google or Discord account. You are responsible for keeping it safe and for what is done with your Koma account.',
+              'You must be at least 16 years old to create an account. You sign in with your Google or Discord account. You are responsible for keeping it safe and for what is done with your Koma account.',
           },
           {
             title: '2. Respect for others',
@@ -2548,17 +2595,22 @@ export const dictionaries: Record<Locale, Dictionary> = {
               'Your reviews and lists remain yours. By saving them, you allow Koma to show them on your profile, according to your privacy settings.',
           },
           {
-            title: '4. TMDB, AniList, Open Library and IGDB',
+            title: '4. Where the data comes from',
             body:
-              'Titles, dates, covers and episodes come from TMDB and AniList. Books come from Open Library. Games come from IGDB.com, with texts and trailers from Steam. This product uses the TMDB API but is not endorsed or certified by TMDB.',
+              'Movies, series and anime: titles, dates, covers and episodes from TMDB. Books: Open Library. Manga: MangaUpdates. Games: IGDB.com, with texts and trailers from Steam. Covers, images and trademarks belong to their owners and are only used to identify each title. Koma has no movies, episodes, books or games to watch, read or download. This product uses the TMDB API but is not endorsed or certified by TMDB.',
           },
           {
-            title: '5. Availability',
+            title: '5. Asking for content to be removed',
+            body:
+              'If a cover, an image or a text on Koma infringes your rights, if someone used a photo of you or if you saw illegal content, write to nashiswaggin@gmail.com. Tell us the address of the page, what should be removed and why, your name and an email for our reply, and confirm that the information is true. If it is about child sexual abuse, you do not need to give your name. We confirm that we received the request, look into it as soon as we can and tell you what we decided. If we remove something a user published, we explain why, and they can reply to the same email if they disagree. For profiles and conversations, you can also use the “Report” option.',
+          },
+          {
+            title: '6. Availability',
             body:
               'Koma is free and provided as is. We do our best to keep it running, but there may be failures, on our side or in the services it depends on.',
           },
           {
-            title: '6. Closing your account',
+            title: '7. Closing your account',
             body:
               'You can delete your account whenever you like. We may suspend accounts that break these rules or put others at risk. If you have any questions, use the support page.',
           },

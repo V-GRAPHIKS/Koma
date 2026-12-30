@@ -1,5 +1,5 @@
 import { cacheLife } from 'next/cache';
-import { fetchPopularManga } from '@/lib/adapters/anilist.adapter';
+import { fetchPopularManga } from '@/lib/adapters/mangaupdates.adapter';
 import { getFeaturedBooks, mixBooks } from '@/lib/books/featured-books';
 import { getClassicGames, getMostPlayedGames } from '@/lib/games/featured-games';
 import { toMediaItem } from '@/lib/games/media-item';
@@ -20,7 +20,7 @@ export async function getPopularManga(): Promise<UnifiedMediaItem[]> {
     }
   } catch (error) {
     console.error(
-      '[getPopularManga] AniList failed:',
+      '[getPopularManga] MangaUpdates failed:',
       error instanceof Error ? error.name : 'UnknownError',
     );
   }

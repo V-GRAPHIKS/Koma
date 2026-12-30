@@ -1,6 +1,7 @@
 'use client';
 
 import { getMediaFormat, isManga } from '@/lib/books/manga';
+import { MangaSourceLink } from '@/components/books/manga-source-link';
 import { MediaImage } from '@/components/shared/media-image';
 import {
   useCallback,
@@ -38,11 +39,11 @@ interface DetailsOutcome {
   details: MediaDetailsDTO | null;
 }
 
-/** Only TMDB and AniList hosts are configured for the image optimizer. */
+/** Only the hosts of the catalogues are configured for the image optimizer. */
 function isOptimizable(url: string): boolean {
   return (
     url.startsWith('https://image.tmdb.org/') ||
-    url.startsWith('https://s4.anilist.co/') ||
+    url.startsWith('https://cdn.mangaupdates.com/') ||
     url.startsWith('https://covers.openlibrary.org/')
   );
 }
@@ -96,8 +97,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function CastCard({ member }: { member: MediaCastMemberDTO }) {
-  const { t } = useI18n();
-
   return (
     <li className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-elevated/60">
       <div className="relative aspect-[2/3] w-full bg-elevated">
@@ -123,24 +122,6 @@ function CastCard({ member }: { member: MediaCastMemberDTO }) {
           <p className="break-words text-xs leading-snug text-ink-muted">
             {member.character}
           </p>
-        ) : null}
-        {member.voiceActor ? (
-          <div className="mt-auto flex min-w-0 items-center gap-2 pt-1.5">
-            {member.voiceActor.imageUrl ? (
-              <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-line-strong bg-elevated">
-                <RemoteImage
-                  src={member.voiceActor.imageUrl}
-                  alt=""
-                  sizes="32px"
-                />
-              </span>
-            ) : null}
-            <p className="min-w-0 break-words text-xs leading-tight text-ink-secondary">
-              {/* The section title already says these are the voices. */}
-              <span className="sr-only">{t.landing.search.voiceLabel}: </span>
-              {member.voiceActor.name}
-            </p>
-          </div>
         ) : null}
       </div>
     </li>
@@ -298,7 +279,7 @@ export function LandingMediaDetails({
   const backRef = useRef<HTMLButtonElement | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
 
-  const url = `/api/media/details/${item.type}/${encodeURIComponent(item.externalId)}?lang=${locale}${isManga(item) ? '&source=anilist' : ''}`;
+  const url = `/api/media/details/${item.type}/${encodeURIComponent(item.externalId)}?lang=${locale}${isManga(item) ? '&source=mangaupdates' : ''}`;
   const requestKey = `${url}#${attempt}`;
   const current = outcome?.key === requestKey ? outcome : null;
   const details = current?.details ?? null;
@@ -515,6 +496,9 @@ export function LandingMediaDetails({
                     {t.landing.search.englishSynopsis}
                   </p>
                 ) : null}
+                {details.source === 'mangaupdates' ? (
+                  <MangaSourceLink externalId={details.externalId} />
+                ) : null}
               </Section>
 
               {details.type === 'book' ? null : (
@@ -537,7 +521,7 @@ export function LandingMediaDetails({
               {details.cast.length > 0 ? (
                 <Section
                   title={
-                    details.type === 'anime' || isManga(details)
+                    details.type === 'anime'
                       ? t.landing.search.characters
                       : t.landing.search.cast
                   }

@@ -13,7 +13,7 @@ const requestSchema = z.object({
   type: z.enum(['movie', 'tv', 'anime', 'book']),
   externalId: z.string().regex(/^[1-9]\d{0,11}$/),
   lang: z.enum(['pt', 'en']).default('pt'),
-  source: z.literal('anilist').optional(),
+  source: z.literal('mangaupdates').optional(),
 });
 
 const CACHE_CONTROL_OK =

@@ -5,7 +5,7 @@ import { dictionaries } from '@/lib/i18n/dictionaries';
 export const metadata: Metadata = {
   title: dictionaries.pt.pageTitles.terms,
   description:
-    'Termos de utilização, propriedade de críticas e listas, e atribuição oficial de metadados TMDB e AniList no Koma.',
+    'Termos de utilização, propriedade de críticas e listas, de onde vêm os dados e como pedir a remoção de conteúdo no Koma.',
 };
 
 export default function TermsPage() {

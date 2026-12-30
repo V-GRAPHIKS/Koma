@@ -9,7 +9,7 @@ import {
 } from '@/lib/media-image';
 
 /**
- * `next/image` that asks TMDB, AniList, IGDB and Steam for their own sizes. The free
+ * `next/image` that asks TMDB, IGDB and Steam for their own sizes. The free
  * plan of Vercel only resizes 5000 pictures a month, and stops showing new ones
  * after that.
  */

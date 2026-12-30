@@ -51,16 +51,16 @@ describe('getTitles', () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
 
-    const anime = {
-      source: 'anilist',
-      type: 'anime',
+    const manga = {
+      source: 'mangaupdates',
+      type: 'book',
       externalId: '1',
     } as const;
     expect(await getTitles([film], 'en')).toEqual({
       titles: {},
       hasFailed: false,
     });
-    expect((await getTitles([anime], 'pt')).titles).toEqual({});
+    expect((await getTitles([manga], 'pt')).titles).toEqual({});
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

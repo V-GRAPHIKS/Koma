@@ -9,7 +9,7 @@ import {
 
 const validMedia = {
   externalId: '154587',
-  source: 'anilist' as const,
+  source: 'tmdb' as const,
   type: 'anime' as const,
 };
 
@@ -41,9 +41,9 @@ describe('entries validation schemas', () => {
   describe('createEntrySchema', () => {
     it('rejects a type that does not belong to the source', () => {
       for (const media of [
-        { externalId: '1', source: 'tmdb', type: 'anime' },
-        { externalId: '1', source: 'anilist', type: 'movie' },
-        { externalId: '1', source: 'anilist', type: 'tv' },
+        { externalId: '1', source: 'openlibrary', type: 'anime' },
+        { externalId: '1', source: 'mangaupdates', type: 'movie' },
+        { externalId: '1', source: 'mangaupdates', type: 'anime' },
       ]) {
         expect(createEntrySchema.safeParse({ media }).success).toBe(false);
       }

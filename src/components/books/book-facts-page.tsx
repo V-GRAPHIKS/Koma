@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { translateGenre } from '@/lib/i18n/genres';
 import { useI18n } from '@/components/providers/preferences-provider';
 import { BookCover } from './book-cover';
+import { MangaSourceLink } from './manga-source-link';
 import type { ShelfBook } from './spine-face';
 import { useBookDetails } from './use-book-details';
 import { useCoverPalette } from './use-cover-palette';
@@ -22,6 +23,7 @@ export function BookFactsPage({
   const { details, isLoading } = useBookDetails(book.externalId, book.source);
   const pages = book.totalEpisodes ?? details?.episodeCount ?? null;
   const genre = details?.genres[0];
+  const author = book.author ?? details?.credits.join(', ');
   const votes = details?.voteCount ?? 0;
   const facts = [
     { label: t.books.published, value: book.releaseYear },
@@ -44,8 +46,8 @@ export function BookFactsPage({
           <h2 className="text-balance break-words font-display text-2xl font-extrabold leading-tight tracking-tight text-ink xl:text-3xl">
             {book.title}
           </h2>
-          {book.author ? (
-            <p className="mt-2 text-base text-ink-secondary">{book.author}</p>
+          {author ? (
+            <p className="mt-2 text-base text-ink-secondary">{author}</p>
           ) : null}
           {action}
         </div>
@@ -96,6 +98,9 @@ export function BookFactsPage({
       </p>
       {details?.overview && locale === 'pt' ? (
         <p className="mt-3 text-xs text-ink-muted">{t.books.englishSummary}</p>
+      ) : null}
+      {book.source === 'mangaupdates' ? (
+        <MangaSourceLink externalId={book.externalId} />
       ) : null}
     </div>
   );

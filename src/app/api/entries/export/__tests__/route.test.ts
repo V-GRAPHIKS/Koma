@@ -53,10 +53,10 @@ const sampleDbRows = [
     media: {
       id: '44444444-4444-4444-8444-444444444444',
       externalId: '154587',
-      source: 'anilist' as const,
+      source: 'tmdb' as const,
       type: 'anime' as const,
       title: '+cmd|calc',
-      posterUrl: 'https://s4.anilist.co/frieren.jpg',
+      posterUrl: 'https://image.tmdb.org/t/p/w500/frieren.jpg',
       releaseYear: 2023,
       totalEpisodes: 28,
     },

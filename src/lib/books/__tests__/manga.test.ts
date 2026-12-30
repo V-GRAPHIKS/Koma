@@ -1,66 +1,104 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AniListAdapter } from '@/lib/adapters/anilist.adapter';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  cleanDescription,
+  fetchMangaDetails,
+  MangaUpdatesAdapter,
+} from '@/lib/adapters/mangaupdates.adapter';
 import { isManga } from '@/lib/books/manga';
 import { createEntrySchema } from '@/lib/validation/entries';
 
+const series = {
+  series_id: 23393951235,
+  title: 'Shingeki no Kyojin',
+  type: 'Manga',
+  year: '2009',
+  description:
+    'From Kodansha:\nGiants.\n\n**Note:** Won a [prize](https://a.b).',
+  image: { url: { original: 'https://cdn.mangaupdates.com/image/i1.jpg' } },
+  bayesian_rating: 8.4,
+  rating_votes: 2937,
+  genres: [{ genre: 'Action' }],
+};
+const fetchMock = vi.fn();
+const reply = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status });
+
+beforeEach(() => {
+  fetchMock.mockReset();
+  vi.stubGlobal('fetch', fetchMock);
+});
 afterEach(() => vi.unstubAllGlobals());
 
 describe('manga', () => {
-  it('comes from AniList as a book counted in chapters', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          data: {
-            Page: {
-              media: [
-                {
-                  id: 30013,
-                  title: { english: 'One Piece' },
-                  episodes: 12,
-                  staff: {
-                    edges: [
-                      {
-                        role: 'Story & Art',
-                        node: { name: { full: 'Eiichirou Oda' } },
-                      },
-                    ],
-                  },
-                },
-              ],
-            },
+  it('comes from MangaUpdates as a book, without novels or adult titles', async () => {
+    fetchMock.mockResolvedValue(
+      reply({
+        results: [
+          { record: series, hit_title: 'Attack on Titan' },
+          { record: { ...series, series_id: 2, type: 'Novel' } },
+          {
+            record: { ...series, series_id: 3, genres: [{ genre: 'Hentai' }] },
           },
-        }),
-      ),
+        ],
+      }),
     );
-    vi.stubGlobal('fetch', fetchMock);
 
-    const [candidate] = await new AniListAdapter().search({
-      query: 'one piece',
+    const candidates = await new MangaUpdatesAdapter().search({
+      query: 'attack on titan',
       type: 'book',
       limit: 5,
     });
 
-    expect(candidate?.item).toMatchObject({
-      externalId: '30013',
-      source: 'anilist',
+    expect(candidates).toHaveLength(1);
+    expect(candidates[0]!.item).toMatchObject({
+      externalId: '23393951235',
+      source: 'mangaupdates',
       type: 'book',
-      totalEpisodes: 12,
-      author: 'Eiichirou Oda',
+      title: 'Attack on Titan',
+      originalTitle: 'Shingeki no Kyojin',
+      releaseYear: 2009,
+      overview: 'Giants.',
     });
-    expect(isManga(candidate!.item)).toBe(true);
-
-    const { query } = JSON.parse(fetchMock.mock.calls[0]![1].body);
-    expect(query).toContain('type: MANGA');
-    expect(query).toContain('episodes: chapters');
+    expect(isManga(candidates[0]!.item)).toBe(true);
   });
 
-  it('can only be saved as a book or an anime from AniList', () => {
+  it('has a total of chapters only when it is finished', async () => {
+    const details = {
+      ...series,
+      latest_chapter: 139,
+      completed: true,
+      authors: [{ name: 'ISAYAMA Hajime' }, { name: 'ISAYAMA Hajime' }],
+    };
+    fetchMock.mockResolvedValueOnce(reply(details));
+    await expect(fetchMangaDetails('23393951235')).resolves.toMatchObject({
+      episodeCount: 139,
+      credits: ['Isayama Hajime'],
+      score: 8.4,
+    });
+
+    fetchMock.mockResolvedValueOnce(reply({ ...details, completed: false }));
+    await expect(fetchMangaDetails('23393951235')).resolves.toMatchObject({
+      episodeCount: null,
+    });
+
+    fetchMock.mockResolvedValueOnce(reply({}, 404));
+    await expect(fetchMangaDetails('1')).resolves.toBeNull();
+  });
+
+  it('keeps only the story in the description', () => {
+    expect(
+      cleanDescription('A [boy](https://a.b) &amp; a dog.\n\n\n##### Note: x'),
+    ).toBe('A boy & a dog.');
+    expect(cleanDescription('  ')).toBeNull();
+  });
+
+  it('can only be saved as a book', () => {
     const save = (type: string) =>
       createEntrySchema.safeParse({
-        media: { externalId: '30013', source: 'anilist', type },
+        media: { externalId: '30013', source: 'mangaupdates', type },
       }).success;
 
-    expect(save('anime')).toBe(true);
-    expect(save('movie')).toBe(false);
+    expect(save('book')).toBe(true);
+    expect(save('anime')).toBe(false);
   });
 });

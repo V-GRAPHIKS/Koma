@@ -1,14 +1,9 @@
 import { cacheLife } from 'next/cache';
 import { z } from 'zod';
-import { sanitizeDescription } from '@/lib/adapters/anilist.adapter';
-import {
-  fetchAnimeTmdbDetails,
-  fetchPortugueseSynopsis,
-} from '@/lib/media/portuguese-synopsis';
-import {
-  ANILIST_ID_TO_SHOWCASE_ID,
-  TMDB_SHOWCASE_TARGETS,
-} from '@/lib/showcase/showcase-sources';
+import { isJapaneseAnimation } from '@/lib/adapters/tmdb.adapter';
+import { fetchPortugueseSynopsis } from '@/lib/media/portuguese-synopsis';
+import { getAiringAnime } from '@/lib/showcase/anime-filter';
+import { TMDB_SHOWCASE_TARGETS } from '@/lib/showcase/showcase-sources';
 import { getTitleKey } from '@/lib/media/titles';
 import { getTitles } from '@/lib/media/titles.service';
 import type { UnifiedMediaItem } from '@/types/media';
@@ -49,7 +44,6 @@ export interface HeroShowcaseItem {
   id: string;
   externalId: string;
   formatKey: 'movie' | 'tv' | 'anime';
-  source: 'TMDB' | 'AniList';
   title: string;
   year: string;
   releaseYear: number | null;
@@ -74,8 +68,6 @@ export type AuthWallPoster = Pick<
 interface HeroCandidate {
   item: HeroShowcaseItem;
   loadSynopsisPt: (signal: AbortSignal) => Promise<string | null>;
-  /** Sharper than AniList's banner; read after `loadSynopsisPt`. */
-  getBackdropUrl?: () => string | null;
 }
 
 const HERO_POOL_MAX_PER_SOURCE = 10;
@@ -85,104 +77,17 @@ const HERO_CANDIDATES_PER_SOURCE = 16;
 const HERO_TRANSLATION_TIMEOUT_MS = 8000;
 const HERO_SYNOPSIS_MAX_LENGTH = 180;
 
-const ANILIST_HERO_TRENDING_QUERY = `
-query HeroTrendingAnime {
-  Page(page: 1, perPage: 25) {
-    media(type: ANIME, sort: [TRENDING_DESC, POPULARITY_DESC], isAdult: false) {
-      id
-      format
-      title {
-        english
-        romaji
-        native
-      }
-      coverImage {
-        extraLarge
-        large
-      }
-      bannerImage
-      averageScore
-      seasonYear
-      startDate {
-        year
-      }
-      episodes
-      description(asHtml: false)
-    }
-  }
-}
-`.trim();
-
-const ANILIST_GRAPHQL_URL = 'https://graphql.anilist.co';
 const TMDB_API_BASE_URL = 'https://api.themoviedb.org/3';
 const TMDB_POSTER_BASE_URL = 'https://image.tmdb.org/t/p/w500';
 // The hero is wider than TMDB's largest preset; next/image resizes the original.
 const TMDB_BACKDROP_BASE_URL = 'https://image.tmdb.org/t/p/original';
 const SHOWCASE_FETCH_TIMEOUT_MS = 3500;
 
-const ALLOWED_SHOWCASE_IMAGE_HOSTS = new Set<string>([
-  'image.tmdb.org',
-  's4.anilist.co',
-]);
-
-const ANILIST_SHOWCASE_IDS = Object.keys(ANILIST_ID_TO_SHOWCASE_ID).map(Number);
-
-const ANILIST_SHOWCASE_QUERY = `
-query ShowcaseAnimeMedia($ids: [Int!]) {
-  Page(perPage: 50) {
-    media(id_in: $ids, type: ANIME) {
-      id
-      coverImage {
-        extraLarge
-        large
-      }
-      bannerImage
-    }
-  }
-}
-`.trim();
+const ALLOWED_SHOWCASE_IMAGE_HOSTS = new Set<string>(['image.tmdb.org']);
 
 /** Every title with a known artwork source. */
-export const SHOWCASE_MEDIA_IDS: readonly ShowcaseMediaId[] = [
-  ...Object.values(ANILIST_ID_TO_SHOWCASE_ID),
-  ...TMDB_SHOWCASE_TARGETS.map((target) => target.id),
-];
-
-const anilistShowcaseMediaItemSchema = z.object({
-  id: z.number().int(),
-  coverImage: z
-    .object({
-      extraLarge: z.string().nullable().optional(),
-      large: z.string().nullable().optional(),
-    })
-    .nullable()
-    .optional(),
-  bannerImage: z.string().nullable().optional(),
-});
-
-const anilistShowcaseResponseSchema = z.object({
-  data: z
-    .object({
-      Page: z
-        .object({
-          media: z
-            .array(anilistShowcaseMediaItemSchema.nullable())
-            .nullable()
-            .optional(),
-        })
-        .nullable()
-        .optional(),
-    })
-    .nullable()
-    .optional(),
-  errors: z
-    .array(
-      z.object({
-        message: z.string().optional(),
-      }),
-    )
-    .optional(),
-});
+export const SHOWCASE_MEDIA_IDS: readonly ShowcaseMediaId[] = 
+  TMDB_SHOWCASE_TARGETS.map((target) => target.id);
 
 const tmdbShowcaseDetailsSchema = z.object({
   poster_path: z.string().nullable().optional(),
@@ -230,61 +135,6 @@ const tmdbTrendingTvItemSchema = z.object({
 
 const tmdbTrendingTvResponseSchema = z.object({
   results: z.array(tmdbTrendingTvItemSchema).optional(),
-});
-
-const anilistTrendingAnimeItemSchema = z.object({
-  id: z.number().int(),
-  format: z.string().nullable().optional(),
-  title: z
-    .object({
-      english: z.string().nullable().optional(),
-      romaji: z.string().nullable().optional(),
-      native: z.string().nullable().optional(),
-    })
-    .nullable()
-    .optional(),
-  coverImage: z
-    .object({
-      extraLarge: z.string().nullable().optional(),
-      large: z.string().nullable().optional(),
-    })
-    .nullable()
-    .optional(),
-  bannerImage: z.string().nullable().optional(),
-  averageScore: z.number().nullable().optional(),
-  seasonYear: z.number().int().nullable().optional(),
-  startDate: z
-    .object({
-      year: z.number().int().nullable().optional(),
-    })
-    .nullable()
-    .optional(),
-  episodes: z.number().int().nullable().optional(),
-  description: z.string().nullable().optional(),
-});
-
-const anilistTrendingResponseSchema = z.object({
-  data: z
-    .object({
-      Page: z
-        .object({
-          media: z
-            .array(anilistTrendingAnimeItemSchema.nullable())
-            .nullable()
-            .optional(),
-        })
-        .nullable()
-        .optional(),
-    })
-    .nullable()
-    .optional(),
-  errors: z
-    .array(
-      z.object({
-        message: z.string().optional(),
-      }),
-    )
-    .optional(),
 });
 
 export function sanitizeShowcaseImageUrl(
@@ -348,67 +198,6 @@ function applyTmdbAuth(url: URL, headers: Record<string, string>): boolean {
   return false;
 }
 
-async function fetchAniListShowcaseMedia(): Promise<ShowcaseMediaMap> {
-  const result: ShowcaseMediaMap = {};
-
-  try {
-    const response = await fetch(ANILIST_GRAPHQL_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify({
-        query: ANILIST_SHOWCASE_QUERY,
-        variables: {
-          ids: ANILIST_SHOWCASE_IDS,
-        },
-      }),
-      signal: AbortSignal.timeout(SHOWCASE_FETCH_TIMEOUT_MS),
-    });
-
-    if (!response.ok) {
-      return result;
-    }
-
-    const payload: unknown = await response.json();
-    const parsed = anilistShowcaseResponseSchema.safeParse(payload);
-    if (!parsed.success) {
-      return result;
-    }
-
-    if (Array.isArray(parsed.data.errors) && parsed.data.errors.length > 0) {
-      return result;
-    }
-
-    const mediaList = parsed.data.data?.Page?.media ?? [];
-    for (const item of mediaList) {
-      if (!item) {
-        continue;
-      }
-
-      const showcaseId = ANILIST_ID_TO_SHOWCASE_ID[item.id];
-      if (!showcaseId) {
-        continue;
-      }
-
-      const posterUrl =
-        sanitizeShowcaseImageUrl(item.coverImage?.extraLarge) ??
-        sanitizeShowcaseImageUrl(item.coverImage?.large);
-      const backdropUrl = sanitizeShowcaseImageUrl(item.bannerImage);
-
-      result[showcaseId] = {
-        posterUrl,
-        backdropUrl,
-      };
-    }
-
-    return result;
-  } catch {
-    return result;
-  }
-}
-
 async function fetchSingleTmdbShowcaseItem(
   target: (typeof TMDB_SHOWCASE_TARGETS)[number],
 ): Promise<[ShowcaseMediaId, ShowcaseMediaArtwork] | null> {
@@ -461,7 +250,7 @@ async function fetchSingleTmdbShowcaseItem(
   }
 }
 
-async function fetchTmdbShowcaseMedia(): Promise<ShowcaseMediaMap> {
+export async function fetchShowcaseMediaUncached(): Promise<ShowcaseMediaMap> {
   const result: ShowcaseMediaMap = {};
 
   const hasReadAccessToken = Boolean(process.env.TMDB_READ_ACCESS_TOKEN?.trim());
@@ -484,25 +273,6 @@ async function fetchTmdbShowcaseMedia(): Promise<ShowcaseMediaMap> {
   return result;
 }
 
-export async function fetchShowcaseMediaUncached(): Promise<ShowcaseMediaMap> {
-  const [anilistOutcome, tmdbOutcome] = await Promise.allSettled([
-    fetchAniListShowcaseMedia(),
-    fetchTmdbShowcaseMedia(),
-  ]);
-
-  const combined: ShowcaseMediaMap = {};
-
-  if (anilistOutcome.status === 'fulfilled') {
-    Object.assign(combined, anilistOutcome.value);
-  }
-
-  if (tmdbOutcome.status === 'fulfilled') {
-    Object.assign(combined, tmdbOutcome.value);
-  }
-
-  return combined;
-}
-
 export async function getShowcaseMedia(): Promise<ShowcaseMediaMap> {
   'use cache';
   cacheLife('days');
@@ -517,19 +287,6 @@ function extractYearFromDate(dateStr: string | null | undefined): string {
 
   const match = /^(\d{4})/.exec(dateStr.trim());
   return match ? match[1] : '';
-}
-
-function extractYearFromNumber(year: number | null | undefined): string {
-  if (
-    typeof year === 'number' &&
-    Number.isInteger(year) &&
-    year >= 1000 &&
-    year <= 9999
-  ) {
-    return String(year);
-  }
-
-  return '';
 }
 
 function truncateSynopsis(
@@ -562,18 +319,6 @@ function formatTmdbScore(voteAverage: number | null | undefined): string {
     voteAverage > 0
   ) {
     return voteAverage.toFixed(1);
-  }
-
-  return '8.5';
-}
-
-function formatAniListScore(averageScore: number | null | undefined): string {
-  if (
-    typeof averageScore === 'number' &&
-    Number.isFinite(averageScore) &&
-    averageScore > 0
-  ) {
-    return (averageScore / 10).toFixed(1);
   }
 
   return '8.5';
@@ -628,13 +373,9 @@ async function localizeHeroItems(
 ): Promise<HeroShowcaseItem[]> {
   const signal = AbortSignal.timeout(HERO_TRANSLATION_TIMEOUT_MS);
   const items = await Promise.all(
-    candidates.map(async ({ item, loadSynopsisPt, getBackdropUrl }) => {
+    candidates.map(async ({ item, loadSynopsisPt }) => {
       const synopsisPt = truncateSynopsis(await loadSynopsisPt(signal)) || null;
-      return {
-        ...item,
-        synopsisPt,
-        backdropUrl: getBackdropUrl?.() ?? item.backdropUrl,
-      };
+      return { ...item, synopsisPt };
     }),
   );
   const translated = items.filter((item) => item.synopsisPt !== null);
@@ -711,7 +452,6 @@ async function fetchTmdbTrendingMovies(): Promise<HeroShowcaseItem[]> {
           id: `tmdb:movie:${movie.id}`,
           externalId: String(movie.id),
           formatKey: 'movie',
-          source: 'TMDB',
           title,
           year,
           releaseYear,
@@ -735,8 +475,15 @@ async function fetchTmdbTrendingMovies(): Promise<HeroShowcaseItem[]> {
   }
 }
 
-async function fetchTmdbTrendingTv(): Promise<HeroShowcaseItem[]> {
-  const url = new URL(`${TMDB_API_BASE_URL}/trending/tv/week`);
+async function fetchTmdbShows(
+  type: 'tv' | 'anime',
+): Promise<HeroShowcaseItem[]> {
+  const url = new URL(
+    `${TMDB_API_BASE_URL}/${type === 'anime' ? 'discover/tv' : 'trending/tv/week'}`,
+  );
+  if (type === 'anime') {
+    url.search = new URLSearchParams(getAiringAnime(new Date())).toString();
+  }
   url.searchParams.set('language', 'en-US');
   url.searchParams.set('include_adult', 'false');
 
@@ -755,7 +502,9 @@ async function fetchTmdbTrendingTv(): Promise<HeroShowcaseItem[]> {
         headers,
         signal: AbortSignal.timeout(SHOWCASE_FETCH_TIMEOUT_MS),
       }),
-      fetchTmdbTrendingOverviewsPt('tv'),
+      type === 'tv'
+        ? fetchTmdbTrendingOverviewsPt('tv')
+        : new Map<number, string>(),
     ]);
 
     if (!response.ok) {
@@ -778,8 +527,7 @@ async function fetchTmdbTrendingTv(): Promise<HeroShowcaseItem[]> {
         continue;
       }
 
-      const genreIds = show.genre_ids ?? [];
-      if (genreIds.includes(16) && show.original_language === 'ja') {
+      if (type === 'tv' && isJapaneseAnimation(show)) {
         continue;
       }
 
@@ -803,10 +551,9 @@ async function fetchTmdbTrendingTv(): Promise<HeroShowcaseItem[]> {
 
       items.push({
         item: {
-          id: `tmdb:tv:${show.id}`,
+          id: `tmdb:${type}:${show.id}`,
           externalId: String(show.id),
-          formatKey: 'tv',
-          source: 'TMDB',
+          formatKey: type,
           title,
           year,
           releaseYear,
@@ -821,115 +568,6 @@ async function fetchTmdbTrendingTv(): Promise<HeroShowcaseItem[]> {
         loadSynopsisPt: async (signal) =>
           overviewsPt.get(show.id) ??
           fetchPortugueseSynopsis('tv', show.id, signal),
-      });
-    }
-
-    return await localizeHeroItems(items);
-  } catch {
-    return [];
-  }
-}
-
-async function fetchAniListTrendingAnime(): Promise<HeroShowcaseItem[]> {
-  try {
-    const response = await fetch(ANILIST_GRAPHQL_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify({
-        query: ANILIST_HERO_TRENDING_QUERY,
-      }),
-      signal: AbortSignal.timeout(SHOWCASE_FETCH_TIMEOUT_MS),
-    });
-
-    if (!response.ok) {
-      return [];
-    }
-
-    const payload: unknown = await response.json();
-    const parsed = anilistTrendingResponseSchema.safeParse(payload);
-    if (!parsed.success) {
-      return [];
-    }
-
-    if (Array.isArray(parsed.data.errors) && parsed.data.errors.length > 0) {
-      return [];
-    }
-
-    const items: HeroCandidate[] = [];
-    for (const media of parsed.data.data?.Page?.media ?? []) {
-      if (items.length >= HERO_CANDIDATES_PER_SOURCE) {
-        break;
-      }
-
-      if (!media) {
-        continue;
-      }
-
-      const title =
-        media.title?.english?.trim() ||
-        media.title?.romaji?.trim() ||
-        media.title?.native?.trim() ||
-        '';
-      const posterUrl =
-        sanitizeShowcaseImageUrl(media.coverImage?.extraLarge) ??
-        sanitizeShowcaseImageUrl(media.coverImage?.large);
-      const backdropUrl = sanitizeShowcaseImageUrl(media.bannerImage);
-      const cleanedDescription = sanitizeDescription(media.description);
-      const synopsis = truncateSynopsis(cleanedDescription);
-
-      if (!title || !posterUrl || !backdropUrl || !synopsis) {
-        continue;
-      }
-
-      const totalEpisodes =
-        typeof media.episodes === 'number' && media.episodes > 0
-          ? media.episodes
-          : null;
-      const episodes = totalEpisodes !== null ? `${totalEpisodes} ep.` : 'Top';
-      const year = extractYearFromNumber(
-        media.startDate?.year ?? media.seasonYear,
-      );
-      const releaseYear = year ? Number.parseInt(year, 10) : null;
-      let tmdbBackdropPath: string | null = null;
-
-      items.push({
-        item: {
-          id: `anilist:anime:${media.id}`,
-          externalId: String(media.id),
-          formatKey: 'anime',
-          source: 'AniList',
-          title,
-          year,
-          releaseYear,
-          totalEpisodes,
-          score: formatAniListScore(media.averageScore),
-          progress: episodes,
-          synopsis,
-          synopsisPt: null,
-          posterUrl,
-          backdropUrl,
-        },
-        loadSynopsisPt: async (signal) => {
-          const details = await fetchAnimeTmdbDetails(
-            {
-              titles: [
-                media.title?.native,
-                media.title?.english,
-                media.title?.romaji,
-              ],
-              year: releaseYear,
-              isMovie: media.format === 'MOVIE',
-            },
-            signal,
-          );
-          tmdbBackdropPath = details?.backdropPath ?? null;
-          return details?.synopsisPt ?? null;
-        },
-        getBackdropUrl: () =>
-          buildTmdbImageUrl(TMDB_BACKDROP_BASE_URL, tmdbBackdropPath),
       });
     }
 
@@ -974,8 +612,8 @@ export async function fetchHeroShowcasePoolUncached(
 ): Promise<HeroShowcaseItem[]> {
   const [moviesOutcome, tvOutcome, animeOutcome] = await Promise.allSettled([
     fetchTmdbTrendingMovies(),
-    fetchTmdbTrendingTv(),
-    fetchAniListTrendingAnime(),
+    fetchTmdbShows('tv'),
+    fetchTmdbShows('anime'),
   ]);
 
   const movies =
@@ -1038,7 +676,7 @@ export function heroPoolToUnifiedMediaItems(
 ): UnifiedMediaItem[] {
   return pool.map((item) => ({
     externalId: item.externalId,
-    source: item.source === 'AniList' ? 'anilist' : 'tmdb',
+    source: 'tmdb',
     type: item.formatKey,
     title: item.title,
     ...(item.titlePt ? { titles: { pt: item.titlePt } } : {}),

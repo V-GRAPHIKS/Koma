@@ -88,6 +88,17 @@ export function buildSignal(externalSignal?: AbortSignal): AbortSignal {
     : timeoutSignal;
 }
 
+/** What TMDB has as a series and Koma calls anime. Films stay films. */
+export function isJapaneseAnimation(raw: {
+  genre_ids?: number[] | null;
+  original_language?: string | null;
+}): boolean {
+  return Boolean(
+    raw.original_language === 'ja' &&
+      raw.genre_ids?.includes(TMDB_ANIMATION_GENRE_ID),
+  );
+}
+
 function normalizeTmdbItem(
   raw: TmdbRawItem,
   resolvedType: 'movie' | 'tv',
@@ -107,10 +118,11 @@ function normalizeTmdbItem(
   const posterUrl = posterPath ? `${TMDB_IMAGE_BASE_URL}${posterPath}` : null;
   const overview = raw.overview?.trim() || null;
 
+  const isAnime = resolvedType === 'tv' && isJapaneseAnimation(raw);
   const item: UnifiedMediaItem = {
     externalId: String(raw.id),
     source: 'tmdb',
-    type: resolvedType,
+    type: isAnime ? 'anime' : resolvedType,
     title,
     originalTitle: normalizeOriginalTitle(rawOriginalTitle, title),
     posterUrl,
@@ -119,19 +131,9 @@ function normalizeTmdbItem(
     overview,
   };
 
-  const isJapaneseAnimation = Boolean(
-    raw.genre_ids?.includes(TMDB_ANIMATION_GENRE_ID) &&
-      raw.original_language === 'ja',
-  );
-
-  // Votes bring it closer to AniList's popularity, which counts people.
   const popularity = (raw.popularity ?? 0) + (raw.vote_count ?? 0);
 
-  return {
-    item,
-    isJapaneseAnimation,
-    popularity,
-  };
+  return { item, popularity };
 }
 
 export function applyTmdbAuth(
@@ -158,14 +160,10 @@ export class TmdbAdapter implements MediaProviderAdapter {
   readonly source = 'tmdb' as const;
 
   async search(options: SearchProviderOptions): Promise<AdapterCandidateItem[]> {
-    if (options.type === 'anime') {
-      return [];
-    }
-
     const endpoint =
       options.type === 'movie'
         ? '/search/movie'
-        : options.type === 'tv'
+        : options.type === 'tv' || options.type === 'anime'
           ? '/search/tv'
           : '/search/multi';
 
@@ -212,17 +210,20 @@ export class TmdbAdapter implements MediaProviderAdapter {
       const raw = parsedItem.data;
       let resolvedType: 'movie' | 'tv';
 
-      if (options.type !== 'movie' && options.type !== 'tv') {
+      if (options.type === 'all') {
         if (raw.media_type !== 'movie' && raw.media_type !== 'tv') {
           continue;
         }
         resolvedType = raw.media_type;
       } else {
-        resolvedType = options.type;
+        resolvedType = options.type === 'movie' ? 'movie' : 'tv';
       }
 
       const candidate = normalizeTmdbItem(raw, resolvedType);
-      if (candidate) {
+      if (
+        candidate &&
+        (options.type === 'all' || candidate.item.type === options.type)
+      ) {
         candidates.push(candidate);
       }
     }

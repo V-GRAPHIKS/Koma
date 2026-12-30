@@ -4,7 +4,7 @@ const TMDB_IMAGE = /^https:\/\/image\.tmdb\.org\/t\/p\/(?:w\d+|original)\//;
 
 /** These serve ready-made sizes from a fast CDN of their own. */
 const DIRECT_HOSTS = [
-  'https://s4.anilist.co/',
+  'https://cdn.mangaupdates.com/',
   'https://shared.akamai.steamstatic.com/',
   'https://images.igdb.com/',
 ];
@@ -31,7 +31,8 @@ export function isDirectImage(src: string): boolean {
 
 /** A lighter version of a cover that is only shown small. */
 export function toSmallCover(src: string): string {
-  return src.startsWith('https://s4.anilist.co/')
-    ? src.replace('/cover/large/', '/cover/medium/')
-    : src;
+  return src.replace(
+    /^(https:\/\/cdn\.mangaupdates\.com\/image\/)(?!thumb\/)/,
+    '$1thumb/',
+  );
 }

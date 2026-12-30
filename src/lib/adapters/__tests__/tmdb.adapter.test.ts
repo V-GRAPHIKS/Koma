@@ -19,19 +19,29 @@ describe('TmdbAdapter', () => {
     vi.restoreAllMocks();
   });
 
-  it('returns empty array without network calls when type is anime', async () => {
-    const adapter = new TmdbAdapter();
-    const result = await adapter.search({
-      query: 'frieren',
-      type: 'anime',
-      limit: 10,
+  it('keeps anime out of the series, and the other way round', async () => {
+    process.env.TMDB_READ_ACCESS_TOKEN = 'test-bearer-token';
+    const show = (id: number, language: string) => ({
+      id,
+      name: `Show ${id}`,
+      genre_ids: [16],
+      original_language: language,
     });
+    fetchMock.mockImplementation(
+      async () =>
+        new Response(JSON.stringify({ results: [show(1, 'ja'), show(2, 'en')] })),
+    );
+    const search = async (type: 'tv' | 'anime') =>
+      (await new TmdbAdapter().search({ query: 'show', type, limit: 10 })).map(
+        ({ item }) => [item.externalId, item.type],
+      );
 
-    expect(result).toEqual([]);
-    expect(fetchMock).not.toHaveBeenCalled();
+    await expect(search('anime')).resolves.toEqual([['1', 'anime']]);
+    await expect(search('tv')).resolves.toEqual([['2', 'tv']]);
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain('/search/tv');
   });
 
-  it('normalizes movie and tv results from /search/multi, filters out person, and flags Japanese animation', async () => {
+  it('normalizes movie and tv results from /search/multi, filters out person, and calls Japanese animation anime', async () => {
     process.env.TMDB_READ_ACCESS_TOKEN = 'test-bearer-token';
 
     fetchMock.mockResolvedValue(
@@ -103,7 +113,6 @@ describe('TmdbAdapter', () => {
         totalEpisodes: 1,
         overview: 'Dream heist thriller.',
       },
-      isJapaneseAnimation: false,
       popularity: 95.4,
     });
 
@@ -111,7 +120,7 @@ describe('TmdbAdapter', () => {
       item: {
         externalId: '209867',
         source: 'tmdb',
-        type: 'tv',
+        type: 'anime',
         title: "Frieren: Beyond Journey's End",
         originalTitle: '葬送のフリーレン',
         posterUrl: 'https://image.tmdb.org/t/p/w500/frieren.jpg',
@@ -119,7 +128,6 @@ describe('TmdbAdapter', () => {
         totalEpisodes: null,
         overview: 'An elf mage reflects on mortality.',
       },
-      isJapaneseAnimation: true,
       popularity: 120.2,
     });
   });
