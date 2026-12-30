@@ -3,6 +3,8 @@ import {
   getFirstPlatform,
   getPlatformFamilies,
   getSteamGamePlatform,
+  getTagPlatformIds,
+  hasPlatformTag,
   matchesPlatform,
 } from '../platforms';
 
@@ -85,5 +87,35 @@ describe('matchesPlatform', () => {
     expect(matchesPlatform(game, 'xbox')).toBe(true);
     expect(matchesPlatform(game, 'nintendo')).toBe(false);
     expect(matchesPlatform({}, 'pc')).toBe(false);
+  });
+});
+
+describe('hasPlatformTag', () => {
+  it('leaves out games that are also on the platform but have another tag', () => {
+    expect(hasPlatformTag({ platform: 'multi' }, 'xbox')).toBe(false);
+    expect(hasPlatformTag({ platform: 'xbox' }, 'xbox')).toBe(true);
+    expect(hasPlatformTag({ platform: 'multi' }, 'multi')).toBe(true);
+  });
+
+  it('only takes consoles for the ones without a maker', () => {
+    expect(
+      hasPlatformTag({ platform: null, console: 'dreamcast' }, 'other'),
+    ).toBe(true);
+    expect(hasPlatformTag({ platform: null, console: 'mobile' }, 'other')).toBe(
+      false,
+    );
+  });
+});
+
+describe('getTagPlatformIds', () => {
+  it('gives every console to its own maker', () => {
+    const tags = ['playstation', 'xbox', 'nintendo', 'pc', 'other'] as const;
+    const ids = tags.map(getTagPlatformIds);
+    expect(ids.map((list) => list.length > 0)).not.toContain(false);
+    expect(getTagPlatformIds('playstation')).toContain(48);
+    expect(getTagPlatformIds('xbox')).toContain(11);
+    expect(getTagPlatformIds('nintendo')).toContain(130);
+    expect(getTagPlatformIds('other')).toContain(23);
+    expect([...ids.flat()].sort()).toEqual([...getTagPlatformIds('multi')].sort());
   });
 });

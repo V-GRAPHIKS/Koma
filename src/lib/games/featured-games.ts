@@ -15,8 +15,15 @@ import {
   fetchGameSearch,
   fetchIdsBySteamId,
   fetchMostPlayedGames,
+  fetchPlatformGames,
   fetchRecentGames,
 } from './igdb';
+import { GAME_GENRES } from './genres';
+import {
+  getTagPlatformIds,
+  hasPlatformTag,
+  type PlatformTag,
+} from './platforms';
 import {
   fetchGameBanners,
   fetchGames as fetchSteamGames,
@@ -36,6 +43,13 @@ const MAX_MOST_PLAYED = 40;
 const BANNER_COUNT = 15;
 /** A few more, for the ones without a picture or a text. */
 const BANNER_CANDIDATES = 20;
+const PLATFORM_MIN_VOTES = 20;
+/** Most of the best known games are on every console: one page is not enough. */
+const PLATFORM_PAGES = 2;
+/** The best known of a platform, which take turns every week. */
+const MAX_PLATFORM_TOP = 36;
+/** So that each category of a platform has something to show. */
+const MIN_PLATFORM_GENRE = 12;
 const RECENT_DAYS = 90;
 const MAX_RECENT = 24;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -193,6 +207,43 @@ export async function getMostPlayedGames(): Promise<GameItem[]> {
   }
   cacheLife(RETRY_SOON);
   return [];
+}
+
+/** The best known first, and then enough of each category. */
+export function pickPlatformGames(
+  games: readonly GameItem[],
+  week: number,
+): GameItem[] {
+  const top = games.slice(0, MAX_PLATFORM_TOP);
+  const rest = new Set(
+    GAME_GENRES.flatMap((genre) =>
+      games
+        .filter((game) => game.genres?.includes(genre))
+        .slice(0, MIN_PLATFORM_GENRE),
+    ),
+  );
+  return [
+    ...new Set([...orderForWeek(top, week, (game) => game.id), ...rest]),
+  ];
+}
+
+/** Games with this tag only. Failures throw, so they are never cached. */
+export async function getPlatformGames(tag: PlatformTag): Promise<GameItem[]> {
+  'use cache';
+
+  const now = new Date();
+  cacheLife(getWeeklyCacheLife(now));
+  const games = await fetchPlatformGames(
+    getTagPlatformIds(tag),
+    PLATFORM_MIN_VOTES,
+    PLATFORM_PAGES,
+  );
+  return pickPlatformGames(
+    games.filter(
+      (game) => hasPlatformTag(game, tag) && !REPEATED_IDS.includes(game.id),
+    ),
+    getWeek(now),
+  );
 }
 
 /** Failures throw, so they are never cached. */

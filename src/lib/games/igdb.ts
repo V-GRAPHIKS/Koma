@@ -369,6 +369,26 @@ export async function fetchMostPlayedGames(
   );
 }
 
+/** The best known games on these platforms, whatever others they are on. */
+export async function fetchPlatformGames(
+  platformIds: readonly number[],
+  minVotes: number,
+  pages: number,
+): Promise<GameItem[]> {
+  const values = await Promise.all(
+    Array.from({ length: pages }, (_, page) =>
+      queryIgdb(
+        'games',
+        `fields ${ITEM_FIELDS}; where ${IS_GAME} & platforms = (${platformIds}) & total_rating_count >= ${minVotes}; sort total_rating_count desc; limit ${MAX_POOL}; offset ${page * MAX_POOL};`,
+      ),
+    ),
+  );
+  return values
+    .flat()
+    .map(toGameItem)
+    .filter((game) => game !== null);
+}
+
 /** The IGDB id of games known by their Steam app id. */
 export async function fetchIdsBySteamId(
   steamIds: readonly string[],

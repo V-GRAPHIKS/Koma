@@ -23,8 +23,10 @@ import {
   UserSearchResults,
   useUserSearch,
 } from '@/components/shared/user-search-results';
+import { usePlatformGames } from '@/components/games/use-platform-games';
 import { GAME_GENRES } from '@/lib/games/genres';
 import {
+  hasPlatformTag,
   matchesPlatform,
   PLATFORM_FILTERS,
   type PlatformFilter,
@@ -164,6 +166,7 @@ export function LandingSearch({
   const [shelf, setShelf] = useState<ShelfFilter>('all');
   const [platform, setPlatform] = useState<PlatformFilter>('all');
   const [genre, setGenre] = useState<'all' | GameGenre>('all');
+  const platformGames = usePlatformGames(platform);
   const [outcome, setOutcome] = useState<SearchOutcome | null>(null);
   const [selected, setSelected] = useState<UnifiedMediaItem | null>(null);
 
@@ -216,9 +219,13 @@ export function LandingSearch({
   );
 
   // A new set of six on each page load, following the active format filter.
-  const candidates = (recommendations as SearchItem[]).filter((item) =>
+  // A platform suggests the games with its tag, not all that can be played on it.
+  const suggestions: SearchItem[] =
+    platformGames.games.length > 0 ? platformGames.games : recommendations;
+  const candidates = suggestions.filter((item) =>
     isGame(item)
-      ? matchesGameFilters(item)
+      ? (platform === 'all' || hasPlatformTag(item, platform)) &&
+        (genre === 'all' || Boolean(item.genres?.includes(genre)))
       : (filter === 'all' || item.type === filter) &&
         (shelf === 'all' || shelf === getMediaFormat(item)),
   );
@@ -571,7 +578,8 @@ export function LandingSearch({
                               {t.landing.search.retry}
                             </button>
                           </div>
-                        ) : isSearching ? (
+                        ) : isSearching ||
+                          (!requestKey && platformGames.isLoading) ? (
                           <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
                             {Array.from({ length: 12 }).map((_, index) => (
                               <div

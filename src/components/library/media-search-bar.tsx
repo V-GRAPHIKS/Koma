@@ -16,6 +16,7 @@ import {
   RemoveSavedButton,
   type RemoveMediaResult,
 } from '@/components/library/remove-saved-button';
+import { usePlatformGames } from '@/components/games/use-platform-games';
 import { useI18n } from '@/components/providers/preferences-provider';
 import { useLocalizedTitles } from '@/components/shared/use-localized-titles';
 import { EmptySearchArt } from '@/components/shared/empty-search-art';
@@ -33,6 +34,7 @@ import {
 import { PosterImage } from '@/components/shared/poster-image';
 import { toGame, toMediaItem } from '@/lib/games/media-item';
 import {
+  hasPlatformTag,
   matchesPlatform,
   PLATFORM_FILTERS,
   type PlatformFilter,
@@ -247,7 +249,16 @@ export function MediaSearchBar({
   const [platform, setPlatform] = useState<PlatformFilter>('all');
   const [foundItems, setResults] = useState<UnifiedMediaItem[]>([]);
   const results = useLocalizedTitles(foundItems);
-  const recommendations = useLocalizedTitles(savedRecommendations);
+  const { games: platformGames, isLoading: isLoadingPlatform } =
+    usePlatformGames(platform);
+  const suggestions = useMemo(
+    () =>
+      platformGames.length > 0
+        ? platformGames.map(toMediaItem)
+        : savedRecommendations,
+    [platformGames, savedRecommendations],
+  );
+  const recommendations = useLocalizedTitles(suggestions);
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
@@ -414,7 +425,11 @@ export function MediaSearchBar({
       (item) =>
         (searchType === 'all' || item.type === searchType) &&
         (shelf === 'all' || getMediaFormat(item) === shelf) &&
-        (item.type !== 'game' || matchesGamePlatform(item, platform)),
+        (platform === 'all' ||
+          hasPlatformTag(
+            { platform: item.gamePlatform, console: item.gameConsole },
+            platform,
+          )),
     );
 
     if (filtered.length === 0) {
@@ -934,7 +949,7 @@ export function MediaSearchBar({
                     >
                       {searchError}
                     </div>
-                  ) : isSearching ? (
+                  ) : isSearching || (!hasSearched && isLoadingPlatform) ? (
                     <div className="grid min-w-0 w-full grid-cols-[minmax(0,1fr)] gap-2.5 sm:grid-cols-[repeat(2,minmax(0,1fr))]">
                       {Array.from({ length: 6 }).map((_, index) => (
                         <div

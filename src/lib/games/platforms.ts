@@ -125,6 +125,59 @@ export const PLATFORM_FILTERS = [
 ] as const;
 export type PlatformFilter = (typeof PLATFORM_FILTERS)[number];
 
+export const PLATFORM_TAGS = [
+  'playstation',
+  'xbox',
+  'nintendo',
+  'pc',
+  'other',
+  'multi',
+] as const satisfies readonly PlatformFilter[];
+export type PlatformTag = (typeof PLATFORM_TAGS)[number];
+
+/** Consoles of other makers, as they are called in `CONSOLES`. */
+const OTHER_CONSOLES: readonly GameConsole[] = [
+  'mastersystem',
+  'megadrive',
+  'gamegear',
+  'saturn',
+  'dreamcast',
+  'atari',
+  'neogeo',
+  'pcengine',
+  'vr',
+];
+
+/** The consoles on IGDB where a game with this tag can be found. */
+export function getTagPlatformIds(tag: PlatformTag): number[] {
+  return (Object.keys(CONSOLES) as (keyof typeof CONSOLES)[])
+    .filter((name) => tag === 'multi' || tag === getConsoleMaker(name))
+    .flatMap((name) => [...CONSOLES[name].igdbIds]);
+}
+
+function getConsoleMaker(name: keyof typeof CONSOLES): PlatformTag {
+  if (name === 'pc') {
+    return 'pc';
+  }
+  if (OTHER_CONSOLES.includes(name)) {
+    return 'other';
+  }
+  if (name.startsWith('xbox')) {
+    return 'xbox';
+  }
+  return /^(ps|vita)/.test(name) ? 'playstation' : 'nintendo';
+}
+
+/** Whether the game shows this tag, and not only that it can be played there. */
+export function hasPlatformTag(
+  { platform, console }: Pick<GameItem, 'platform' | 'console'>,
+  tag: PlatformTag,
+): boolean {
+  return tag === 'other'
+    ? !platform && Boolean(console && OTHER_CONSOLES.includes(console))
+    : platform === tag;
+}
+
 /** A game shows for every platform it can be played on, not only the first. */
 export function matchesPlatform(
   { platform, platforms }: Pick<GameItem, 'platform' | 'platforms'>,
