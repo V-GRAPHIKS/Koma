@@ -33,6 +33,22 @@ const FORMAT_DOT_CLASSES: Record<MediaFormat, string> = {
   game: 'bg-format-game',
 };
 
+/** Gold, silver and bronze for the first three. */
+const MEDAL_CLASSES = [
+  {
+    frame: 'border-[#EAB34B]/55 group-hover:border-[#EAB34B]',
+    seal: 'border-[#EAB34B]/70 bg-black/80 text-[#EAB34B]',
+  },
+  {
+    frame: 'border-[#BCC7D8]/55 group-hover:border-[#BCC7D8]',
+    seal: 'border-[#BCC7D8]/70 bg-black/80 text-[#BCC7D8]',
+  },
+  {
+    frame: 'border-[#D9824A]/55 group-hover:border-[#D9824A]',
+    seal: 'border-[#D9824A]/70 bg-black/80 text-[#D9824A]',
+  },
+];
+
 export function ProfileHighlightsStrip({
   highlights,
   isOwnProfile,
@@ -81,7 +97,7 @@ export function ProfileHighlightsStrip({
         {shownHighlights.map((entry, index) => {
           const rank = index + 1;
           const rankLabel = `#${String(rank).padStart(2, '0')}`;
-          const isTopOne = rank === 1;
+          const medal = MEDAL_CLASSES.at(index);
           const hasReview = Boolean(
             entry.review && entry.review.trim().length > 0,
           );
@@ -103,8 +119,8 @@ export function ProfileHighlightsStrip({
               >
                 <div
                   className={`relative aspect-[2/3] w-full overflow-hidden rounded-2xl border bg-surface transition-all duration-300 group-hover:-translate-y-1 ${
-                    isTopOne
-                      ? 'border-[#EAB34B]/55 group-hover:border-[#EAB34B]'
+                    medal
+                      ? medal.frame
                       : 'border-line/80 shadow-xs group-hover:border-accent-bright/55 group-hover:shadow-[0_18px_36px_-18px_rgba(0,0,0,0.6)]'
                   }`}
                 >
@@ -121,8 +137,8 @@ export function ProfileHighlightsStrip({
                   <div className="absolute inset-x-2.5 top-2.5 z-10 flex items-center justify-between gap-1.5">
                     <span
                       className={`inline-flex h-7 items-center rounded-full border px-2.5 text-xs font-extrabold leading-none tracking-tight backdrop-blur-md ${
-                        isTopOne
-                          ? 'border-[#EAB34B]/70 bg-black/80 text-[#EAB34B]'
+                        medal
+                          ? medal.seal
                           : 'border-white/15 bg-black/75 text-[#FFFFFA]'
                       }`}
                     >
