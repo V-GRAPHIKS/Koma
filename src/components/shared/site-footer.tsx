@@ -44,11 +44,29 @@ export function SiteFooter() {
           <SiteFooterLinks />
         </div>
         <div className="flex flex-col gap-2 border-t border-line pt-4 lg:flex-row lg:justify-between lg:gap-8">
-          <p className="max-w-prose leading-relaxed">
-            <Credits
-              text={`${t.landing.footer.attribution} ${t.books.footerCredit} ${t.games.footerCredit}`}
-            />
-          </p>
+          <div className="max-w-prose space-y-3">
+            {/* TMDB asks for its own logo, unchanged and smaller than ours. */}
+            <a
+              href={SOURCES.TMDB}
+              target="_blank"
+              rel="noopener"
+              className="inline-block py-1"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/logos/tmdb.svg"
+                alt="TMDB"
+                width={92}
+                height={12}
+                loading="lazy"
+              />
+            </a>
+            <p className="leading-relaxed">
+              <Credits
+                text={`${t.landing.footer.attribution} ${t.books.footerCredit} ${t.games.footerCredit}`}
+              />
+            </p>
+          </div>
           <p className="shrink-0">{t.landing.footer.copyright}</p>
         </div>
       </div>
