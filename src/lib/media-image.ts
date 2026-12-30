@@ -6,6 +6,7 @@ const TMDB_IMAGE = /^https:\/\/image\.tmdb\.org\/t\/p\/(?:w\d+|original)\//;
 const DIRECT_HOSTS = [
   'https://s4.anilist.co/',
   'https://shared.akamai.steamstatic.com/',
+  'https://images.igdb.com/',
 ];
 
 export function isTmdbImage(src: string): boolean {

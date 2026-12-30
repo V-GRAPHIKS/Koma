@@ -91,7 +91,10 @@ export function GameTrailer({
   onClose,
 }: {
   title: string;
-  trailer: GameDetails['trailer'];
+  trailer: Pick<
+    NonNullable<GameDetails['trailer']>,
+    'url' | 'thumbnailUrl'
+  > | null;
   images: GameDetails['images'];
   /** For a trailer that is not a video file. Gets its `url`. */
   renderTrailer?: (url: string) => ReactNode;

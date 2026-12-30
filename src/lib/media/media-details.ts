@@ -14,6 +14,7 @@ import {
 import type { Locale } from '@/lib/i18n/types';
 import { fetchAnimePortugueseSynopsis } from '@/lib/media/portuguese-synopsis';
 import { getGame } from '@/lib/games/featured-games';
+import type { GameSource } from '@/types/games';
 import type { MediaDetailsDTO, MediaSource, MediaType } from '@/types/media';
 
 const TMDB_IMAGE_ROOT = 'https://image.tmdb.org/t/p';
@@ -536,15 +537,16 @@ async function fetchAnimeDetails(
   };
 }
 
-/** Only what the library saves: an open case asks Steam for the rest. */
+/** Only what the library saves: an open case asks for the rest. */
 async function fetchSavedGame(
   externalId: string,
+  source: GameSource,
 ): Promise<MediaDetailsDTO | null> {
-  const game = await getGame(externalId);
+  const game = await getGame(externalId, source);
   return game
     ? {
         externalId,
-        source: 'steam',
+        source,
         type: 'game',
         title: game.title,
         originalTitle: null,
@@ -583,7 +585,7 @@ export async function fetchMediaDetails(
       : fetchBookDetails(externalId);
   }
   if (type === 'game') {
-    return fetchSavedGame(externalId);
+    return fetchSavedGame(externalId, source === 'steam' ? 'steam' : 'igdb');
   }
   return type === 'anime'
     ? fetchAnimeDetails(externalId, locale)

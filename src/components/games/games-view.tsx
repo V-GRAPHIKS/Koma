@@ -150,7 +150,7 @@ export function GamesView({
         title: game.title,
         meta: [game.studio, game.releaseYear].filter(Boolean).join(' · '),
         dotClass: 'bg-format-game',
-        score: game.positiveShare ? (game.positiveShare / 10).toFixed(1) : null,
+        score: game.playerScore ? (game.playerScore / 10).toFixed(1) : null,
         synopsis: game.summary[locale],
         posterUrl: game.coverUrl,
         backdropUrl: game.backdropUrl,
@@ -222,18 +222,18 @@ export function GamesView({
           subtitle={t.games.howItWorks.subtitle}
           items={t.games.howItWorks.items}
           canSave={GAMES_IN_LIBRARY}
-          fourthDemo={<DiscDemo coverUrl={findCover('2215430')} />}
+          fourthDemo={<DiscDemo coverUrl={findCover('75235')} />}
           examples={{
             query: 'God of War',
             search: {
               title: 'God of War',
               year: 2018,
-              posterUrl: findCover('1593500'),
+              posterUrl: findCover('19560'),
             },
             progress: {
               title: 'Red Dead Redemption 2',
               year: 2018,
-              posterUrl: findCover('1174180'),
+              posterUrl: findCover('25076'),
             },
             chat: {
               message: t.games.howItWorks.chatMessage,

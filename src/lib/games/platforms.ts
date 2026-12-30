@@ -1,10 +1,61 @@
-import type { GamePlatform } from '@/types/games';
+import type { GamePlatform, PlatformFamily } from '@/types/games';
+
+/** `platform_family` on IGDB. */
+const FAMILIES: Readonly<Record<number, PlatformFamily>> = {
+  1: 'playstation',
+  2: 'xbox',
+  5: 'nintendo',
+};
+/** Linux, Windows, DOS, Mac, SteamOS and SteamVR, which have no maker. */
+const PC_IDS = [3, 6, 13, 14, 92, 163];
+/** A game rarely reaches every shop on the same day. */
+const SAME_RELEASE_SECONDS = 45 * 24 * 60 * 60;
+
+interface IgdbPlatform {
+  id: number;
+  platform_family?: number | null;
+}
+
+function getFamily(platform: IgdbPlatform): PlatformFamily | null {
+  return PC_IDS.includes(platform.id)
+    ? 'pc'
+    : (FAMILIES[platform.platform_family ?? 0] ?? null);
+}
+
+/** Everywhere a game can be played, without the makers Koma does not know. */
+export function getPlatformFamilies(
+  platforms: readonly IgdbPlatform[],
+): PlatformFamily[] {
+  return [
+    ...new Set(
+      platforms.map(getFamily).filter((family) => family !== null),
+    ),
+  ];
+}
+
+/** Where a game first came out, or null when it is none of the known ones. */
+export function getFirstPlatform(
+  releases: readonly { date?: number | null; platform?: IgdbPlatform | null }[],
+  platforms: readonly IgdbPlatform[],
+): GamePlatform | null {
+  const dated = releases.flatMap(({ date, platform }) =>
+    date && platform ? [{ date, platform }] : [],
+  );
+  const first = Math.min(...dated.map(({ date }) => date));
+  const original = dated.length
+    ? dated
+        .filter(({ date }) => date <= first + SAME_RELEASE_SECONDS)
+        .map(({ platform }) => platform)
+    : platforms;
+  const families = getPlatformFamilies(original);
+  return families.length > 1 ? 'multi' : (families[0] ?? null);
+}
 
 /**
- * Where each game first came out, by Steam app id. Steam only knows about the
- * PC, so this is kept by hand; a game that is not here shows no platform.
+ * The same, by Steam app id: for games saved when the catalogue was Steam,
+ * which only knows about the PC. A game that is not here shows no platform.
  */
-const IDS: Record<GamePlatform, readonly number[]> = {
+const STEAM_IDS: Record<'playstation' | 'pc' | 'multi', readonly number[]> = {
   playstation: [
     1593500, // God of War
     2215430, // Ghost of Tsushima
@@ -106,12 +157,12 @@ const IDS: Record<GamePlatform, readonly number[]> = {
   ],
 };
 
-const PLATFORMS = new Map(
-  (Object.keys(IDS) as GamePlatform[]).flatMap((platform) =>
-    IDS[platform].map((id) => [String(id), platform] as const),
+const STEAM_PLATFORMS = new Map(
+  (Object.keys(STEAM_IDS) as (keyof typeof STEAM_IDS)[]).flatMap((platform) =>
+    STEAM_IDS[platform].map((id) => [String(id), platform] as const),
   ),
 );
 
-export function getGamePlatform(id: string): GamePlatform | null {
-  return PLATFORMS.get(id) ?? null;
+export function getSteamGamePlatform(id: string): GamePlatform | null {
+  return STEAM_PLATFORMS.get(id) ?? null;
 }

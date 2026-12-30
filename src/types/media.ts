@@ -1,4 +1,6 @@
-export type MediaSource = 'tmdb' | 'anilist' | 'openlibrary' | 'steam';
+import type { GamePlatform } from '@/types/games';
+
+export type MediaSource = 'tmdb' | 'anilist' | 'openlibrary' | 'steam' | 'igdb';
 
 export type MediaType = 'movie' | 'tv' | 'anime' | 'book' | 'game';
 
@@ -20,6 +22,8 @@ export interface UnifiedMediaItem {
   overview: string | null;
   /** Books, and the studio of a game. */
   author?: string | null;
+  /** Games only. Missing when it is not known yet. */
+  gamePlatform?: GamePlatform | null;
 }
 
 export interface TvSeasonDTO {

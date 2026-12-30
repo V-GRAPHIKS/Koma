@@ -60,6 +60,11 @@ const nextConfig: NextConfig = {
         hostname: "shared.akamai.steamstatic.com",
         pathname: "/store_item_assets/steam/apps/**",
       },
+      {
+        protocol: "https",
+        hostname: "images.igdb.com",
+        pathname: "/igdb/image/upload/**",
+      },
     ],
   },
   turbopack: {

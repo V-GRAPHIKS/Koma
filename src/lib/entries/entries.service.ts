@@ -500,8 +500,8 @@ async function fetchMediaValues(media: MediaReferenceInput) {
       media.type,
       media.externalId,
       'en',
-      // Only books come from two catalogues.
-      ...(media.type === 'book' ? [media.source] : []),
+      // Only books and games come from two catalogues.
+      ...(media.type === 'book' || media.type === 'game' ? [media.source] : []),
     );
   } catch (error) {
     console.error(

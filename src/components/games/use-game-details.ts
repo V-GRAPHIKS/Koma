@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import { useI18n } from '@/components/providers/preferences-provider';
-import type { GameDetails } from '@/types/games';
+import type { GameDetails, GameSource } from '@/types/games';
 
 /** `details` stays null while loading and when the catalogue fails. */
-export function useGameDetails(id: string) {
+export function useGameDetails(id: string, source: GameSource) {
   const { locale } = useI18n();
-  const url = `/api/games/${encodeURIComponent(id)}?lang=${locale}`;
+  const url = `/api/games/${encodeURIComponent(id)}?lang=${locale}&source=${source}`;
   const [outcome, setOutcome] = useState<{
     url: string;
     details: GameDetails | null;

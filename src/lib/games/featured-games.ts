@@ -1,78 +1,69 @@
 import { cacheLife } from 'next/cache';
-import type { GameBanner, GameDetails, GameItem } from '@/types/games';
+import type {
+  GameBanner,
+  GameDetails,
+  GameItem,
+  GamePlatform,
+  GameSource,
+} from '@/types/games';
+import { PS4_CLASSICS } from './classics';
 import {
-  fetchGameBanners,
   fetchGameDetails,
   fetchGames,
   fetchGameSearch,
-  fetchMostPlayedIds,
+  fetchIdsBySteamId,
+  fetchMostPlayedGames,
   fetchRecentGames,
+} from './igdb';
+import {
+  fetchGameBanners,
+  fetchGames as fetchSteamGames,
+  fetchSteamExtras,
+  type SteamExtras,
 } from './steam';
 
-/**
- * Games that marked the PS4, by Steam app id. The year is the original one:
- * Steam only knows when each game reached the PC.
- */
-const PS4_CLASSICS: ReadonlyMap<number, number> = new Map([
-  [1593500, 2018], // God of War
-  [2215430, 2020], // Ghost of Tsushima
-  [1174180, 2018], // Red Dead Redemption 2
-  [1817070, 2018], // Marvel's Spider-Man
-  [292030, 2015], // The Witcher 3
-  [1659420, 2016], // Uncharted 4
-  [2561580, 2017], // Horizon Zero Dawn Remastered
-  [374320, 2016], // Dark Souls III
-  [814380, 2019], // Sekiro
-  [271590, 2013], // Grand Theft Auto V
-  [1259420, 2019], // Days Gone
-  [1190460, 2019], // Death Stranding
-  [1687950, 2019], // Persona 5 Royal
-  [524220, 2017], // NieR: Automata
-  [883710, 2019], // Resident Evil 2
-  [601150, 2019], // Devil May Cry 5
-  [582010, 2018], // Monster Hunter: World
-  [1462040, 2020], // Final Fantasy VII Remake
-  [367520, 2017], // Hollow Knight
-  [870780, 2019], // Control
-  [268910, 2017], // Cuphead
-]);
-/** Grand Theft Auto V Enhanced: the same game as the one above. */
-const REPEATED_IDS = [3240220];
+const CLASSIC_IDS = PS4_CLASSICS.map((game) => game.id);
+/** Other editions of games that are already shown. */
+const REPEATED_IDS = [
+  '334647', // Grand Theft Auto V Enhanced
+  '121', // Minecraft: Java Edition
+];
 const MOST_PLAYED_POOL = 90;
+const MOST_PLAYED_MIN_VOTES = 30;
 const MAX_MOST_PLAYED = 40;
 const BANNER_COUNT = 15;
 const RECENT_DAYS = 90;
-const RECENT_MIN_REVIEWS = 2000;
 const MAX_RECENT = 24;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const RETRY_SOON = { stale: 60, revalidate: 60, expire: 3600 };
 
 function logFailure(scope: string, error: unknown): void {
   console.error(
-    `[${scope}] Steam failed:`,
-    error instanceof Error ? error.name : 'UnknownError',
+    `[${scope}] Catalogue failed:`,
+    error instanceof Error ? error.message : 'UnknownError',
   );
 }
 
-function withOriginalYear(game: GameItem): GameItem {
-  const releaseYear = PS4_CLASSICS.get(Number(game.id)) ?? game.releaseYear;
-  return { ...game, releaseYear };
-}
-
-/** One game, or null when Steam does not show it. */
-export async function getGame(id: string): Promise<GameItem | null> {
-  const [game] = await fetchGames([Number(id)]);
-  return game ? withOriginalYear(game) : null;
+/** One game, or null when the catalogue does not show it. */
+export async function getGame(
+  id: string,
+  source: GameSource,
+): Promise<GameItem | null> {
+  const [game] =
+    source === 'steam'
+      ? await fetchSteamGames([Number(id)])
+      : await fetchGames([id]);
+  return game ?? null;
 }
 
 export async function getClassicGames(): Promise<GameItem[]> {
   'use cache';
 
   try {
-    const games = await fetchGames([...PS4_CLASSICS.keys()]);
+    const games = await fetchGames(CLASSIC_IDS);
     if (games.length > 0) {
       cacheLife('days');
-      return games.map(withOriginalYear);
+      return games;
     }
   } catch (error) {
     logFailure('getClassicGames', error);
@@ -81,26 +72,29 @@ export async function getClassicGames(): Promise<GameItem[]> {
   return [];
 }
 
-/** The first classics, with what the banner needs in both languages. */
+/** The first classics, with the wide picture and the texts that Steam has. */
 export async function getGameBanners(): Promise<GameBanner[]> {
   'use cache';
 
   try {
-    const ids = [...PS4_CLASSICS.keys()].slice(0, BANNER_COUNT);
+    const classics = PS4_CLASSICS.slice(0, BANNER_COUNT);
+    const steamIds = classics.map((game) => Number(game.steamId));
     const [games, pt, en] = await Promise.all([
-      fetchGames(ids),
-      fetchGameBanners(ids, 'pt'),
-      fetchGameBanners(ids, 'en'),
+      fetchGames(classics.map((game) => game.id)),
+      fetchGameBanners(steamIds, 'pt'),
+      fetchGameBanners(steamIds, 'en'),
     ]);
     const banners = games.flatMap((game) => {
-      const english = en.get(game.id);
+      const steamId =
+        classics.find((classic) => classic.id === game.id)?.steamId ?? '';
+      const english = en.get(steamId);
       return english
         ? [
             {
-              ...withOriginalYear(game),
+              ...game,
               backdropUrl: english.backdropUrl,
               summary: {
-                pt: pt.get(game.id)?.summary ?? english.summary,
+                pt: pt.get(steamId)?.summary ?? english.summary,
                 en: english.summary,
               },
             },
@@ -123,13 +117,12 @@ export async function getRecentGames(): Promise<GameItem[]> {
   'use cache';
 
   try {
-    const since = new Date(Date.now() - RECENT_DAYS * DAY_MS);
-    const games = (await fetchRecentGames(since, RECENT_MIN_REVIEWS)).filter(
-      (game) => !PS4_CLASSICS.has(Number(game.id)),
-    );
+    const now = new Date();
+    const since = new Date(now.getTime() - RECENT_DAYS * DAY_MS);
+    const games = await fetchRecentGames(since, now, MAX_RECENT);
     if (games.length > 0) {
       cacheLife('hours');
-      return games.slice(0, MAX_RECENT);
+      return games;
     }
   } catch (error) {
     logFailure('getRecentGames', error);
@@ -143,10 +136,11 @@ export async function getMostPlayedGames(): Promise<GameItem[]> {
   'use cache';
 
   try {
-    const ids = (await fetchMostPlayedIds()).filter(
-      (id) => !PS4_CLASSICS.has(id) && !REPEATED_IDS.includes(id),
+    const games = (
+      await fetchMostPlayedGames(MOST_PLAYED_POOL, MOST_PLAYED_MIN_VOTES)
+    ).filter(
+      ({ id }) => !CLASSIC_IDS.includes(id) && !REPEATED_IDS.includes(id),
     );
-    const games = await fetchGames(ids.slice(0, MOST_PLAYED_POOL));
     if (games.length > 0) {
       cacheLife('hours');
       return games.slice(0, MAX_MOST_PLAYED);
@@ -163,16 +157,82 @@ export async function searchGames(query: string): Promise<GameItem[]> {
   'use cache';
 
   cacheLife('hours');
-  return (await fetchGameSearch(query)).map(withOriginalYear);
+  return fetchGameSearch(query);
 }
 
-/** Failures throw, so they are never cached. */
+/** By IGDB id. Failures throw, so they are never cached. */
+export async function getGamePlatforms(
+  ids: string[],
+): Promise<Record<string, GamePlatform | null>> {
+  'use cache';
+
+  cacheLife('days');
+  const games = await fetchGames(ids);
+  return Object.fromEntries(
+    games.map((game) => [game.id, game.platform ?? null]),
+  );
+}
+
+/** A game without a page on Steam, or a slow Steam, still opens. */
+async function getSteamExtras(
+  steamId: string,
+  locale: 'pt' | 'en',
+): Promise<SteamExtras | null> {
+  try {
+    return await fetchSteamExtras(steamId, locale);
+  } catch (error) {
+    logFailure('getSteamExtras', error);
+    return null;
+  }
+}
+
+/** Failures of IGDB throw, so they are never cached. */
 export async function getGameDetails(
   id: string,
+  source: GameSource,
   locale: 'pt' | 'en',
 ): Promise<GameDetails | null> {
   'use cache';
 
   cacheLife('days');
-  return fetchGameDetails(id, locale);
+  const igdbId =
+    source === 'igdb'
+      ? id
+      : (PS4_CLASSICS.find((game) => game.steamId === id)?.id ??
+        (await fetchIdsBySteamId([id])).get(id));
+  const found = igdbId ? await fetchGameDetails(igdbId) : null;
+  const steamId =
+    source === 'steam'
+      ? id
+      : (found?.steamId ??
+        PS4_CLASSICS.find((game) => game.id === id)?.steamId);
+  if (!found && source === 'igdb') {
+    return null;
+  }
+
+  const extras = steamId ? await getSteamExtras(steamId, locale) : null;
+  if (!found) {
+    return extras
+      ? {
+          ...extras,
+          genres: [],
+          platforms: ['PC'],
+          criticScore: null,
+          playerScore: null,
+          creditUrl: null,
+        }
+      : null;
+  }
+  const { details } = found;
+  return {
+    ...details,
+    // IGDB only has texts in English.
+    summary:
+      locale === 'pt'
+        ? (extras?.summary ?? details.summary)
+        : (details.summary ?? extras?.summary ?? null),
+    pegi: details.pegi ?? extras?.pegi ?? null,
+    trailer: extras?.trailer ?? details.trailer,
+    images: details.images.length > 0 ? details.images : (extras?.images ?? []),
+  };
 }

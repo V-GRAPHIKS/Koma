@@ -168,6 +168,9 @@ export interface Dictionary {
     noSummary: string;
     platform: string;
     platforms: Record<GamePlatform, string>;
+    /** The source of the data, linked from the leaflet. */
+    credit: string;
+    footerCredit: string;
     /** Printed on the case. */
     multiplatform: string;
     platformFilterAria: string;

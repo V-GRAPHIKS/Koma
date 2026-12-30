@@ -167,8 +167,16 @@ export const dictionaries: Record<Locale, Dictionary> = {
       summary: 'Sobre o jogo',
       summaryLoading: 'A carregar…',
       noSummary: 'Este jogo ainda não tem resumo.',
-      platform: 'Plataforma original',
-      platforms: { playstation: 'PlayStation', pc: 'PC', multi: 'Várias' },
+      platform: 'Plataformas',
+      platforms: {
+        playstation: 'PlayStation',
+        xbox: 'Xbox',
+        nintendo: 'Nintendo',
+        pc: 'PC',
+        multi: 'Várias',
+      },
+      credit: 'Dados do jogo: IGDB.com',
+      footerCredit: 'Jogos e capas com dados do IGDB.com e da Steam. As marcas e as capas pertencem aos seus donos.',
       multiplatform: 'Multiplataforma',
       platformFilterAria: 'Filtrar por plataforma',
       genreFilterAria: 'Filtrar por categoria',
@@ -178,6 +186,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
         adventure: 'Aventura',
         rpg: 'RPG',
         shooter: 'Tiros',
+        platformer: 'Plataformas',
+        puzzle: 'Puzzles',
         strategy: 'Estratégia',
         simulation: 'Simulação',
         sports: 'Desporto',
@@ -1185,7 +1195,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
           {
             title: '7. Serviços externos',
             body:
-              'As pesquisas são feitas pelo servidor do Koma ao TMDB, ao AniList e ao Open Library, sem lhes enviar o teu email nem a tua conta. Os trailers só são carregados do YouTube quando carregas em reproduzir. Não usamos publicidade nem vendemos dados.',
+              'As pesquisas são feitas pelo servidor do Koma ao TMDB, ao AniList, ao Open Library e ao IGDB, sem lhes enviar o teu email nem a tua conta. Os trailers só são carregados do YouTube quando carregas em reproduzir. Não usamos publicidade nem vendemos dados.',
           },
           {
             title: '8. Exportar e apagar',
@@ -1215,9 +1225,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
               'As críticas e listas continuam a ser tuas. Ao guardá-las, autorizas o Koma a mostrá-las no teu perfil, de acordo com as tuas definições de privacidade.',
           },
           {
-            title: '4. TMDB, AniList e Open Library',
+            title: '4. TMDB, AniList, Open Library e IGDB',
             body:
-              'Títulos, datas, capas e episódios vêm do TMDB e do AniList. Os livros vêm do Open Library. Este produto usa a API do TMDB, mas não é aprovado nem certificado pelo TMDB.',
+              'Títulos, datas, capas e episódios vêm do TMDB e do AniList. Os livros vêm do Open Library. Os jogos vêm do IGDB.com, com textos e trailers da Steam. Este produto usa a API do TMDB, mas não é aprovado nem certificado pelo TMDB.',
           },
           {
             title: '5. Disponibilidade',
@@ -1394,8 +1404,16 @@ export const dictionaries: Record<Locale, Dictionary> = {
       summary: 'About the game',
       summaryLoading: 'Loading…',
       noSummary: 'This game has no summary yet.',
-      platform: 'First released on',
-      platforms: { playstation: 'PlayStation', pc: 'PC', multi: 'Several' },
+      platform: 'Platforms',
+      platforms: {
+        playstation: 'PlayStation',
+        xbox: 'Xbox',
+        nintendo: 'Nintendo',
+        pc: 'PC',
+        multi: 'Several',
+      },
+      credit: 'Game data: IGDB.com',
+      footerCredit: 'Games and covers with data from IGDB.com and Steam. Trademarks and covers belong to their owners.',
       multiplatform: 'Multiplatform',
       platformFilterAria: 'Filter by platform',
       genreFilterAria: 'Filter by category',
@@ -1405,6 +1423,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
         adventure: 'Adventure',
         rpg: 'RPG',
         shooter: 'Shooter',
+        platformer: 'Platformer',
+        puzzle: 'Puzzle',
         strategy: 'Strategy',
         simulation: 'Simulation',
         sports: 'Sports',
@@ -2404,7 +2424,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
           {
             title: '7. External services',
             body:
-              'Searches are made by the Koma server to TMDB, AniList and Open Library, without sending them your email or account. Trailers are only loaded from YouTube when you press play. We have no advertising and do not sell data.',
+              'Searches are made by the Koma server to TMDB, AniList, Open Library and IGDB, without sending them your email or account. Trailers are only loaded from YouTube when you press play. We have no advertising and do not sell data.',
           },
           {
             title: '8. Export and delete',
@@ -2434,9 +2454,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
               'Your reviews and lists remain yours. By saving them, you allow Koma to show them on your profile, according to your privacy settings.',
           },
           {
-            title: '4. TMDB, AniList and Open Library',
+            title: '4. TMDB, AniList, Open Library and IGDB',
             body:
-              'Titles, dates, covers and episodes come from TMDB and AniList. Books come from Open Library. This product uses the TMDB API but is not endorsed or certified by TMDB.',
+              'Titles, dates, covers and episodes come from TMDB and AniList. Books come from Open Library. Games come from IGDB.com, with texts and trailers from Steam. This product uses the TMDB API but is not endorsed or certified by TMDB.',
           },
           {
             title: '5. Availability',

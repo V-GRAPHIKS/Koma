@@ -20,7 +20,6 @@ import {
   useUserSearch,
 } from '@/components/shared/user-search-results';
 import { GAME_GENRES } from '@/lib/games/genres';
-import { getGamePlatform } from '@/lib/games/platforms';
 import type { GameGenre, GameItem, GamePlatform } from '@/types/games';
 import type { MediaType, UnifiedMediaItem } from '@/types/media';
 
@@ -172,9 +171,11 @@ export function LandingSearch({
     isOpen && section === 'entertainment' && filter === 'all',
   );
 
-  // Steam finds games by name only: these two filter what it found.
+  // The catalogue finds games by name only: these two filter what it found.
   const matchesGameFilters = (game: GameItem) =>
-    (platform === 'all' || getGamePlatform(game.id) === platform) &&
+    (platform === 'all' ||
+      game.platform === platform ||
+      Boolean(game.platforms?.some((family) => family === platform))) &&
     (genre === 'all' || Boolean(game.genres?.includes(genre)));
   const foundItems = (current?.items ?? []).filter(
     (item) => !isGame(item) || matchesGameFilters(item),
@@ -209,6 +210,8 @@ export function LandingSearch({
   const platformOptions: { value: 'all' | GamePlatform; label: string }[] = [
     { value: 'all', label: t.common.formats.allShort },
     { value: 'playstation', label: t.games.platforms.playstation },
+    { value: 'xbox', label: t.games.platforms.xbox },
+    { value: 'nintendo', label: t.games.platforms.nintendo },
     { value: 'pc', label: t.games.platforms.pc },
     { value: 'multi', label: t.games.platforms.multi },
   ];
@@ -312,9 +315,8 @@ export function LandingSearch({
         style: MEDIA_TYPE_BADGE_STYLES[getMediaFormat(item)],
       };
     }
-    const platform = getGamePlatform(item.id);
-    return platform
-      ? { label: t.games.platforms[platform], style: GAME_BADGE_STYLE }
+    return item.platform
+      ? { label: t.games.platforms[item.platform], style: GAME_BADGE_STYLE }
       : null;
   };
 

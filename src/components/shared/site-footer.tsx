@@ -16,7 +16,8 @@ export function SiteFooter() {
         </div>
         <div className="flex flex-col gap-2 border-t border-line pt-4 lg:flex-row lg:justify-between lg:gap-8">
           <p className="max-w-prose leading-relaxed">
-            {t.landing.footer.attribution} {t.books.footerCredit}
+            {t.landing.footer.attribution} {t.books.footerCredit}{' '}
+            {t.games.footerCredit}
           </p>
           <p className="shrink-0">{t.landing.footer.copyright}</p>
         </div>

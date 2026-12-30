@@ -5,7 +5,7 @@ import type { UnifiedMediaItem } from '@/types/media';
 export function toMediaItem(game: GameItem): UnifiedMediaItem {
   return {
     externalId: game.id,
-    source: 'steam',
+    source: game.source,
     type: 'game',
     title: game.title,
     originalTitle: null,
@@ -14,6 +14,7 @@ export function toMediaItem(game: GameItem): UnifiedMediaItem {
     totalEpisodes: null,
     overview: null,
     author: game.studio,
+    gamePlatform: game.platform,
   };
 }
 
@@ -21,17 +22,25 @@ export function toMediaItem(game: GameItem): UnifiedMediaItem {
 export function toGame(
   media: Pick<
     UnifiedMediaItem,
-    'externalId' | 'title' | 'posterUrl' | 'releaseYear' | 'author'
+    | 'externalId'
+    | 'source'
+    | 'title'
+    | 'posterUrl'
+    | 'releaseYear'
+    | 'author'
+    | 'gamePlatform'
   >,
 ): GameItem | null {
   return media.posterUrl
     ? {
         id: media.externalId,
+        source: media.source === 'steam' ? 'steam' : 'igdb',
         title: media.title,
         coverUrl: media.posterUrl,
         studio: media.author ?? null,
         releaseYear: media.releaseYear,
-        positiveShare: null,
+        playerScore: null,
+        platform: media.gamePlatform,
       }
     : null;
 }

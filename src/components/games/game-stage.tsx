@@ -6,10 +6,10 @@ import {
   LandingLibraryButton,
   type LibraryChangeHandler,
 } from '@/components/home/landing-library-button';
+import { TrailerPlayer } from '@/components/home/landing-media-details';
 import { useI18n } from '@/components/providers/preferences-provider';
 import { GAMES_IN_LIBRARY } from '@/lib/games/library-support';
 import { toMediaItem } from '@/lib/games/media-item';
-import { getGamePlatform } from '@/lib/games/platforms';
 import type { GameDetails, GameItem } from '@/types/games';
 import { DiscTray } from './disc-tray';
 import { GameCaseFront, GameCaseSpine } from './game-case-front';
@@ -27,14 +27,15 @@ function Leaflet({
   isLoading: boolean;
 }) {
   const { t } = useI18n();
+  const playerScore = details?.playerScore ?? game.playerScore;
   const scores = [
     {
       label: t.games.critics,
-      value: details?.metacritic ? `${details.metacritic}/100` : null,
+      value: details?.criticScore ? `${details.criticScore}/100` : null,
     },
     {
       label: t.games.players,
-      value: game.positiveShare ? `${game.positiveShare}%` : null,
+      value: playerScore ? `${playerScore}/100` : null,
     },
     {
       label: t.games.age,
@@ -47,15 +48,17 @@ function Leaflet({
       ...score,
       isGold: index === 0 && score.label !== t.games.age,
     }));
-  const platform = getGamePlatform(game.id);
   const facts = [
     {
       label: t.games.platform,
-      value: platform ? t.games.platforms[platform] : null,
+      value: details?.platforms.join(', '),
     },
     { label: t.games.released, value: game.releaseYear },
     { label: t.games.studio, value: game.studio ?? details?.studio },
-    { label: t.games.genre, value: details?.genres.join(', ') },
+    { label: t.games.genre, value: details?.genres
+        .slice(0, 3)
+        .map((genre) => t.games.genres[genre])
+        .join(', ') },
   ].filter((fact) => fact.value);
   const picture = details?.images[0]?.thumbnailUrl;
 
@@ -95,6 +98,13 @@ function Leaflet({
             </div>
           ))}
         </dl>
+        {details?.creditUrl ? (
+          <p className="game-leaflet-credit">
+            <a href={details.creditUrl} target="_blank" rel="noreferrer">
+              {t.games.credit}
+            </a>
+          </p>
+        ) : null}
       </div>
     </article>
   );
@@ -111,7 +121,7 @@ export function GameStage({
   /** For the library page, which updates in place instead of reloading. */
   onLibraryChange?: LibraryChangeHandler;
 }) {
-  const { details, isLoading } = useGameDetails(game.id);
+  const { details, isLoading } = useGameDetails(game.id, game.source);
   const [isPlaying, setIsPlaying] = useState(false);
   const stopPlaying = useCallback(() => setIsPlaying(false), []);
   const hasMedia = Boolean(details?.trailer || details?.images.length);
@@ -121,7 +131,7 @@ export function GameStage({
       <BookStage
         book={{
           externalId: game.id,
-          source: 'steam',
+          source: game.source,
           type: 'game',
           title: game.title,
           posterUrl: game.coverUrl,
@@ -156,6 +166,13 @@ export function GameStage({
           title={game.title}
           trailer={details.trailer}
           images={details.images}
+          renderTrailer={
+            details.trailer?.kind === 'youtube'
+              ? (videoId) => (
+                  <TrailerPlayer videoId={videoId} title={game.title} />
+                )
+              : undefined
+          }
           onClose={stopPlaying}
         />
       ) : null}

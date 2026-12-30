@@ -12,6 +12,7 @@ import {
 const requestSchema = z.object({
   id: z.string().regex(/^[1-9]\d{0,9}$/),
   lang: z.enum(['pt', 'en']).default('pt'),
+  source: z.enum(['igdb', 'steam']).default('igdb'),
 });
 
 const CACHE_CONTROL_OK =
@@ -32,6 +33,7 @@ export async function GET(
   const parsed = requestSchema.safeParse({
     id: (await context.params).id,
     lang: request.nextUrl.searchParams.get('lang') ?? undefined,
+    source: request.nextUrl.searchParams.get('source') ?? undefined,
   });
   if (!parsed.success) {
     return jsonError(
@@ -43,7 +45,11 @@ export async function GET(
   }
 
   try {
-    const details = await getGameDetails(parsed.data.id, parsed.data.lang);
+    const details = await getGameDetails(
+      parsed.data.id,
+      parsed.data.source,
+      parsed.data.lang,
+    );
     if (!details) {
       return jsonError(404, 'NOT_FOUND', 'Jogo não encontrado.');
     }

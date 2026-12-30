@@ -27,6 +27,7 @@ export const mediaSourceEnum = pgEnum('media_source', [
   'anilist',
   'openlibrary',
   'steam',
+  'igdb',
 ]);
 export const mediaTypeEnum = pgEnum('media_type', [
   'movie',
