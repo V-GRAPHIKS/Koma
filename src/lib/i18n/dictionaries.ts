@@ -1110,7 +1110,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       yourProfileBadge: 'O teu perfil',
       openPhotoAria: 'Ampliar a foto de',
       memberSince: 'Membro desde',
-      favoriteFormat: 'Formato preferido',
+      favoriteFormat: 'Formato principal',
       copyLink: 'Copiar link',
       copied: '✓ Copiado!',
       highlights: {
@@ -2413,7 +2413,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       yourProfileBadge: 'Your profile',
       openPhotoAria: 'Enlarge the photo of',
       memberSince: 'Member since',
-      favoriteFormat: 'Favorite format',
+      favoriteFormat: 'Main format',
       copyLink: 'Copy link',
       copied: '✓ Copied!',
       highlights: {
