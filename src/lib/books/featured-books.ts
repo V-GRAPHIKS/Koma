@@ -5,6 +5,7 @@ import {
   fetchTrendingBooks,
   type NewBook,
 } from '@/lib/adapters/openlibrary.adapter';
+import { withTitles } from '@/lib/media/titles.service';
 import type { UnifiedMediaItem } from '@/types/media';
 
 const TRENDING_FETCH_LIMIT = 100;
@@ -82,7 +83,7 @@ export async function getFeaturedBooks(): Promise<UnifiedMediaItem[]> {
   } else {
     cacheLife('hours');
   }
-  return mixBooks(lists, MAX_FEATURED);
+  return withTitles(mixBooks(lists, MAX_FEATURED));
 }
 
 /** The latest releases, newest first, refreshed every hour. */
@@ -94,7 +95,7 @@ export async function getNewBooks(): Promise<NewBook[]> {
     const books = await fetchNewBooks(today, MAX_NEW_BOOKS);
     if (books.length > 0) {
       cacheLife('hours');
-      return books;
+      return await withTitles(books);
     }
   } catch (error) {
     logFailure('getNewBooks', error);

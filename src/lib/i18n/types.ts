@@ -307,6 +307,11 @@ export interface Dictionary {
       featuredLabel: string;
       slides: readonly [HeroSlideCopy, HeroSlideCopy, HeroSlideCopy];
     };
+    /** The rows of cases of the entertainment tab. */
+    rows: Record<
+      'recent' | 'movies' | 'tv' | 'anime',
+      { title: string; subtitle: string }
+    > & { previousAria: string; nextAria: string };
     catalogSection: {
       title: string;
       subtitle: string;

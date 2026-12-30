@@ -15,6 +15,7 @@ import { PosterImage } from '@/components/shared/poster-image';
 import type { MediaGridViewMode } from '@/components/shared/virtualized-media-grid';
 import { toGame } from '@/lib/games/media-item';
 import type { Dictionary } from '@/lib/i18n/types';
+import type { GamePlatform } from '@/types/games';
 import type { EntryStatus, MediaType, UserEntryDTO } from '@/types/media';
 
 /** Pages added by one click: a book has hundreds of them. */
@@ -68,6 +69,19 @@ export const MEDIA_TYPE_BADGE_STYLES: Record<MediaFormat, string> = {
   book: 'border-format-book/35 bg-format-book-soft text-format-book',
   manga: 'border-format-manga/35 bg-format-manga-soft text-format-manga',
   game: 'border-format-game/35 bg-format-game-soft text-format-game',
+};
+
+export const PLATFORM_BADGE_STYLES: Record<GamePlatform, string> = {
+  playstation:
+    'border-platform-playstation/35 bg-platform-playstation-soft text-platform-playstation',
+  xbox:
+    'border-platform-xbox/35 bg-platform-xbox-soft text-platform-xbox',
+  nintendo:
+    'border-platform-nintendo/35 bg-platform-nintendo-soft text-platform-nintendo',
+  pc:
+    'border-platform-pc/35 bg-platform-pc-soft text-platform-pc',
+  multi:
+    'border-platform-multi/35 bg-platform-multi-soft text-platform-multi',
 };
 
 const FORMAT_DOT_CLASSES: Record<MediaFormat, string> = {

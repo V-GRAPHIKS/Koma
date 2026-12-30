@@ -8,12 +8,16 @@ import {
   type LibraryChangeHandler,
 } from '@/components/home/landing-library-button';
 import { LandingMediaDetails } from '@/components/home/landing-media-details';
-import { MEDIA_TYPE_BADGE_STYLES } from '@/components/library/entry-card';
+import {
+  MEDIA_TYPE_BADGE_STYLES,
+  PLATFORM_BADGE_STYLES,
+} from '@/components/library/entry-card';
 import {
   RemoveSavedButton,
   type RemoveMediaResult,
 } from '@/components/library/remove-saved-button';
 import { useI18n } from '@/components/providers/preferences-provider';
+import { useLocalizedTitles } from '@/components/shared/use-localized-titles';
 import { EmptySearchArt } from '@/components/shared/empty-search-art';
 import {
   EmptyStateArt,
@@ -104,6 +108,7 @@ const INITIAL_TYPES: Record<SiteSection, SearchFilterType> = {
   books: 'book',
 };
 const RECOMMENDATIONS_BATCH_SIZE = 6;
+const NO_ITEMS: UnifiedMediaItem[] = [];
 
 function getSearchCopy(t: Dictionary, section: SiteSection) {
   if (section === 'entertainment') {
@@ -207,7 +212,7 @@ export function MediaSearchBar({
   onAddMedia,
   onRemoveMedia,
   onLibraryChange,
-  recommendations = [],
+  recommendations: savedRecommendations = NO_ITEMS,
   isOpen,
   onOpenChange,
   hideTrigger = false,
@@ -240,7 +245,9 @@ export function MediaSearchBar({
   const [searchType, setSearchType] = useState<SearchFilterType>(initialType);
   const [shelf, setShelf] = useState<ShelfFilter>('all');
   const [platform, setPlatform] = useState<PlatformFilter>('all');
-  const [results, setResults] = useState<UnifiedMediaItem[]>([]);
+  const [foundItems, setResults] = useState<UnifiedMediaItem[]>([]);
+  const results = useLocalizedTitles(foundItems);
+  const recommendations = useLocalizedTitles(savedRecommendations);
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
@@ -254,7 +261,14 @@ export function MediaSearchBar({
     null,
   );
 
-  const foundUsers = useUserSearch(query, open && searchType === 'all');
+  // A filter means looking for a title, not for a person.
+  const isUnfiltered =
+    section === 'games'
+      ? platform === 'all'
+      : section === 'books'
+        ? shelf === 'all'
+        : searchType === 'all';
+  const foundUsers = useUserSearch(query, open && isUnfiltered);
 
   // Every opening starts from an empty box. Done on the `open` change itself,
   // because the parent can close the dialog without going through `setOpen`.
@@ -545,9 +559,17 @@ export function MediaSearchBar({
           </p>
           <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-ink-secondary">
             <span
-              className={`inline-flex h-5 shrink-0 items-center rounded border px-1.5 text-xs font-semibold leading-none whitespace-nowrap ${MEDIA_TYPE_BADGE_STYLES[getMediaFormat(item)]}`}
+              className={`inline-flex h-5 shrink-0 items-center rounded border px-1.5 text-xs font-semibold leading-none whitespace-nowrap ${
+                item.gamePlatform
+                  ? PLATFORM_BADGE_STYLES[item.gamePlatform]
+                  : MEDIA_TYPE_BADGE_STYLES[getMediaFormat(item)]
+              }`}
             >
-              {isManga(item) ? t.common.formats.manga : typeLabels[item.type]}
+              {item.gamePlatform
+                ? t.games.platforms[item.gamePlatform]
+                : isManga(item)
+                  ? t.common.formats.manga
+                  : typeLabels[item.type]}
             </span>
             {item.releaseYear ? (
               <span className="shrink-0 text-xs tabular-nums">

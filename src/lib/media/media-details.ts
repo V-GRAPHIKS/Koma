@@ -4,6 +4,7 @@ import {
   buildSignal as buildAniListSignal,
   sanitizeDescription,
 } from '@/lib/adapters/anilist.adapter';
+import { pickPortugalTitle } from '@/lib/media/titles.service';
 import { fetchBookDetails } from '@/lib/adapters/openlibrary.adapter';
 import {
   applyTmdbAuth,
@@ -112,7 +113,15 @@ const tmdbDetailsSchema = z.object({
         .array(
           z.object({
             iso_639_1: optionalText,
-            data: z.object({ overview: optionalText }).nullable().optional(),
+            iso_3166_1: optionalText,
+            data: z
+              .object({
+                overview: optionalText,
+                title: optionalText,
+                name: optionalText,
+              })
+              .nullable()
+              .optional(),
           }),
         )
         .optional(),
@@ -316,6 +325,29 @@ function pickTmdbOverview(
 }
 
 /**
+ * Without a title in Portugal, TMDB answers with the original one, which may
+ * be in any language: the English one is what the rest of the site shows.
+ */
+function pickTmdbTitle(
+  raw: TmdbDetails,
+  type: 'movie' | 'tv',
+  locale: Locale,
+): string | null {
+  const primary = cleanText(type === 'movie' ? raw.title : raw.name);
+  if (locale === 'en') {
+    return primary;
+  }
+  const english = raw.translations?.translations?.find(
+    (item) => item.iso_639_1 === 'en' && item.iso_3166_1 === 'US',
+  )?.data;
+  return (
+    pickPortugalTitle(raw.translations ?? {}) ??
+    cleanText(english?.title ?? english?.name) ??
+    primary
+  );
+}
+
+/**
  * `episode_run_time` is usually empty on TMDB and the latest episode is often a
  * long finale, so prefer the median of the first season.
  */
@@ -365,7 +397,7 @@ async function fetchTmdbDetails(
   }
 
   const raw = tmdbDetailsSchema.parse(await response.json());
-  const title = cleanText(type === 'movie' ? raw.title : raw.name);
+  const title = pickTmdbTitle(raw, type, locale);
   if (!title || raw.adult) {
     return null;
   }
@@ -582,7 +614,7 @@ export async function fetchMediaDetails(
     // Both catalogues use plain numbers, so the source tells them apart.
     return source === 'anilist'
       ? fetchAnimeDetails(externalId, locale, 'book')
-      : fetchBookDetails(externalId);
+      : fetchBookDetails(externalId, locale);
   }
   if (type === 'game') {
     return fetchSavedGame(externalId, source === 'steam' ? 'steam' : 'igdb');

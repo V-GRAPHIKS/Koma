@@ -8,6 +8,7 @@ import {
 import { useState } from 'react';
 import { EntryDetailModal } from '@/components/library/entry-detail-modal';
 import { useI18n } from '@/components/providers/preferences-provider';
+import { useLocalizedEntries } from '@/components/shared/use-localized-titles';
 import {
   CinemaStagger,
   CinemaStaggerItem,
@@ -53,12 +54,13 @@ const MEDAL_CLASSES = [
 ];
 
 export function ProfileHighlightsStrip({
-  highlights,
+  highlights: savedHighlights,
   isOwnProfile,
 }: ProfileHighlightsStripProps) {
   const { t } = useI18n();
   const [selectedHighlight, setSelectedHighlight] =
     useState<UserEntryDTO | null>(null);
+  const highlights = useLocalizedEntries(savedHighlights);
   const [isExpanded, setIsExpanded] = useState(false);
 
   if (highlights.length === 0 && !isOwnProfile) {

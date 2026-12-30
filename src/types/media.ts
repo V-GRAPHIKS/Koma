@@ -1,4 +1,5 @@
 import type { GameConsole } from '@/lib/games/consoles';
+import type { Locale } from '@/lib/i18n/types';
 import type { GamePlatform, PlatformFamily } from '@/types/games';
 
 export type MediaSource = 'tmdb' | 'anilist' | 'openlibrary' | 'steam' | 'igdb';
@@ -15,6 +16,8 @@ export interface UnifiedMediaItem {
   source: MediaSource;
   type: MediaType;
   title: string;
+  /** The title in each language, when it is already known. */
+  titles?: Partial<Record<Locale, string>>;
   originalTitle: string | null;
   posterUrl: string | null;
   releaseYear: number | null;

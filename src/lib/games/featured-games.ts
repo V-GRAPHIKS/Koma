@@ -5,9 +5,11 @@ import type {
   GameItem,
   GameSource,
 } from '@/types/games';
+import { getWeek, getWeeklyCacheLife, orderForWeek } from '@/lib/media/weekly';
 import type { GameConsole } from './consoles';
 import { PS4_CLASSICS } from './classics';
 import {
+  fetchGameArt,
   fetchGameDetails,
   fetchGames,
   fetchGameSearch,
@@ -32,6 +34,8 @@ const MOST_PLAYED_POOL = 90;
 const MOST_PLAYED_MIN_VOTES = 30;
 const MAX_MOST_PLAYED = 40;
 const BANNER_COUNT = 15;
+/** A few more, for the ones without a picture or a text. */
+const BANNER_CANDIDATES = 20;
 const RECENT_DAYS = 90;
 const MAX_RECENT = 24;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -72,38 +76,77 @@ export async function getClassicGames(): Promise<GameItem[]> {
   return [];
 }
 
-/** The first classics, with the wide picture and the texts that Steam has. */
+/** New and popular games in turn, starting with the new ones. */
+function pickBannerGames(
+  recent: readonly GameItem[],
+  popular: readonly GameItem[],
+  week: number,
+): GameItem[] {
+  const lists = [recent, popular].map((games) =>
+    orderForWeek(games, week, (game) => game.id),
+  );
+  const picked = new Map<string, GameItem>();
+  for (let index = 0; index < BANNER_CANDIDATES; index++) {
+    for (const list of lists) {
+      const game = list[index];
+      if (game) {
+        picked.set(game.id, game);
+      }
+    }
+  }
+  return [...picked.values()].slice(0, BANNER_CANDIDATES);
+}
+
+/** A slow Steam only takes away the texts in Portuguese. */
+async function getSteamBanners(steamIds: number[], locale: 'pt' | 'en') {
+  try {
+    return await fetchGameBanners(steamIds, locale);
+  } catch (error) {
+    logFailure('getGameBanners', error);
+    return new Map<string, { backdropUrl: string; summary: string }>();
+  }
+}
+
+/** What people talk about and play on IGDB, other games every week. */
 export async function getGameBanners(): Promise<GameBanner[]> {
   'use cache';
 
   try {
-    const classics = PS4_CLASSICS.slice(0, BANNER_COUNT);
-    const steamIds = classics.map((game) => Number(game.steamId));
-    const [games, pt, en] = await Promise.all([
-      fetchGames(classics.map((game) => game.id)),
-      fetchGameBanners(steamIds, 'pt'),
-      fetchGameBanners(steamIds, 'en'),
+    const now = new Date();
+    const games = pickBannerGames(
+      await getRecentGames(),
+      await getMostPlayedGames(),
+      getWeek(now),
+    );
+    const art = await fetchGameArt(games.map((game) => game.id));
+    const steamIds = [...art.values()].flatMap(({ steamId }) =>
+      steamId ? [Number(steamId)] : [],
+    );
+    const [pt, en] = await Promise.all([
+      getSteamBanners(steamIds, 'pt'),
+      getSteamBanners(steamIds, 'en'),
     ]);
     const banners = games.flatMap((game) => {
-      const steamId =
-        classics.find((classic) => classic.id === game.id)?.steamId ?? '';
-      const english = en.get(steamId);
-      return english
+      const found = art.get(game.id);
+      const steam = en.get(found?.steamId ?? '');
+      const backdropUrl = steam?.backdropUrl ?? found?.backdropUrl;
+      const summary = steam?.summary ?? found?.summary;
+      return backdropUrl && summary
         ? [
             {
               ...game,
-              backdropUrl: english.backdropUrl,
+              backdropUrl,
               summary: {
-                pt: pt.get(steamId)?.summary ?? english.summary,
-                en: english.summary,
+                pt: pt.get(found?.steamId ?? '')?.summary ?? summary,
+                en: summary,
               },
             },
           ]
         : [];
     });
     if (banners.length > 0) {
-      cacheLife('days');
-      return banners;
+      cacheLife(getWeeklyCacheLife(now));
+      return banners.slice(0, BANNER_COUNT);
     }
   } catch (error) {
     logFailure('getGameBanners', error);

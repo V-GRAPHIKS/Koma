@@ -117,6 +117,12 @@ function toDocs(values: readonly unknown[]): BookDoc[] {
 const HIDDEN_FROM_SHELVES =
   /erotic|yaoi|yuri|hentai|pornograph|sex instruction|explosives|\bnsfw\b/i;
 
+/** Fine on a shelf, but not as the first thing that a visitor sees. */
+const HIDDEN_FROM_BANNER =
+  /dark romance|smut|spicy|steamy|bondage|\brape\b|sexual abuse|sex crimes|self-mutilation|book_set/i;
+const MIN_BANNER_RATINGS = 25;
+const MAX_TITLE_LENGTH = 60;
+
 function toShelfDocs(values: readonly unknown[]): BookDoc[] {
   return toDocs(values).filter(
     (doc) =>
@@ -229,6 +235,107 @@ export async function fetchTrendingBooks(
     ),
   );
   return toShelfDocs(works).flatMap((doc) => normalizeBook(doc) ?? []);
+}
+
+export interface BannerCandidate {
+  id: string;
+  author: string;
+  year: number;
+  coverUrl: string;
+  /** From 1 to 5. */
+  rating: number | null;
+}
+
+/** The most wanted books of the week that suit the banner, one per author. */
+export async function fetchBannerCandidates(
+  limit: number,
+): Promise<BannerCandidate[]> {
+  const { works } = trendingResponseSchema.parse(
+    await fetchJson(
+      '/trending/weekly.json',
+      { limit: String(limit), fields: DOC_FIELDS },
+      NEW_BOOKS_TIMEOUT_MS,
+    ),
+  );
+  const byAuthor = new Map<string, BannerCandidate>();
+  for (const doc of toShelfDocs(works)) {
+    const book = normalizeBook(doc);
+    if (
+      book?.author &&
+      book.posterUrl &&
+      book.releaseYear &&
+      (doc.ratings_count ?? 0) >= MIN_BANNER_RATINGS &&
+      !HIDDEN_FROM_BANNER.test((doc.subject ?? []).join(' | ')) &&
+      !byAuthor.has(book.author)
+    ) {
+      byAuthor.set(book.author, {
+        id: book.externalId,
+        author: book.author,
+        year: book.releaseYear,
+        coverUrl: book.posterUrl,
+        rating: doc.ratings_average ?? null,
+      });
+    }
+  }
+  return [...byAuthor.values()];
+}
+
+const editionsSchema = z.object({
+  key: z.string(),
+  editions: z.object({
+    docs: z.array(
+      z.object({
+        title: z.string(),
+        language: z.array(z.string()).nullish(),
+      }),
+    ),
+  }),
+});
+const EDITION_LANGUAGES = { pt: 'por', en: 'eng' } as const;
+
+/** "Dune (Collector's Edition)" as "Dune". */
+export function cleanEditionTitle(title: string): string | null {
+  const cleaned = title
+    .replace(/\s*[([].*$/, '')
+    .replace(
+      /\s*(?:[-:–—.,]\s*)?(?:collector['’]s|deluxe|special|commemorative) edition.*$/i,
+      '',
+    )
+    .replace(/\s+-\s+edi[cç][aã]o.*$/i, '')
+    .trim();
+  return cleaned && cleaned.length <= MAX_TITLE_LENGTH ? cleaned : null;
+}
+
+/** The title of each book in a language, for the ones published in it. */
+export async function fetchBookTitles(
+  ids: readonly string[],
+  locale: 'pt' | 'en',
+): Promise<Map<string, string>> {
+  const { docs } = searchResponseSchema.parse(
+    await fetchJson(
+      '/search.json',
+      {
+        q: `key:(${ids.map((id) => `/works/OL${id}W`).join(' OR ')})`,
+        fields: 'key,editions,editions.title,editions.language',
+        lang: locale,
+        limit: String(ids.length),
+      },
+      NEW_BOOKS_TIMEOUT_MS,
+    ),
+  );
+  return new Map(
+    docs.flatMap((value) => {
+      const parsed = editionsSchema.safeParse(value);
+      const id = parsed.success
+        ? WORK_KEY_PATTERN.exec(parsed.data.key)?.[1]
+        : null;
+      const edition = parsed.data?.editions.docs[0];
+      const title =
+        edition?.language?.includes(EDITION_LANGUAGES[locale]) &&
+        cleanEditionTitle(edition.title);
+      return id && title ? [[id, title] as const] : [];
+    }),
+  );
 }
 
 const MONTHS = [
@@ -378,7 +485,10 @@ export function cleanBookDescription(
   return cleaned.length > 0 ? cleaned : null;
 }
 
-async function fetchDescription(externalId: string): Promise<string | null> {
+/** In English, almost always. Null when there is none. */
+export async function fetchDescription(
+  externalId: string,
+): Promise<string | null> {
   try {
     const { description } = workSchema.parse(
       await fetchJson(
@@ -402,14 +512,17 @@ async function fetchDescription(externalId: string): Promise<string | null> {
 
 export async function fetchBookDetails(
   externalId: string,
+  locale: 'pt' | 'en',
 ): Promise<MediaDetailsDTO | null> {
-  const [payload, overview] = await Promise.all([
+  const [payload, overview, titles] = await Promise.all([
     fetchJson(
       '/search.json',
       { q: `key:/works/OL${externalId}W`, fields: DOC_FIELDS, limit: '1' },
       TIMEOUT_MS,
     ),
     fetchDescription(externalId),
+    // The book is still worth showing with its original title.
+    fetchBookTitles([externalId], locale).catch(() => null),
   ]);
 
   const [doc] = toDocs(searchResponseSchema.parse(payload).docs);
@@ -422,7 +535,7 @@ export async function fetchBookDetails(
     externalId,
     source: 'openlibrary',
     type: 'book',
-    title: book.title,
+    title: titles?.get(externalId) ?? book.title,
     originalTitle: null,
     releaseYear: book.releaseYear,
     runtimeMinutes: null,

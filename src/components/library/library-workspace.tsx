@@ -39,6 +39,7 @@ import { useDialogScroll } from '@/components/shared/use-dialog-scroll';
 import { useFocusTrap } from '@/components/shared/use-focus-trap';
 import { useSearchAllPages } from '@/components/shared/use-search-all-pages';
 import { SectionTabs } from '@/components/shared/section-tabs';
+import { useLocalizedEntries } from '@/components/shared/use-localized-titles';
 import { LocaleControls } from '@/components/shared/locale-controls';
 import {
   VirtualizedMediaGrid,
@@ -945,28 +946,38 @@ export function LibraryWorkspace({
     }
   }, [profileUser.username, showErrorToast, t.library.messages.copyFailed]);
 
+  const localizedEntries = useLocalizedEntries(entries);
   const visibleEntries = useMemo(() => {
     const normalizedQuery = localQuery.trim().toLowerCase();
     // Sorted here too: a changed status moves the title to its new group.
-    const sorted = sortOption === 'status' ? groupByStatus(entries) : entries;
+    const sorted =
+      sortOption === 'status'
+        ? groupByStatus(localizedEntries)
+        : localizedEntries;
     if (!normalizedQuery) {
       return sorted;
     }
 
-    return sorted.filter((entry) =>
-      entry.media.title.toLowerCase().includes(normalizedQuery),
+    // Found by the title that shows and by the one that is saved.
+    const savedTitles = new Map(
+      entries.map((entry) => [entry.id, entry.media.title]),
     );
-  }, [entries, localQuery, sortOption]);
+    return sorted.filter((entry) =>
+      [entry.media.title, savedTitles.get(entry.id)].some((title) =>
+        title?.toLowerCase().includes(normalizedQuery),
+      ),
+    );
+  }, [entries, localizedEntries, localQuery, sortOption]);
 
   const selectedEntry = useMemo(
     () =>
       selectedEntryId
-        ? (entries.find((item) => item.id === selectedEntryId) ?? null)
+        ? (localizedEntries.find((item) => item.id === selectedEntryId) ?? null)
         : null,
-    [entries, selectedEntryId],
+    [localizedEntries, selectedEntryId],
   );
   const openBook = openBookId
-    ? (entries.find((entry) => entry.id === openBookId) ?? null)
+    ? (localizedEntries.find((entry) => entry.id === openBookId) ?? null)
     : null;
 
   const handleLoadMore = useCallback(() => {

@@ -1,5 +1,26 @@
 import { cacheLife } from 'next/cache';
-import { fetchBookScores } from '@/lib/adapters/openlibrary.adapter';
+import {
+  fetchBannerCandidates,
+  fetchBookScores,
+  fetchBookTitles,
+  fetchDescription,
+  type BannerCandidate,
+} from '@/lib/adapters/openlibrary.adapter';
+import { getWeek, getWeeklyCacheLife, orderForWeek } from '@/lib/media/weekly';
+
+const TRENDING_POOL = 100;
+const BANNER_COUNT = 10;
+/** A few more, for the ones without a text. */
+const BANNER_CANDIDATES = 16;
+const MAX_SUMMARY_LENGTH = 280;
+const RETRY_SOON = { stale: 60, revalidate: 60, expire: 3600 };
+
+function logFailure(scope: string, error: unknown): void {
+  console.error(
+    `[${scope}] Open Library failed:`,
+    error instanceof Error ? error.name : 'UnknownError',
+  );
+}
 
 /** A book on the banner. */
 export interface BookBanner {
@@ -15,7 +36,7 @@ export interface BookBanner {
 }
 
 /** Open Library has no summaries in Portuguese, so these are written here. */
-const BANNER_BOOKS: readonly Omit<BookBanner, 'coverUrl' | 'score'>[] = [
+const KNOWN_BOOKS: readonly Omit<BookBanner, 'coverUrl' | 'score'>[] = [
   {
     id: '893414',
     year: 1965,
@@ -121,27 +142,98 @@ const BANNER_BOOKS: readonly Omit<BookBanner, 'coverUrl' | 'score'>[] = [
   },
 ];
 
-/** Always the same books: only covers and scores depend on the catalogue. */
-export async function getBookBanners(): Promise<BookBanner[]> {
+type KnownBook = (typeof KNOWN_BOOKS)[number];
+
+/** The books that the examples of the page speak of, always the same. */
+export async function getKnownBooks(): Promise<BookBanner[]> {
   'use cache';
 
   try {
-    const found = await fetchBookScores(BANNER_BOOKS.map((book) => book.id));
+    const found = await fetchBookScores(KNOWN_BOOKS.map((book) => book.id));
     cacheLife('days');
-    return BANNER_BOOKS.map((book) => {
+    return KNOWN_BOOKS.map((book) => {
       const { coverUrl = null, rating = null } = found.get(book.id) ?? {};
       return { ...book, coverUrl, score: rating ? rating * 2 : null };
     });
   } catch (error) {
-    console.error(
-      '[getBookBanners] Open Library failed:',
-      error instanceof Error ? error.name : 'UnknownError',
-    );
-    cacheLife({ stale: 60, revalidate: 60, expire: 3600 });
-    return BANNER_BOOKS.map((book) => ({
+    logFailure('getKnownBooks', error);
+    cacheLife(RETRY_SOON);
+    return KNOWN_BOOKS.map((book) => ({
       ...book,
       coverUrl: null,
       score: null,
     }));
   }
+}
+
+/** The first sentences that fit, as the banner only shows two lines. */
+export function shortenSummary(text: string): string {
+  const line = text.replace(/\s+/g, ' ').trim();
+  if (line.length <= MAX_SUMMARY_LENGTH) {
+    return line;
+  }
+  const cut = line.slice(0, MAX_SUMMARY_LENGTH);
+  return `${cut.slice(0, cut.lastIndexOf(' '))}…`;
+}
+
+function toKnownBanner(
+  book: KnownBook,
+  { coverUrl, rating }: BannerCandidate,
+): BookBanner {
+  return { ...book, coverUrl, score: rating ? rating * 2 : null };
+}
+
+/**
+ * The most wanted books on Open Library, other ones every week. When it does
+ * not answer, the known books take their place.
+ */
+export async function getBookBanners(): Promise<BookBanner[]> {
+  'use cache';
+
+  try {
+    const now = new Date();
+    const candidates = orderForWeek(
+      await fetchBannerCandidates(TRENDING_POOL),
+      getWeek(now),
+      (book) => book.id,
+    ).slice(0, BANNER_CANDIDATES);
+    const ids = candidates.map((book) => book.id);
+    const en = await fetchBookTitles(ids, 'en');
+    const pt = await fetchBookTitles(ids, 'pt');
+
+    const banners: BookBanner[] = [];
+    // One at a time: Open Library asks for few requests per second.
+    for (const candidate of candidates) {
+      if (banners.length === BANNER_COUNT) {
+        break;
+      }
+      const known = KNOWN_BOOKS.find((book) => book.id === candidate.id);
+      if (known) {
+        banners.push(toKnownBanner(known, candidate));
+        continue;
+      }
+      const title = en.get(candidate.id);
+      const description = title ? await fetchDescription(candidate.id) : null;
+      if (title && description) {
+        const summary = shortenSummary(description);
+        banners.push({
+          id: candidate.id,
+          year: candidate.year,
+          author: candidate.author,
+          title: { pt: pt.get(candidate.id) ?? title, en: title },
+          summary: { pt: summary, en: summary },
+          coverUrl: candidate.coverUrl,
+          score: candidate.rating ? candidate.rating * 2 : null,
+        });
+      }
+    }
+    if (banners.length > 0) {
+      cacheLife(getWeeklyCacheLife(now));
+      return banners;
+    }
+  } catch (error) {
+    logFailure('getBookBanners', error);
+  }
+  cacheLife(RETRY_SOON);
+  return getKnownBooks();
 }

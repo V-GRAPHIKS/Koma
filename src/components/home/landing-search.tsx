@@ -2,12 +2,15 @@
 
 import { getMediaFormat } from '@/lib/books/manga';
 import { AnimatePresence, motion } from 'framer-motion';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { LandingMediaDetails } from '@/components/home/landing-media-details';
 import { useDialogKeyboard } from '@/components/home/use-dialog-keyboard';
 import { useReloadRotation } from '@/components/home/use-reload-rotation';
-import { MEDIA_TYPE_BADGE_STYLES } from '@/components/library/entry-card';
+import {
+  MEDIA_TYPE_BADGE_STYLES,
+  PLATFORM_BADGE_STYLES,
+} from '@/components/library/entry-card';
 import { useI18n } from '@/components/providers/preferences-provider';
 import { EmptySearchArt } from '@/components/shared/empty-search-art';
 import {
@@ -15,6 +18,7 @@ import {
   SPRING_MODAL,
 } from '@/components/shared/motion-primitives';
 import { PosterImage } from '@/components/shared/poster-image';
+import { useLocalizedTitles } from '@/components/shared/use-localized-titles';
 import {
   UserSearchResults,
   useUserSearch,
@@ -25,6 +29,7 @@ import {
   PLATFORM_FILTERS,
   type PlatformFilter,
 } from '@/lib/games/platforms';
+import { getTitleKey } from '@/lib/media/titles';
 import type { GameGenre, GameItem } from '@/types/games';
 import type { MediaType, UnifiedMediaItem } from '@/types/media';
 
@@ -53,9 +58,9 @@ interface SearchOutcome {
   failed: boolean;
 }
 
+const NO_ITEMS: never[] = [];
 const SEARCH_DEBOUNCE_MS = 300;
 const RECOMMENDATION_SET_SIZE = 6;
-const GAME_BADGE_STYLE = 'border-line-strong bg-elevated text-ink-secondary';
 
 function isGame(item: SearchItem): item is GameItem {
   return 'coverUrl' in item;
@@ -130,7 +135,7 @@ function FilterPills<T extends string>({
  */
 export function LandingSearch({
   section = 'entertainment',
-  recommendations = [],
+  recommendations = NO_ITEMS,
   onOpenGame,
   className = '',
 }: LandingSearchProps) {
@@ -162,6 +167,28 @@ export function LandingSearch({
   const [outcome, setOutcome] = useState<SearchOutcome | null>(null);
   const [selected, setSelected] = useState<UnifiedMediaItem | null>(null);
 
+  // Asked for only once the search is open.
+  const shownMedia = useMemo(
+    () =>
+      isOpen
+        ? [
+            ...(outcome?.items ?? []),
+            ...(recommendations as SearchItem[]),
+          ].filter((item): item is UnifiedMediaItem => !isGame(item))
+        : NO_ITEMS,
+    [isOpen, outcome, recommendations],
+  );
+  const localizedMedia = useLocalizedTitles(shownMedia);
+  const titles = useMemo(
+    () =>
+      new Map(localizedMedia.map((item) => [getTitleKey(item), item.title])),
+    [localizedMedia],
+  );
+  const localize = <T extends SearchItem>(item: T): T =>
+    isGame(item)
+      ? item
+      : { ...item, title: titles.get(getTitleKey(item)) ?? item.title };
+
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -171,10 +198,14 @@ export function LandingSearch({
   const current = outcome && outcome.key === requestKey ? outcome : null;
   const isSearching = requestKey !== null && current === null;
 
-  const foundUsers = useUserSearch(
-    query,
-    isOpen && section === 'entertainment' && filter === 'all',
-  );
+  // A filter means looking for a title, not for a person.
+  const isUnfiltered =
+    section === 'games'
+      ? platform === 'all' && genre === 'all'
+      : section === 'books'
+        ? shelf === 'all'
+        : filter === 'all';
+  const foundUsers = useUserSearch(query, isOpen && isUnfiltered);
 
   // The catalogue finds games by name only: these two filter what it found.
   const matchesGameFilters = (game: GameItem) =>
@@ -316,7 +347,10 @@ export function LandingSearch({
       };
     }
     return item.platform
-      ? { label: t.games.platforms[item.platform], style: GAME_BADGE_STYLE }
+      ? {
+          label: t.games.platforms[item.platform],
+          style: PLATFORM_BADGE_STYLES[item.platform],
+        }
       : null;
   };
 
@@ -330,7 +364,7 @@ export function LandingSearch({
           : 'sm:grid-cols-4'
       }`}
     >
-      {items.map((item) => {
+      {items.map(localize).map((item) => {
         const badge = getBadge(item);
         return (
           <li

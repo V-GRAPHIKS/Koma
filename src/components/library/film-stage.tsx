@@ -13,42 +13,17 @@ import {
   TrailerPlayer,
 } from '@/components/home/landing-media-details';
 import { useI18n } from '@/components/providers/preferences-provider';
-import { PosterImage } from '@/components/shared/poster-image';
+import { useLocalizedTitle } from '@/components/shared/use-localized-titles';
 import { translateGenre } from '@/lib/i18n/genres';
 import { getNoCover } from '@/lib/no-cover';
 import { getFilmCoverId } from '@/lib/media/film-cover';
 import { toLargeImage } from '@/lib/large-image';
-import type { MediaDetailsDTO, UserEntryMediaDTO } from '@/types/media';
-import { useMediaDetails } from './use-media-details';
-import '@/components/games/games.css';
+import type { MediaDetailsDTO, UnifiedMediaItem } from '@/types/media';
 
-function FilmCaseFront({ media }: { media: UserEntryMediaDTO }) {
-  const { t } = useI18n();
-  return (
-    <span
-      aria-hidden="true"
-      className="game-case-front"
-      data-format={media.type}
-    >
-      <span className="game-case-band">
-        <span>KOMA</span>
-        <span className="game-case-light uppercase">
-          {t.common.formats[media.type]}
-        </span>
-      </span>
-      <span className="game-case-art">
-        <PosterImage
-          src={media.posterUrl}
-          alt=""
-          seed={media.externalId}
-          fill
-          sizes="(min-width: 760px) 450px, 60vw"
-          className="object-cover"
-        />
-      </span>
-    </span>
-  );
-}
+/** One saved in the library, or one from the public pages. */
+type FilmMedia = Omit<UnifiedMediaItem, 'originalTitle' | 'overview'>;
+import { FilmCaseFront, FilmCaseSpine } from './film-case';
+import { useMediaDetails } from './use-media-details';
 
 /** The paper that comes on the left side of the case. */
 function Leaflet({
@@ -56,7 +31,7 @@ function Leaflet({
   details,
   isLoading,
 }: {
-  media: UserEntryMediaDTO;
+  media: FilmMedia;
   details: MediaDetailsDTO | null;
   isLoading: boolean;
 }) {
@@ -150,14 +125,16 @@ function Leaflet({
  * in the colour of its format, with a disc that plays the trailer.
  */
 export function FilmStage({
-  media,
+  media: item,
   onClosed,
   onLibraryChange,
 }: {
-  media: UserEntryMediaDTO;
+  media: FilmMedia;
   onClosed: () => void;
-  onLibraryChange: LibraryChangeHandler;
+  /** For the library page, which updates in place instead of reloading. */
+  onLibraryChange?: LibraryChangeHandler;
 }) {
+  const media = useLocalizedTitle(item);
   const { details, isLoading } = useMediaDetails(media.type, media.externalId);
   const [isPlaying, setIsPlaying] = useState(false);
   const stopPlaying = useCallback(() => setIsPlaying(false), []);
@@ -172,16 +149,7 @@ export function FilmStage({
         book={{ ...media, externalId: getFilmCoverId(media) }}
         origin="cover"
         caseFront={<FilmCaseFront media={media} />}
-        caseSpine={
-          <span
-            aria-hidden="true"
-            className="game-case-spine"
-            data-format={media.type}
-          >
-            <span className="game-case-spine-top" />
-            <span className="game-case-spine-title">{media.title}</span>
-          </span>
-        }
+        caseSpine={<FilmCaseSpine media={media} />}
         onClosed={onClosed}
         left={<Leaflet media={media} details={details} isLoading={isLoading} />}
         right={

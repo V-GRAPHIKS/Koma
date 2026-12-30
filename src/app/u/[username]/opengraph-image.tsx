@@ -116,7 +116,7 @@ function renderFallbackOgImage(): ImageResponse {
               fontWeight: 700,
             }}
           >
-            FILMES · SÉRIES · ANIME
+            FILMES · SÉRIES · ANIMES
           </div>
         </div>
 
@@ -200,14 +200,14 @@ export default async function OpenGraphImage({
   const formats = [
     { label: 'Filmes', count: stats.byType.movie, color: '#DF5B72' },
     { label: 'Séries', count: stats.byType.tv, color: '#5896F0' },
-    { label: 'Anime', count: stats.byType.anime, color: '#C084FC' },
+    { label: 'Animes', count: stats.byType.anime, color: '#C084FC' },
     { label: 'Jogos', count: stats.byType.game, color: '#4FC3B0' },
     {
       label: 'Livros',
       count: stats.byType.book - stats.mangaCount,
       color: '#A3C95B',
     },
-    { label: 'Mangá', count: stats.mangaCount, color: '#EE7FC4' },
+    { label: 'Mangás', count: stats.mangaCount, color: '#EE7FC4' },
   ];
 
   return new ImageResponse(

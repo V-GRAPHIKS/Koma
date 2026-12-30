@@ -301,7 +301,9 @@ export class TmdbAdapter implements MediaProviderAdapter {
           continue;
         }
 
-        const normalizedName = name?.trim() || `Season ${season_number}`;
+        const normalizedName =
+          name?.trim() ||
+          `${locale === 'pt' ? 'Temporada' : 'Season'} ${season_number}`;
         seasonsByNumber.set(season_number, {
           seasonNumber: season_number,
           name: normalizedName,

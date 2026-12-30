@@ -26,6 +26,10 @@ const FEW_RESULTS = 5;
 const MIN_VOTES = 5;
 /** `popularity_type`: on IGDB lists of any platform, and players on Steam. */
 const POPULARITY = { playing: 3, steamPlayers: 5 } as const;
+/** `artwork_type`: without a logo first, which the banner would repeat. */
+const BANNER_ART_TYPES = [2, 1];
+const MIN_BANNER_WIDTH = 1280;
+const MIN_BANNER_RATIO = 1.5;
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{6,20}$/;
 
 const IS_GAME = `cover != null & version_parent = null & game_type = (${GAME_TYPES})`;
@@ -121,6 +125,21 @@ const detailsSchema = itemSchema.extend({
       }),
     )
     .nullish(),
+});
+const artSchema = z.object({
+  id,
+  summary: z.string().nullish(),
+  artworks: z
+    .array(
+      picture.extend({
+        artwork_type: z.number().nullish(),
+        width: z.number().nullish(),
+        height: z.number().nullish(),
+      }),
+    )
+    .nullish(),
+  screenshots: z.array(picture).nullish(),
+  external_games: detailsSchema.shape.external_games,
 });
 const candidateSchema = z.object({
   id,
@@ -373,6 +392,65 @@ export async function fetchIdsBySteamId(
   return ids;
 }
 
+function findSteamId(
+  externalGames: z.infer<typeof detailsSchema>['external_games'],
+): string | null {
+  return (
+    externalGames?.find(
+      (entry) =>
+        entry.external_game_source === STEAM_SOURCE &&
+        /^[1-9]\d*$/.test(entry.uid ?? ''),
+    )?.uid ?? null
+  );
+}
+
+export interface GameArt {
+  backdropUrl: string | null;
+  summary: string | null;
+  steamId: string | null;
+}
+
+export function toGameArt(value: unknown): GameArt {
+  const data = artSchema.parse(value);
+  const wide = (data.artworks ?? []).filter(
+    ({ width, height }) =>
+      width &&
+      height &&
+      width >= MIN_BANNER_WIDTH &&
+      width / height >= MIN_BANNER_RATIO,
+  );
+  const art =
+    BANNER_ART_TYPES.flatMap((type) =>
+      wide.filter((candidate) => candidate.artwork_type === type),
+    )[0] ?? data.screenshots?.[0];
+  return {
+    backdropUrl: art ? imageUrl(art.image_id, '1080p') : null,
+    summary: data.summary?.trim() || null,
+    steamId: findSteamId(data.external_games),
+  };
+}
+
+/** The wide picture and the text of each game, by id. */
+export async function fetchGameArt(
+  ids: readonly string[],
+): Promise<Map<string, GameArt>> {
+  if (ids.length === 0) {
+    return new Map();
+  }
+  const values = await queryIgdb(
+    'games',
+    `fields summary,artworks.image_id,artworks.artwork_type,artworks.width,artworks.height,screenshots.image_id,external_games.uid,external_games.external_game_source; where id = (${ids}); limit ${ids.length};`,
+  );
+  return new Map(
+    values.flatMap((value) => {
+      const parsed = artSchema.safeParse(value);
+      return parsed.success
+        ? [[String(parsed.data.id), toGameArt(value)] as const]
+        : [];
+    }),
+  );
+}
+
 function pickVideo(
   videos: readonly { name?: string | null; video_id: string }[],
 ): string | null {
@@ -402,11 +480,6 @@ export function toGameDetails(value: unknown): {
     }));
   const pegi = data.age_ratings?.find((rating) => rating.organization === PEGI)
     ?.rating_category?.rating;
-  const steam = data.external_games?.find(
-    (entry) =>
-      entry.external_game_source === STEAM_SOURCE &&
-      /^[1-9]\d*$/.test(entry.uid ?? ''),
-  );
 
   return {
     details: {
@@ -433,7 +506,7 @@ export function toGameDetails(value: unknown): {
       images,
       creditUrl: data.url ?? null,
     },
-    steamId: steam?.uid ?? null,
+    steamId: findSteamId(data.external_games),
   };
 }
 

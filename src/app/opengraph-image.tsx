@@ -167,7 +167,7 @@ export default function OpenGraphImage() {
                     backgroundColor: '#C084FC',
                   }}
                 />
-                <span>Anime</span>
+                <span>Animes</span>
               </div>
             </div>
 

@@ -150,7 +150,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       markPlayedAriaPrefix: 'Marcar como jogado:',
       emptyTitle: 'Ainda não tens jogos',
       emptyHint: 'Começa a coleção com uma destas caixas ou procura o que andas a jogar.',
-      searchPlaceholder: 'Pesquisar jogos…',
+      searchPlaceholder: 'Pesquisar jogos ou utilizadores…',
       searchAria: 'Pesquisa de jogos',
       searchHint: 'Escreve pelo menos 2 caracteres e escolhe um jogo para abrir a caixa.',
       classicsTitle: 'Os grandes da PS4',
@@ -273,7 +273,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       title: 'Livros em destaque',
       subtitle:
         'Romances, mangá, programação, culinária e muito mais. Escolhe uma lombada para abrir o livro.',
-      searchPlaceholder: 'Pesquisar livros, mangás ou autores…',
+      searchPlaceholder: 'Pesquisar livros, mangás, autores ou utilizadores…',
       searchAria: 'Pesquisa de livros',
       searchHint: 'Escreve pelo menos 2 letras do título ou do autor.',
       shelfAria: 'Estante de livros',
@@ -407,6 +407,27 @@ export const dictionaries: Record<Locale, Dictionary> = {
               'Funcionários com as memórias do trabalho separadas das da vida pessoal, num thriller frio e inquietante.',
           },
         ],
+      },
+      rows: {
+        previousAria: 'Títulos anteriores',
+        nextAria: 'Títulos seguintes',
+        recent: {
+          title: 'Acabados de estrear',
+          subtitle:
+            'Os filmes, séries e animes mais recentes de que toda a gente fala.',
+        },
+        movies: {
+          title: 'Filmes do momento',
+          subtitle: 'Os mais vistos e procurados esta semana.',
+        },
+        tv: {
+          title: 'Séries do momento',
+          subtitle: 'As mais vistas e procuradas esta semana.',
+        },
+        anime: {
+          title: 'Animes do momento',
+          subtitle: 'Os que estão a dar que falar agora.',
+        },
       },
       catalogSection: {
         title: 'Assim fica a tua biblioteca',
@@ -1413,7 +1434,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       markPlayedAriaPrefix: 'Mark as played:',
       emptyTitle: 'No games yet',
       emptyHint: 'Start your collection with one of these cases or search for what you are playing.',
-      searchPlaceholder: 'Search games…',
+      searchPlaceholder: 'Search games or users…',
       searchAria: 'Game search',
       searchHint: 'Type at least 2 characters and pick a game to open its case.',
       classicsTitle: 'PS4 greats',
@@ -1536,7 +1557,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       title: 'Featured books',
       subtitle:
         'Novels, mangas, programming, cooking and much more. Pick a spine to open the book.',
-      searchPlaceholder: 'Search books, mangas or authors…',
+      searchPlaceholder: 'Search books, mangas, authors or users…',
       searchAria: 'Book search',
       searchHint: 'Type at least 2 letters of the title or author.',
       shelfAria: 'Bookshelf',
@@ -1670,6 +1691,27 @@ export const dictionaries: Record<Locale, Dictionary> = {
               'Office workers whose work memories are split from their private lives, in a cold and unsettling thriller.',
           },
         ],
+      },
+      rows: {
+        previousAria: 'Previous titles',
+        nextAria: 'Next titles',
+        recent: {
+          title: 'Just released',
+          subtitle:
+            'The latest movies, series and animes everyone is talking about.',
+        },
+        movies: {
+          title: 'Trending movies',
+          subtitle: 'The most watched and searched this week.',
+        },
+        tv: {
+          title: 'Trending series',
+          subtitle: 'The most watched and searched this week.',
+        },
+        anime: {
+          title: 'Trending animes',
+          subtitle: 'The ones everyone is talking about now.',
+        },
       },
       catalogSection: {
         title: 'This is what your library looks like',

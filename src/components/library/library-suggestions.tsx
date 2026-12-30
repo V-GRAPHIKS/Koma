@@ -1,6 +1,7 @@
 import { MediaImage } from '@/components/shared/media-image';
 import { pickRotationSet } from '@/components/home/use-reload-rotation';
 import { useI18n } from '@/components/providers/preferences-provider';
+import { useLocalizedTitles } from '@/components/shared/use-localized-titles';
 import type { UnifiedMediaItem } from '@/types/media';
 import { buildMediaKey } from './media-search-bar';
 
@@ -19,7 +20,7 @@ export function countSuggestionSets(poolLength: number): number {
  * until the set for this page load is known.
  */
 export function LibrarySuggestions({
-  pool,
+  pool: savedPool,
   setIndex,
   addingKeys,
   onAdd,
@@ -32,6 +33,7 @@ export function LibrarySuggestions({
   onOpenDetails: (item: UnifiedMediaItem) => void;
 }) {
   const { t } = useI18n();
+  const pool = useLocalizedTitles(savedPool);
 
   if (pool.length === 0) {
     return null;

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { EntryCard, getWatchingLabel } from '@/components/library/entry-card';
 import { EntryDetailModal } from '@/components/library/entry-detail-modal';
 import { useI18n } from '@/components/providers/preferences-provider';
+import { useLocalizedEntries } from '@/components/shared/use-localized-titles';
 import {
   EmptyStateArt,
   SlidingTabPill,
@@ -294,15 +295,19 @@ export function PublicLibrarySection({
     username,
   ]);
 
+  const localizedEntries = useLocalizedEntries(entries);
   const visibleEntries = useMemo(() => {
     const query = localSearch.trim().toLowerCase();
     if (!query) {
-      return entries;
+      return localizedEntries;
     }
-    return entries.filter((entry) =>
-      entry.media.title.toLowerCase().includes(query),
+    // Found by the title that shows and by the one that is saved.
+    return localizedEntries.filter((entry, index) =>
+      [entry.media.title, entries[index].media.title].some((title) =>
+        title.toLowerCase().includes(query),
+      ),
     );
-  }, [entries, localSearch]);
+  }, [entries, localizedEntries, localSearch]);
 
   useSearchAllPages({
     query: localSearch,

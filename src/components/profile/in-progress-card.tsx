@@ -1,6 +1,7 @@
 'use client';
 
 import { useI18n } from '@/components/providers/preferences-provider';
+import { useLocalizedEntries } from '@/components/shared/use-localized-titles';
 import { PosterImage } from '@/components/shared/poster-image';
 import { isManga } from '@/lib/books/manga';
 import type { UserEntryDTO } from '@/types/media';
@@ -72,7 +73,12 @@ function InProgressTitle({ entry }: { entry: UserEntryDTO }) {
 }
 
 /** One title to watch, one to read and one to play, over the profile photo. */
-export function InProgressCard({ entries }: { entries: UserEntryDTO[] }) {
+export function InProgressCard({
+  entries: savedEntries,
+}: {
+  entries: UserEntryDTO[];
+}) {
+  const entries = useLocalizedEntries(savedEntries);
   const { t } = useI18n();
   return (
     <section

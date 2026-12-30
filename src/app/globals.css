@@ -41,6 +41,18 @@
   --format-game: #4FC3B0;
   --format-game-soft: rgba(79, 195, 176, 0.14);
 
+  /* Where a game is played: none repeats the colour of a format above. */
+  --platform-playstation: #3FC8F0;
+  --platform-playstation-soft: rgba(63, 200, 240, 0.14);
+  --platform-xbox: #46C05F;
+  --platform-xbox-soft: rgba(70, 192, 95, 0.14);
+  --platform-nintendo: #FF7A45;
+  --platform-nintendo-soft: rgba(255, 122, 69, 0.14);
+  --platform-pc: #B8C0CC;
+  --platform-pc-soft: rgba(184, 192, 204, 0.14);
+  --platform-multi: #F0D84A;
+  --platform-multi-soft: rgba(240, 216, 74, 0.14);
+
   --status-completed: #34D399;
   --status-completed-soft: rgba(52, 211, 153, 0.14);
   --status-watching: #22D3EE;
@@ -110,6 +122,16 @@
   --color-format-manga-soft: var(--format-manga-soft);
   --color-format-game: var(--format-game);
   --color-format-game-soft: var(--format-game-soft);
+  --color-platform-playstation: var(--platform-playstation);
+  --color-platform-playstation-soft: var(--platform-playstation-soft);
+  --color-platform-xbox: var(--platform-xbox);
+  --color-platform-xbox-soft: var(--platform-xbox-soft);
+  --color-platform-nintendo: var(--platform-nintendo);
+  --color-platform-nintendo-soft: var(--platform-nintendo-soft);
+  --color-platform-pc: var(--platform-pc);
+  --color-platform-pc-soft: var(--platform-pc-soft);
+  --color-platform-multi: var(--platform-multi);
+  --color-platform-multi-soft: var(--platform-multi-soft);
 
   --color-status-completed: var(--status-completed);
   --color-status-completed-soft: var(--status-completed-soft);

@@ -9,6 +9,8 @@ import {
   ANILIST_ID_TO_SHOWCASE_ID,
   TMDB_SHOWCASE_TARGETS,
 } from '@/lib/showcase/showcase-sources';
+import { getTitleKey } from '@/lib/media/titles';
+import { getTitles } from '@/lib/media/titles.service';
 import type { UnifiedMediaItem } from '@/types/media';
 
 export type ShowcaseMediaId =
@@ -57,6 +59,8 @@ export interface HeroShowcaseItem {
   /** English synopsis. */
   synopsis: string;
   synopsisPt: string | null;
+  /** The title in Portugal, when it is another one. */
+  titlePt?: string;
   posterUrl: string;
   backdropUrl: string;
 }
@@ -987,7 +991,19 @@ async function getTrendingPool(): Promise<HeroShowcaseItem[]> {
   cacheLife('hours');
 
   try {
-    return await fetchHeroShowcasePoolUncached(TRENDING_POOL_MAX_ITEMS);
+    const pool = await fetchHeroShowcasePoolUncached(TRENDING_POOL_MAX_ITEMS);
+    const { titles } = await getTitles(heroPoolToUnifiedMediaItems(pool), 'pt');
+    return pool.map((item) => ({
+      ...item,
+      titlePt:
+        titles[
+          getTitleKey({
+            source: 'tmdb',
+            type: item.formatKey,
+            externalId: item.externalId,
+          })
+        ],
+    }));
   } catch {
     return [];
   }
@@ -1025,6 +1041,7 @@ export function heroPoolToUnifiedMediaItems(
     source: item.source === 'AniList' ? 'anilist' : 'tmdb',
     type: item.formatKey,
     title: item.title,
+    ...(item.titlePt ? { titles: { pt: item.titlePt } } : {}),
     originalTitle: null,
     posterUrl: item.posterUrl,
     releaseYear: item.releaseYear,

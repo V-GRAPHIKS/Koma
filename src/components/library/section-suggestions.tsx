@@ -9,6 +9,7 @@ import {
 } from '@/components/games/game-case-front';
 import { pickRotationSet } from '@/components/home/use-reload-rotation';
 import { useI18n } from '@/components/providers/preferences-provider';
+import { useLocalizedTitles } from '@/components/shared/use-localized-titles';
 import { isManga } from '@/lib/books/manga';
 import { toGame } from '@/lib/games/media-item';
 import type { SiteSection, UnifiedMediaItem } from '@/types/media';
@@ -119,7 +120,7 @@ function SuggestionShelf({
   onOpen,
 }: SectionSuggestionsProps) {
   const { t } = useI18n();
-  const items = use(pool);
+  const items = useLocalizedTitles(use(pool));
 
   if (items.length === 0) {
     return null;

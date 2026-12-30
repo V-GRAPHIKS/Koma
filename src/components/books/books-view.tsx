@@ -9,6 +9,7 @@ import { LandingSearch } from '@/components/home/landing-search';
 import { useI18n } from '@/components/providers/preferences-provider';
 import { SiteFooter } from '@/components/shared/site-footer';
 import { SiteHeader } from '@/components/shared/site-header';
+import { useLocalizedTitles } from '@/components/shared/use-localized-titles';
 import type { BookBanner } from '@/lib/books/banner-books';
 import { BOOKS_IN_LIBRARY } from '@/lib/books/library-support';
 import type { NewBook } from '@/lib/adapters/openlibrary.adapter';
@@ -33,7 +34,8 @@ function renderBookBackdrop({ posterUrl }: HeroSlide): ReactNode {
     return null;
   }
   return (
-    <>
+    // Grows from where the book is, so that it is never cut off.
+    <div className="animate-ken-burns absolute inset-0 origin-[72%_45%]">
       <MediaImage
         src={posterUrl}
         alt=""
@@ -51,7 +53,7 @@ function renderBookBackdrop({ posterUrl }: HeroSlide): ReactNode {
           className="object-cover"
         />
       </span>
-    </>
+    </div>
   );
 }
 
@@ -78,14 +80,17 @@ function ShelfDemo({ banners }: { banners: readonly BookBanner[] }) {
 
 export function BooksView({
   banners,
-  newBooks,
-  featuredBooks,
+  knownBooks,
+  newBooks: newBookItems,
+  featuredBooks: featuredBookItems,
   searchSuggestions,
   heroCtaSlot,
   headerNavSlot,
   finalCtaSlot,
 }: {
   banners: BookBanner[];
+  /** For the examples of how the library works. */
+  knownBooks: BookBanner[];
   newBooks: NewBook[];
   featuredBooks: UnifiedMediaItem[];
   /** Books and manga in turn. */
@@ -95,6 +100,8 @@ export function BooksView({
   finalCtaSlot: ReactNode;
 }) {
   const { locale, t } = useI18n();
+  const newBooks = useLocalizedTitles(newBookItems);
+  const featuredBooks = useLocalizedTitles(featuredBookItems);
   const [opened, setOpened] = useState<OpenedBook | null>(null);
   const close = useCallback(() => setOpened(null), []);
 
@@ -118,7 +125,7 @@ export function BooksView({
     posterUrl ? [posterUrl] : [],
   );
   const getDemoTitle = (id: string) => {
-    const book = banners.find((candidate) => candidate.id === id);
+    const book = knownBooks.find((candidate) => candidate.id === id);
     return {
       title: book?.title[locale] ?? '',
       year: book?.year ?? 0,
@@ -220,7 +227,7 @@ export function BooksView({
           subtitle={t.books.howItWorks.subtitle}
           items={t.books.howItWorks.items}
           canSave={BOOKS_IN_LIBRARY}
-          fourthDemo={<ShelfDemo banners={banners} />}
+          fourthDemo={<ShelfDemo banners={knownBooks} />}
           examples={{
             query: 'Dune',
             search: getDemoTitle('893414'),
