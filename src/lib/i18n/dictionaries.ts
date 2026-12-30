@@ -2432,7 +2432,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         ofTotal: 'of total',
         moviesWatched: 'Movies watched',
         moviesOf: 'of',
-        seriesWatched: 'Series & animes',
+        seriesWatched: 'Series & animes watched',
         episodeSingular: 'episode watched',
         episodePlural: 'episodes watched',
         gamesPlayed: 'Games played',
