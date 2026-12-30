@@ -1,3 +1,5 @@
+import type { GameConsole } from '@/lib/games/consoles';
+
 /** A maker of consoles, or the computer. `other` is any other maker. */
 export type PlatformFamily =
   | 'playstation'
@@ -42,6 +44,8 @@ export interface GameItem {
   platform?: GamePlatform | null;
   /** Everywhere it can be played. */
   platforms?: PlatformFamily[];
+  /** The case it shows in. Null and missing as in `platform`. */
+  console?: GameConsole | null;
 }
 
 /** A game on the banner. */

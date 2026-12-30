@@ -46,6 +46,7 @@ describe('toGameItem', () => {
       genres: ['action', 'adventure', 'puzzle'],
       platform: 'nintendo',
       platforms: ['nintendo'],
+      console: 'switch',
     });
   });
 

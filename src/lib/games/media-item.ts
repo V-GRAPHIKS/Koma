@@ -16,6 +16,7 @@ export function toMediaItem(game: GameItem): UnifiedMediaItem {
     author: game.studio,
     gamePlatform: game.platform,
     gamePlatforms: game.platforms,
+    gameConsole: game.console,
   };
 }
 
@@ -31,6 +32,7 @@ export function toGame(
     | 'author'
     | 'gamePlatform'
     | 'gamePlatforms'
+    | 'gameConsole'
   >,
 ): GameItem | null {
   return media.posterUrl
@@ -44,6 +46,7 @@ export function toGame(
         playerScore: null,
         platform: media.gamePlatform,
         platforms: media.gamePlatforms,
+        console: media.gameConsole,
       }
     : null;
 }

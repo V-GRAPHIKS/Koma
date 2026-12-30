@@ -2,7 +2,7 @@ import { ImageResponse } from 'next/og';
 import { KOMA_MARK_PATHS } from '@/components/shared/koma-mark-paths';
 import { resolveSiteUrl } from '@/lib/site-url';
 
-export const alt = 'Koma — Filmes, séries e anime num só sítio';
+export const alt = 'Koma — Filmes, séries e animes num só sítio';
 export const size = {
   width: 1200,
   height: 630,
@@ -91,7 +91,7 @@ export default function OpenGraphImage() {
               lineHeight: 1.06,
             }}
           >
-            Os teus filmes, séries e anime, num só sítio.
+            Os teus filmes, séries e animes, num só sítio.
           </div>
           <div
             style={{

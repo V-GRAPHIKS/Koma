@@ -2,7 +2,11 @@ import { z } from 'zod';
 import type { GameDetails, GameItem } from '@/types/games';
 import { toGameGenres } from './genres';
 import { queryIgdb } from './igdb-client';
-import { getFirstPlatform, getPlatformFamilies } from './platforms';
+import {
+  getFirstConsole,
+  getFirstPlatform,
+  getPlatformFamilies,
+} from './platforms';
 
 const IMAGE_URL = 'https://images.igdb.com/igdb/image/upload';
 /**
@@ -176,6 +180,7 @@ export function toGameItem(value: unknown): GameItem | null {
     genres: toGameGenres(item.genres ?? [], item.themes ?? []),
     platform: getFirstPlatform(item.release_dates ?? [], item.platforms ?? []),
     platforms: getPlatformFamilies(item.platforms ?? []),
+    console: getFirstConsole(item.release_dates ?? [], item.platforms ?? []),
   };
 }
 

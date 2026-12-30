@@ -3,9 +3,9 @@ import type {
   GameBanner,
   GameDetails,
   GameItem,
-  GamePlatform,
   GameSource,
 } from '@/types/games';
+import type { GameConsole } from './consoles';
 import { PS4_CLASSICS } from './classics';
 import {
   fetchGameDetails,
@@ -161,15 +161,15 @@ export async function searchGames(query: string): Promise<GameItem[]> {
 }
 
 /** By IGDB id. Failures throw, so they are never cached. */
-export async function getGamePlatforms(
+export async function getGameConsoles(
   ids: string[],
-): Promise<Record<string, GamePlatform | null>> {
+): Promise<Record<string, GameConsole | null>> {
   'use cache';
 
   cacheLife('days');
   const games = await fetchGames(ids);
   return Object.fromEntries(
-    games.map((game) => [game.id, game.platform ?? null]),
+    games.map((game) => [game.id, game.console ?? null]),
   );
 }
 

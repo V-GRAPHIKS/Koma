@@ -15,7 +15,7 @@ import {
 
 export const metadata: Metadata = {
   title: dictionaries.pt.pageTitles.register,
-  description: 'Cria uma conta grátis para guardares filmes, séries e anime.',
+  description: 'Cria uma conta grátis para guardares filmes, séries e animes.',
 };
 
 function AuthSplitSkeleton() {

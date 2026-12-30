@@ -117,7 +117,7 @@ export async function generateMetadata({
   } catch {
     return {
       title: dictionaries.pt.pageTitles.profile,
-      description: 'Biblioteca de filmes, séries e anime.',
+      description: 'Biblioteca de filmes, séries e animes.',
     };
   }
 }

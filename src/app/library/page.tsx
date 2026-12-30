@@ -22,7 +22,7 @@ import { findPublicUserByUsername } from '@/lib/users/profile.service';
 
 export const metadata: Metadata = {
   title: dictionaries.pt.pageTitles.library,
-  description: 'Os teus filmes, séries e anime no Koma.',
+  description: 'Os teus filmes, séries e animes no Koma.',
 };
 
 function LibraryLoadingFallback() {

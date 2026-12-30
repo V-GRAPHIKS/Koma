@@ -138,7 +138,7 @@ function renderFallbackOgImage(): ImageResponse {
               color: '#B4B6C2',
             }}
           >
-            Acompanha filmes, séries e anime num único estúdio editorial.
+            Acompanha filmes, séries e animes num único estúdio editorial.
           </div>
         </div>
 

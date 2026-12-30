@@ -52,7 +52,7 @@ describe('getFirstPlatform', () => {
     ).toBe('multi');
   });
 
-  it('keeps consoles of other makers apart, without a case of their own', () => {
+  it('keeps consoles of other makers apart', () => {
     expect(getPlatformFamilies([DREAMCAST])).toEqual(['other']);
     expect(getFirstPlatform([], [DREAMCAST])).toBeNull();
     expect(getFirstPlatform([], [DREAMCAST, PS4])).toBe('multi');

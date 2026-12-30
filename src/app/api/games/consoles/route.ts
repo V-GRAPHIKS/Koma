@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server';
 import { z } from 'zod';
 import { formatZodError, jsonError, jsonOk } from '@/lib/api-response';
-import { getGamePlatforms } from '@/lib/games/featured-games';
+import { getGameConsoles } from '@/lib/games/featured-games';
 import {
   checkRateLimit,
   getClientIp,
@@ -20,7 +20,7 @@ const CACHE_CONTROL_OK =
 /** Where each game first came out, for the cases of the library. */
 export async function GET(request: NextRequest) {
   const rateLimit = checkRateLimit(
-    `game-platforms:${getClientIp(request.headers)}`,
+    `game-consoles:${getClientIp(request.headers)}`,
     RATE_LIMIT_PRESETS.search,
   );
   if (!rateLimit.allowed) {
@@ -40,14 +40,14 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const platforms = await getGamePlatforms(parsed.data.ids.split(','));
+    const consoles = await getGameConsoles(parsed.data.ids.split(','));
     return jsonOk(
-      { platforms },
+      { consoles },
       { status: 200, headers: { 'Cache-Control': CACHE_CONTROL_OK } },
     );
   } catch (error) {
     console.error(
-      '[GET /api/games/platforms] Upstream error:',
+      '[GET /api/games/consoles] Upstream error:',
       error instanceof Error ? error.name : 'UnknownError',
     );
     return jsonError(

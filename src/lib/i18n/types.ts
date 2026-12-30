@@ -1,3 +1,4 @@
+import type { OtherCase } from '@/lib/games/consoles';
 import type { GameGenre, GamePlatform } from '@/types/games';
 import type { SiteSection } from '@/types/media';
 
@@ -174,8 +175,8 @@ export interface Dictionary {
     /** The source of the data, linked from the leaflet. */
     credit: string;
     footerCredit: string;
-    /** Printed on the case. */
-    multiplatform: string;
+    /** Printed on the cases that are not of one console. */
+    cases: Record<OtherCase, string>;
     platformFilterAria: string;
     genreFilterAria: string;
     allGenres: string;

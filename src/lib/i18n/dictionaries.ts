@@ -180,7 +180,14 @@ export const dictionaries: Record<Locale, Dictionary> = {
       },
       credit: 'Dados do jogo: IGDB.com',
       footerCredit: 'Jogos e capas com dados do IGDB.com e da Steam. As marcas e as capas pertencem aos seus donos.',
-      multiplatform: 'Multiplataforma',
+      cases: {
+        arcade: 'Arcada',
+        computer: 'Computador clássico',
+        mobile: 'Telemóvel',
+        web: 'Navegador',
+        other: 'Outra consola',
+        multi: 'Multiplataforma',
+      },
       platformFilterAria: 'Filtrar por plataforma',
       genreFilterAria: 'Filtrar por categoria',
       allGenres: 'Todas as categorias',
@@ -324,7 +331,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       navSignIn: 'Entrar',
       navRegister: 'Criar conta',
       navOpenLibrary: 'Abrir biblioteca',
-      titleBefore: 'Os teus filmes, séries e anime,',
+      titleBefore: 'Os teus filmes, séries e animes,',
       titleAccent: 'num só sítio',
       titleAfter: '.',
       subtitle:
@@ -336,7 +343,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       ctaSecondaryAuthPrivatePrefix: 'Perfil privado',
       search: {
         triggerPlaceholder: 'Pesquisar filmes, séries, animes ou utilizadores…',
-        dialogAria: 'Pesquisa de filmes, séries e anime',
+        dialogAria: 'Pesquisa de filmes, séries e animes',
         hint: 'Escreve pelo menos 2 caracteres e escolhe um título para ver toda a informação.',
         back: 'Voltar aos resultados',
         libraryRemove: '✓ Na biblioteca · Remover',
@@ -477,7 +484,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         termsLink: 'Termos',
         supportLink: 'Suporte',
         attribution:
-          'Filmes e séries com dados do TMDB, anime com dados do AniList. Este produto usa a API do TMDB, mas não é aprovado nem certificado pelo TMDB.',
+          'Filmes e séries com dados do TMDB, animes com dados do AniList. Este produto usa a API do TMDB, mas não é aprovado nem certificado pelo TMDB.',
       },
     },
     auth: {
@@ -486,7 +493,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       panelTitleAccent: 'o episódio em que ficaste',
       panelTitleAfter: '.',
       panelDescription:
-        'Filmes, séries e anime na mesma biblioteca, com as tuas notas e o teu progresso.',
+        'Filmes, séries e animes na mesma biblioteca, com as tuas notas e o teu progresso.',
       password: {
         showPasswordAria: 'Mostrar palavra-passe',
         hidePasswordAria: 'Ocultar palavra-passe',
@@ -645,9 +652,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
         sections: {
           entertainment: {
             button: 'Limpar séries',
-            title: 'Limpar filmes, séries e anime?',
+            title: 'Limpar filmes, séries e animes?',
             warning:
-              'Todos os filmes, séries e anime da tua biblioteca são removidos, com as notas, as críticas, o progresso e os favoritos. O resto da biblioteca fica como está. Não é possível voltar atrás.',
+              'Todos os filmes, séries e animes da tua biblioteca são removidos, com as notas, as críticas, o progresso e os favoritos. O resto da biblioteca fica como está. Não é possível voltar atrás.',
           },
           games: {
             button: 'Limpar jogos',
@@ -684,14 +691,14 @@ export const dictionaries: Record<Locale, Dictionary> = {
         spotlightTitle: 'Pesquisar',
         emptyTitle: 'Procura um filme, série ou anime',
         emptyHint:
-          'Escreve pelo menos 2 caracteres para procurar filmes, séries ou anime e adicionar diretamente à tua biblioteca.',
+          'Escreve pelo menos 2 caracteres para procurar filmes, séries ou animes e adicionar diretamente à tua biblioteca.',
         quickTipsLabel: 'Sugestões rápidas',
         recommendationsTitle: 'Sugestões para ti',
         recommendationsRefresh: 'Mais sugestões',
         recommendationsRefreshAria: 'Mostrar outras 6 recomendações',
         recommendationsSearchHint:
           'Ou escreve pelo menos 2 letras para pesquisar.',
-        inputAria: 'Pesquisar filmes, séries e anime',
+        inputAria: 'Pesquisar filmes, séries e animes',
         shortcutHint: 'Atalho rápido de pesquisa',
         searching: 'A pesquisar…',
         typeGroupAria: 'Filtrar formato na pesquisa',
@@ -881,7 +888,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       bio: {
         label: 'Biografia (opcional)',
         placeholder:
-          'ex.: cinema asiático, séries de ficção científica e anime da temporada…',
+          'ex.: cinema asiático, séries de ficção científica e animes da temporada…',
         hint: 'Até 160 caracteres. Aparece no topo do teu perfil.',
         previewEmpty: 'Sem biografia definida.',
         tooLongError: 'A biografia não pode exceder 160 caracteres.',
@@ -1100,7 +1107,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         ofTotal: 'do total',
         moviesWatched: 'Filmes vistos',
         moviesOf: 'de',
-        seriesWatched: 'Séries e anime vistos',
+        seriesWatched: 'Séries e animes vistos',
         episodeSingular: 'episódio visto',
         episodePlural: 'episódios vistos',
         gamesPlayed: 'Jogos jogados',
@@ -1110,7 +1117,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         mangaRead: 'Mangás lidos',
         chapterSingular: 'capítulo lido',
         chapterPlural: 'capítulos lidos',
-        manga: 'Mangá',
+        manga: 'Mangás',
         inProgress: 'Em curso',
         notStarted: 'por começar',
         toFinish: 'por concluir',
@@ -1292,13 +1299,13 @@ export const dictionaries: Record<Locale, Dictionary> = {
         tv: 'TV Series',
         tvPlural: 'TV Series',
         anime: 'Anime',
-        animePlural: 'Anime',
+        animePlural: 'Animes',
         book: 'Book',
         game: 'Game',
         games: 'Games',
         books: 'Books',
         manga: 'Manga',
-        mangaPlural: 'Manga',
+        mangaPlural: 'Mangas',
       },
       statuses: {
         all: 'All',
@@ -1436,7 +1443,14 @@ export const dictionaries: Record<Locale, Dictionary> = {
       },
       credit: 'Game data: IGDB.com',
       footerCredit: 'Games and covers with data from IGDB.com and Steam. Trademarks and covers belong to their owners.',
-      multiplatform: 'Multiplatform',
+      cases: {
+        arcade: 'Arcade',
+        computer: 'Classic computer',
+        mobile: 'Mobile',
+        web: 'Browser',
+        other: 'Other console',
+        multi: 'Multiplatform',
+      },
       platformFilterAria: 'Filter by platform',
       genreFilterAria: 'Filter by category',
       allGenres: 'All categories',
@@ -1518,11 +1532,11 @@ export const dictionaries: Record<Locale, Dictionary> = {
         ],
       },
       emptyTitle: 'No books yet',
-      emptyHint: 'Start your shelf with one of these books and manga or search for what you are reading.',
+      emptyHint: 'Start your shelf with one of these books and mangas or search for what you are reading.',
       title: 'Featured books',
       subtitle:
-        'Novels, manga, programming, cooking and much more. Pick a spine to open the book.',
-      searchPlaceholder: 'Search books, manga or authors…',
+        'Novels, mangas, programming, cooking and much more. Pick a spine to open the book.',
+      searchPlaceholder: 'Search books, mangas or authors…',
       searchAria: 'Book search',
       searchHint: 'Type at least 2 letters of the title or author.',
       shelfAria: 'Bookshelf',
@@ -1580,7 +1594,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       navSignIn: 'Sign in',
       navRegister: 'Create account',
       navOpenLibrary: 'Open library',
-      titleBefore: 'Your movies, series and anime,',
+      titleBefore: 'Your movies, series and animes,',
       titleAccent: 'all in one place',
       titleAfter: '.',
       subtitle:
@@ -1591,7 +1605,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       ctaSecondaryAuthPrefix: 'Public profile',
       ctaSecondaryAuthPrivatePrefix: 'Private profile',
       search: {
-        triggerPlaceholder: 'Search movies, TV series, anime or users…',
+        triggerPlaceholder: 'Search movies, TV series, animes or users…',
         dialogAria: 'Movie, TV series and anime search',
         hint: 'Type at least 2 characters and pick a title to see all its details.',
         back: 'Back to results',
@@ -1742,7 +1756,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       panelTitleAccent: 'the episode you were on',
       panelTitleAfter: '.',
       panelDescription:
-        'Movies, series and anime in the same library, with your scores and your progress.',
+        'Movies, series and animes in the same library, with your scores and your progress.',
       password: {
         showPasswordAria: 'Show password',
         hidePasswordAria: 'Hide password',
@@ -1898,7 +1912,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         sections: {
           entertainment: {
             button: 'Clear series',
-            title: 'Clear movies, series and anime?',
+            title: 'Clear movies, series and animes?',
             warning:
               'Every movie, series and anime in your library is removed, along with scores, reviews, progress and favorites. The rest of the library stays as it is. This cannot be undone.',
           },
@@ -1910,7 +1924,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
           },
           books: {
             button: 'Clear books',
-            title: 'Clear books and manga?',
+            title: 'Clear books and mangas?',
             warning:
               'Every book and manga in your library is removed, along with scores, reviews, progress and favorites. The rest of the library stays as it is. This cannot be undone.',
           },
@@ -1932,18 +1946,18 @@ export const dictionaries: Record<Locale, Dictionary> = {
       filtersReset: 'Reset filters',
       search: {
         placeholder:
-          'Search movies, TV series, anime or users…',
-        triggerPlaceholder: 'Search movies, TV series, anime or users…',
+          'Search movies, TV series, animes or users…',
+        triggerPlaceholder: 'Search movies, TV series, animes or users…',
         spotlightTitle: 'Search',
         emptyTitle: 'Search for a movie, series or anime',
         emptyHint:
-          'Type at least 2 characters to search movies, TV series or anime and add them straight to your library.',
+          'Type at least 2 characters to search movies, TV series or animes and add them straight to your library.',
         quickTipsLabel: 'Quick suggestions',
         recommendationsTitle: 'Suggestions for you',
         recommendationsRefresh: 'More suggestions',
         recommendationsRefreshAria: 'Show 6 new recommendations',
         recommendationsSearchHint: 'Or type at least 2 letters to search.',
-        inputAria: 'Search movies, series and anime',
+        inputAria: 'Search movies, series and animes',
         shortcutHint: 'Quick search shortcut',
         searching: 'Searching…',
         typeGroupAria: 'Filter search format',
@@ -2349,17 +2363,17 @@ export const dictionaries: Record<Locale, Dictionary> = {
         ofTotal: 'of total',
         moviesWatched: 'Movies watched',
         moviesOf: 'of',
-        seriesWatched: 'Series & anime',
+        seriesWatched: 'Series & animes',
         episodeSingular: 'episode watched',
         episodePlural: 'episodes watched',
         gamesPlayed: 'Games played',
         booksRead: 'Books read',
         pageSingular: 'page read',
         pagePlural: 'pages read',
-        mangaRead: 'Manga read',
+        mangaRead: 'Mangas read',
         chapterSingular: 'chapter read',
         chapterPlural: 'chapters read',
-        manga: 'Manga',
+        manga: 'Mangas',
         inProgress: 'In progress',
         notStarted: 'not started',
         toFinish: 'to finish',

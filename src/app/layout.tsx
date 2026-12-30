@@ -19,7 +19,7 @@ const geistSans = Geist({
 });
 
 /** For shared links and search engines; the tab has a shorter title. */
-const SHARE_TITLE = 'Koma — Filmes, séries e anime num só sítio';
+const SHARE_TITLE = 'Koma — Filmes, séries e animes num só sítio';
 const SITE_DESCRIPTION =
   'Guarda o que queres ver, acompanha cada episódio, dá a tua nota e partilha o teu perfil. Grátis.';
 

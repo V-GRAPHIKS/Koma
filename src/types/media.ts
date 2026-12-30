@@ -1,3 +1,4 @@
+import type { GameConsole } from '@/lib/games/consoles';
 import type { GamePlatform, PlatformFamily } from '@/types/games';
 
 export type MediaSource = 'tmdb' | 'anilist' | 'openlibrary' | 'steam' | 'igdb';
@@ -26,6 +27,8 @@ export interface UnifiedMediaItem {
   gamePlatform?: GamePlatform | null;
   /** Games only: everywhere it can be played. */
   gamePlatforms?: PlatformFamily[];
+  /** Games only: the case it shows in. */
+  gameConsole?: GameConsole | null;
 }
 
 export interface TvSeasonDTO {

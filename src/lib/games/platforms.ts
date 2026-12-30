@@ -1,3 +1,9 @@
+import {
+  CONSOLES,
+  getConsole,
+  isOtherCase,
+  type GameConsole,
+} from './consoles';
 import type { GameItem, GamePlatform, PlatformFamily } from '@/types/games';
 
 /** `platform_family` on IGDB. */
@@ -45,26 +51,66 @@ export function getPlatformFamilies(
   ];
 }
 
-/** Where a game first came out, or null when it is none of the known ones. */
-export function getFirstPlatform(
-  releases: readonly { date?: number | null; platform?: IgdbPlatform | null }[],
+type Releases = readonly {
+  date?: number | null;
+  platform?: IgdbPlatform | null;
+}[];
+
+/** On the same day, the newest console comes first: Switch before Wii U. */
+function getConsoleOrder(platform: IgdbPlatform): number {
+  return Object.keys(CONSOLES).indexOf(getConsole(platform) ?? '');
+}
+
+/** The platforms of the first release, the earliest first. */
+function getOriginalPlatforms(
+  releases: Releases,
   platforms: readonly IgdbPlatform[],
-): GamePlatform | null {
+): readonly IgdbPlatform[] {
   const dated = releases.flatMap(({ date, platform }) =>
     date && platform ? [{ date, platform }] : [],
   );
   const first = Math.min(...dated.map(({ date }) => date));
-  const original = dated.length
+  return dated.length
     ? dated
         .filter(({ date }) => date <= first + SAME_RELEASE_SECONDS)
+        .sort(
+          (a, b) =>
+            a.date - b.date || getConsoleOrder(b.platform) - getConsoleOrder(a.platform),
+        )
         .map(({ platform }) => platform)
     : platforms;
-  const families = getPlatformFamilies(original);
+}
+
+/** Where a game first came out, or null when it is none of the known ones. */
+export function getFirstPlatform(
+  releases: Releases,
+  platforms: readonly IgdbPlatform[],
+): GamePlatform | null {
+  const families = getPlatformFamilies(
+    getOriginalPlatforms(releases, platforms),
+  );
   const [only = null] = families;
   if (families.length > 1) {
     return 'multi';
   }
   return only === 'other' ? null : only;
+}
+
+/**
+ * The case of a game: the console it first came out on. Arcades, phones and
+ * old computers only count when there was no console or PC.
+ */
+export function getFirstConsole(
+  releases: Releases,
+  platforms: readonly IgdbPlatform[],
+): GameConsole | null {
+  if (getFirstPlatform(releases, platforms) === 'multi') {
+    return 'multi';
+  }
+  const found = getOriginalPlatforms(releases, platforms)
+    .map(getConsole)
+    .filter((console) => console !== null);
+  return found.find((console) => !isOtherCase(console)) ?? found[0] ?? null;
 }
 
 /** The choices of the search, in the order they show. */
@@ -205,4 +251,14 @@ const STEAM_PLATFORMS = new Map(
 
 export function getSteamGamePlatform(id: string): GamePlatform | null {
   return STEAM_PLATFORMS.get(id) ?? null;
+}
+
+/** Steam does not tell the consoles apart. */
+export function getSteamGameConsole(id: string): GameConsole | null {
+  const platform = getSteamGamePlatform(id);
+  return platform === 'playstation'
+    ? 'ps4'
+    : platform === 'pc' || platform === 'multi'
+      ? platform
+      : null;
 }
