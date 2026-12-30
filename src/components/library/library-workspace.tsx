@@ -1746,7 +1746,7 @@ export function LibraryWorkspace({
     },
     {
       value: 'anime',
-      label: t.common.formats.anime,
+      label: t.common.formats.animePlural,
       count: typeCounts.anime,
     },
   ];

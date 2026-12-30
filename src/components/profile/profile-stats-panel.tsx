@@ -522,7 +522,7 @@ export function ProfileStatsPanel({ stats, covers }: ProfileStatsPanelProps) {
             },
             {
               key: 'anime',
-              label: formats.anime,
+              label: formats.animePlural,
               count: byType.anime,
               colorClass: 'bg-format-anime',
             },

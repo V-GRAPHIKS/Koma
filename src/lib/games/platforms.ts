@@ -1,4 +1,4 @@
-import type { GamePlatform, PlatformFamily } from '@/types/games';
+import type { GameItem, GamePlatform, PlatformFamily } from '@/types/games';
 
 /** `platform_family` on IGDB. */
 const FAMILIES: Readonly<Record<number, PlatformFamily>> = {
@@ -8,21 +8,33 @@ const FAMILIES: Readonly<Record<number, PlatformFamily>> = {
 };
 /** Linux, Windows, DOS, Mac, SteamOS and SteamVR, which have no maker. */
 const PC_IDS = [3, 6, 13, 14, 92, 163];
+/** `platform_type` on IGDB: consoles, at home and portable. */
+const CONSOLE_TYPES = [1, 5];
+/** Old phones, DVD and Blu-ray players, which IGDB also calls consoles. */
+const NOT_CONSOLES = [55, 238, 239];
 /** A game rarely reaches every shop on the same day. */
 const SAME_RELEASE_SECONDS = 45 * 24 * 60 * 60;
 
 interface IgdbPlatform {
   id: number;
   platform_family?: number | null;
+  platform_type?: number | null;
 }
 
 function getFamily(platform: IgdbPlatform): PlatformFamily | null {
-  return PC_IDS.includes(platform.id)
-    ? 'pc'
-    : (FAMILIES[platform.platform_family ?? 0] ?? null);
+  if (PC_IDS.includes(platform.id)) {
+    return 'pc';
+  }
+  return (
+    FAMILIES[platform.platform_family ?? 0] ??
+    (CONSOLE_TYPES.includes(platform.platform_type ?? 0) &&
+    !NOT_CONSOLES.includes(platform.id)
+      ? 'other'
+      : null)
+  );
 }
 
-/** Everywhere a game can be played, without the makers Koma does not know. */
+/** Everywhere a game can be played, without phones, browsers and arcades. */
 export function getPlatformFamilies(
   platforms: readonly IgdbPlatform[],
 ): PlatformFamily[] {
@@ -48,11 +60,39 @@ export function getFirstPlatform(
         .map(({ platform }) => platform)
     : platforms;
   const families = getPlatformFamilies(original);
-  return families.length > 1 ? 'multi' : (families[0] ?? null);
+  const [only = null] = families;
+  if (families.length > 1) {
+    return 'multi';
+  }
+  return only === 'other' ? null : only;
+}
+
+/** The choices of the search, in the order they show. */
+export const PLATFORM_FILTERS = [
+  'all',
+  'playstation',
+  'xbox',
+  'nintendo',
+  'pc',
+  'other',
+  'multi',
+] as const;
+export type PlatformFilter = (typeof PLATFORM_FILTERS)[number];
+
+/** A game shows for every platform it can be played on, not only the first. */
+export function matchesPlatform(
+  { platform, platforms }: Pick<GameItem, 'platform' | 'platforms'>,
+  filter: PlatformFilter,
+): boolean {
+  return (
+    filter === 'all' ||
+    platform === filter ||
+    Boolean(platforms?.some((family) => family === filter))
+  );
 }
 
 /**
- * The same, by Steam app id: for games saved when the catalogue was Steam,
+ * The same as `getFirstPlatform`, by Steam app id: for games saved when the catalogue was Steam,
  * which only knows about the PC. A game that is not here shows no platform.
  */
 const STEAM_IDS: Record<'playstation' | 'pc' | 'multi', readonly number[]> = {

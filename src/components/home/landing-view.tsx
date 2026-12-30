@@ -313,7 +313,7 @@ export function LandingView({
     { key: 'all', label: t.common.formats.allShort },
     { key: 'movie', label: t.common.formats.movies },
     { key: 'tv', label: t.common.formats.tvPlural },
-    { key: 'anime', label: t.common.formats.anime },
+    { key: 'anime', label: t.common.formats.animePlural },
   ];
 
   const catalogPool =

@@ -20,7 +20,12 @@ import {
   useUserSearch,
 } from '@/components/shared/user-search-results';
 import { GAME_GENRES } from '@/lib/games/genres';
-import type { GameGenre, GameItem, GamePlatform } from '@/types/games';
+import {
+  matchesPlatform,
+  PLATFORM_FILTERS,
+  type PlatformFilter,
+} from '@/lib/games/platforms';
+import type { GameGenre, GameItem } from '@/types/games';
 import type { MediaType, UnifiedMediaItem } from '@/types/media';
 
 type SearchFilter = 'all' | MediaType;
@@ -152,7 +157,7 @@ export function LandingSearch({
     section === 'books' ? 'book' : 'all',
   );
   const [shelf, setShelf] = useState<ShelfFilter>('all');
-  const [platform, setPlatform] = useState<'all' | GamePlatform>('all');
+  const [platform, setPlatform] = useState<PlatformFilter>('all');
   const [genre, setGenre] = useState<'all' | GameGenre>('all');
   const [outcome, setOutcome] = useState<SearchOutcome | null>(null);
   const [selected, setSelected] = useState<UnifiedMediaItem | null>(null);
@@ -173,9 +178,7 @@ export function LandingSearch({
 
   // The catalogue finds games by name only: these two filter what it found.
   const matchesGameFilters = (game: GameItem) =>
-    (platform === 'all' ||
-      game.platform === platform ||
-      Boolean(game.platforms?.some((family) => family === platform))) &&
+    matchesPlatform(game, platform) &&
     (genre === 'all' || Boolean(game.genres?.includes(genre)));
   const foundItems = (current?.items ?? []).filter(
     (item) => !isGame(item) || matchesGameFilters(item),
@@ -200,21 +203,18 @@ export function LandingSearch({
     { value: 'all', label: t.common.formats.allShort },
     { value: 'movie', label: t.common.formats.movies },
     { value: 'tv', label: t.common.formats.tvPlural },
-    { value: 'anime', label: t.common.formats.anime },
+    { value: 'anime', label: t.common.formats.animePlural },
   ];
   const shelfOptions: { value: ShelfFilter; label: string }[] = [
     { value: 'all', label: t.common.formats.allShort },
     { value: 'book', label: t.common.formats.books },
-    { value: 'manga', label: t.common.formats.manga },
+    { value: 'manga', label: t.common.formats.mangaPlural },
   ];
-  const platformOptions: { value: 'all' | GamePlatform; label: string }[] = [
-    { value: 'all', label: t.common.formats.allShort },
-    { value: 'playstation', label: t.games.platforms.playstation },
-    { value: 'xbox', label: t.games.platforms.xbox },
-    { value: 'nintendo', label: t.games.platforms.nintendo },
-    { value: 'pc', label: t.games.platforms.pc },
-    { value: 'multi', label: t.games.platforms.multi },
-  ];
+  const platformOptions = PLATFORM_FILTERS.map((value) => ({
+    value,
+    label:
+      value === 'all' ? t.common.formats.allShort : t.games.platforms[value],
+  }));
   const genreOptions: { value: 'all' | GameGenre; label: string }[] = [
     { value: 'all', label: t.games.allGenres },
     ...GAME_GENRES.map((value) => ({ value, label: t.games.genres[value] })),

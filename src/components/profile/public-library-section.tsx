@@ -131,7 +131,7 @@ export function PublicLibrarySection({
     { value: 'all', label: t.common.formats.all },
     { value: 'movie', label: t.common.formats.movies },
     { value: 'tv', label: t.common.formats.tvPlural },
-    { value: 'anime', label: t.common.formats.anime },
+    { value: 'anime', label: t.common.formats.animePlural },
   ];
 
   const sortOptions: { value: SortOption; label: string }[] = [

@@ -78,11 +78,13 @@ export interface Dictionary {
       tv: string;
       tvPlural: string;
       anime: string;
+      animePlural: string;
       book: string;
       game: string;
       games: string;
       books: string;
       manga: string;
+      mangaPlural: string;
     };
     statuses: {
       all: string;
@@ -168,7 +170,7 @@ export interface Dictionary {
     summaryLoading: string;
     noSummary: string;
     platform: string;
-    platforms: Record<GamePlatform, string>;
+    platforms: Record<GamePlatform | 'other', string>;
     /** The source of the data, linked from the leaflet. */
     credit: string;
     footerCredit: string;

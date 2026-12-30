@@ -35,8 +35,10 @@ const ITEM_FIELDS = [
   'rating',
   'rating_count',
   'platforms.platform_family',
+  'platforms.platform_type',
   'release_dates.date',
   'release_dates.platform.platform_family',
+  'release_dates.platform.platform_type',
   'involved_companies.developer',
   'involved_companies.company.name',
 ].join(',');
@@ -64,6 +66,7 @@ const platformSchema = z.object({
   name: z.string().nullish(),
   abbreviation: z.string().nullish(),
   platform_family: z.number().nullish(),
+  platform_type: z.number().nullish(),
 });
 const itemSchema = z.object({
   id,

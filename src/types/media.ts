@@ -1,4 +1,4 @@
-import type { GamePlatform } from '@/types/games';
+import type { GamePlatform, PlatformFamily } from '@/types/games';
 
 export type MediaSource = 'tmdb' | 'anilist' | 'openlibrary' | 'steam' | 'igdb';
 
@@ -24,6 +24,8 @@ export interface UnifiedMediaItem {
   author?: string | null;
   /** Games only. Missing when it is not known yet. */
   gamePlatform?: GamePlatform | null;
+  /** Games only: everywhere it can be played. */
+  gamePlatforms?: PlatformFamily[];
 }
 
 export interface TvSeasonDTO {

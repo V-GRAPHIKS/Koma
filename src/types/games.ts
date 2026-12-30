@@ -1,8 +1,13 @@
-/** A maker of consoles, or the computer. */
-export type PlatformFamily = 'playstation' | 'xbox' | 'nintendo' | 'pc';
+/** A maker of consoles, or the computer. `other` is any other maker. */
+export type PlatformFamily =
+  | 'playstation'
+  | 'xbox'
+  | 'nintendo'
+  | 'pc'
+  | 'other';
 
 /** Where a game first came out; `multi` when it was several at once. */
-export type GamePlatform = PlatformFamily | 'multi';
+export type GamePlatform = Exclude<PlatformFamily, 'other'> | 'multi';
 
 /** `steam` only on games saved before the catalogue came from IGDB. */
 export type GameSource = 'igdb' | 'steam';

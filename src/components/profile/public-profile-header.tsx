@@ -94,9 +94,9 @@ export function PublicProfileHeader({
     ? [
         { label: formats.movies, count: stats.byType.movie },
         { label: formats.tvPlural, count: stats.byType.tv },
-        { label: formats.anime, count: stats.byType.anime },
+        { label: formats.animePlural, count: stats.byType.anime },
         { label: formats.books, count: stats.byType.book - stats.mangaCount },
-        { label: formats.manga, count: stats.mangaCount },
+        { label: formats.mangaPlural, count: stats.mangaCount },
         { label: formats.games, count: stats.byType.game },
       ].reduce((top, format) => (format.count > top.count ? format : top))
     : null;

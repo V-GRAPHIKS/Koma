@@ -28,12 +28,26 @@ import {
 } from '@/components/shared/user-search-results';
 import { PosterImage } from '@/components/shared/poster-image';
 import { toGame, toMediaItem } from '@/lib/games/media-item';
+import {
+  matchesPlatform,
+  PLATFORM_FILTERS,
+  type PlatformFilter,
+} from '@/lib/games/platforms';
 import { getRequestError } from '@/lib/i18n/request-error';
 import type { Dictionary } from '@/lib/i18n/types';
 import type { GameItem } from '@/types/games';
 import type { MediaType, SiteSection, UnifiedMediaItem } from '@/types/media';
 
 type SearchFilterType = 'all' | MediaType;
+type ShelfFilter = 'all' | 'book' | 'manga';
+
+/** One of the choices under the search box. */
+interface FilterPill {
+  value: string;
+  label: string;
+  isActive: boolean;
+  onSelect: () => void;
+}
 
 interface OpenedDetails {
   item: UnifiedMediaItem;
@@ -110,6 +124,16 @@ function getSearchCopy(t: Dictionary, section: SiteSection) {
     emptyTitle: searchAria,
     emptyHint: searchHint,
   };
+}
+
+function matchesGamePlatform(
+  { gamePlatform, gamePlatforms }: UnifiedMediaItem,
+  filter: PlatformFilter,
+): boolean {
+  return matchesPlatform(
+    { platform: gamePlatform, platforms: gamePlatforms },
+    filter,
+  );
 }
 
 export function buildMediaKey(
@@ -214,6 +238,8 @@ export function MediaSearchBar({
 
   const [query, setQuery] = useState('');
   const [searchType, setSearchType] = useState<SearchFilterType>(initialType);
+  const [shelf, setShelf] = useState<ShelfFilter>('all');
+  const [platform, setPlatform] = useState<PlatformFilter>('all');
   const [results, setResults] = useState<UnifiedMediaItem[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
@@ -237,6 +263,8 @@ export function MediaSearchBar({
     setWasOpen(open);
     if (open) {
       setSearchType(initialType);
+      setShelf('all');
+      setPlatform('all');
     } else {
       setQuery('');
       setResults([]);
@@ -251,8 +279,43 @@ export function MediaSearchBar({
     { value: 'all', label: t.common.formats.allShort },
     { value: 'movie', label: t.common.formats.movies },
     { value: 'tv', label: t.common.formats.tvPlural },
-    { value: 'anime', label: t.common.formats.anime },
+    { value: 'anime', label: t.common.formats.animePlural },
   ];
+
+  const shelfOptions: { value: ShelfFilter; label: string }[] = [
+    { value: 'all', label: t.common.formats.allShort },
+    { value: 'book', label: t.common.formats.books },
+    { value: 'manga', label: t.common.formats.mangaPlural },
+  ];
+  // Each section has the filter that makes sense for it.
+  const filterPills: FilterPill[] =
+    section === 'games'
+      ? PLATFORM_FILTERS.map((value) => ({
+          value,
+          label:
+            value === 'all'
+              ? t.common.formats.allShort
+              : t.games.platforms[value],
+          isActive: platform === value,
+          onSelect: () => setPlatform(value),
+        }))
+      : section === 'books'
+        ? shelfOptions.map(({ value, label }) => ({
+            value,
+            label,
+            isActive: shelf === value,
+            onSelect: () => setShelf(value),
+          }))
+        : searchTypeOptions.map(({ value, label }) => ({
+            value,
+            label,
+            isActive: searchType === value,
+            onSelect: () => setSearchType(value),
+          }));
+  // The catalogue finds games by name only: the platform filters what it found.
+  const visibleResults = results.filter(
+    (item) => item.type !== 'game' || matchesGamePlatform(item, platform),
+  );
 
   const typeLabels: Record<MediaType, string> = {
     movie: t.common.formats.movie,
@@ -333,10 +396,12 @@ export function MediaSearchBar({
   }, [open]);
 
   const { visibleRecommendations, canRefreshRecommendations } = useMemo(() => {
-    const filtered =
-      searchType === 'all'
-        ? recommendations
-        : recommendations.filter((item) => item.type === searchType);
+    const filtered = recommendations.filter(
+      (item) =>
+        (searchType === 'all' || item.type === searchType) &&
+        (shelf === 'all' || getMediaFormat(item) === shelf) &&
+        (item.type !== 'game' || matchesGamePlatform(item, platform)),
+    );
 
     if (filtered.length === 0) {
       return {
@@ -392,8 +457,10 @@ export function MediaSearchBar({
     existingMediaKeys,
     initialSavedByKey,
     openCycle,
+    platform,
     recommendations,
     searchType,
+    shelf,
   ]);
 
   function renderAddAction(
@@ -579,6 +646,9 @@ export function MediaSearchBar({
             ? { q: trimmed }
             : { q: trimmed, type: searchType, limit: '12' },
         );
+        if (shelf !== 'all') {
+          params.set('shelf', shelf);
+        }
         const endpoint =
           section === 'games' ? '/api/games/search' : '/api/search';
 
@@ -622,7 +692,7 @@ export function MediaSearchBar({
       clearTimeout(timeoutId);
       controller.abort();
     };
-  }, [open, query, searchType, section, t]);
+  }, [open, query, searchType, section, shelf, t]);
 
   return (
     <>
@@ -775,51 +845,52 @@ export function MediaSearchBar({
 
                   {/* Format Pills with SlidingTabPill */}
                   <div className="mt-3 flex min-w-0 items-center justify-between gap-2">
-                    {section === 'entertainment' ? (
-                      <div
-                        role="group"
-                        aria-label={t.library.search.typeGroupAria}
-                        className="no-scrollbar flex h-9 w-full min-w-0 max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-line bg-canvas p-1 sm:w-auto"
-                      >
-                        {searchTypeOptions.map((option) => {
-                          const isActive = searchType === option.value;
-                          return (
-                            <button
-                              key={option.value}
-                              type="button"
-                              aria-pressed={isActive}
-                              onClick={() => setSearchType(option.value)}
-                              className={`relative inline-flex h-full flex-1 shrink-0 items-center justify-center rounded-lg px-3 text-xs font-semibold leading-none whitespace-nowrap transition sm:flex-none ${
-                                isActive
-                                  ? 'text-accent-ink'
-                                  : 'text-ink-secondary hover:text-ink'
-                              }`}
-                            >
-                              {/* Not while hidden: it would slide in on return. */}
-                              {isActive && !isShowingDetails ? (
-                                <SlidingTabPill
-                                  layoutId="spotlight-format-pill"
-                                  className="absolute inset-0 rounded-lg bg-accent shadow-xs"
-                                />
-                              ) : null}
-                              <span className="relative z-10">
-                                {option.label}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    ) : null}
+                    <div
+                      role="group"
+                      aria-label={
+                        section === 'games'
+                          ? t.games.platformFilterAria
+                          : t.library.search.typeGroupAria
+                      }
+                      className="no-scrollbar flex h-9 w-full min-w-0 max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-line bg-canvas p-1 sm:w-auto"
+                    >
+                      {filterPills.map(({ value, label, isActive, onSelect }) => {
+                        return (
+                          <button
+                            key={value}
+                            type="button"
+                            aria-pressed={isActive}
+                            onClick={onSelect}
+                            className={`relative inline-flex h-full flex-1 shrink-0 items-center justify-center rounded-lg px-3 text-xs font-semibold leading-none whitespace-nowrap transition sm:flex-none ${
+                              isActive
+                                ? 'text-accent-ink'
+                                : 'text-ink-secondary hover:text-ink'
+                            }`}
+                          >
+                            {/* Not while hidden: it would slide in on return. */}
+                            {isActive && !isShowingDetails ? (
+                              <SlidingTabPill
+                                layoutId="spotlight-format-pill"
+                                className="absolute inset-0 rounded-lg bg-accent shadow-xs"
+                              />
+                            ) : null}
+                            <span className="relative z-10">
+                              {label}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
 
                     {isSearching ? (
                       <span className="hidden shrink-0 items-center gap-1.5 text-xs font-medium text-ink-secondary sm:inline-flex">
                         <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent-bright" />
                         {t.library.search.searching}
                       </span>
-                    ) : results.length > 0 ? (
+                    ) : visibleResults.length > 0 ? (
                       <span className="hidden shrink-0 text-xs font-medium tabular-nums text-ink-muted sm:inline">
-                        {t.library.search.unifiedResultsLabel} ({results.length}
-                        )
+                        {t.library.search.unifiedResultsLabel} (
+                        {visibleResults.length})
                       </span>
                     ) : null}
                   </div>
@@ -857,9 +928,9 @@ export function MediaSearchBar({
                         </div>
                       ))}
                     </div>
-                  ) : results.length > 0 ? (
+                  ) : visibleResults.length > 0 ? (
                     <div className="grid min-w-0 w-full grid-cols-[minmax(0,1fr)] gap-2.5 sm:grid-cols-[repeat(2,minmax(0,1fr))]">
-                      {results.map((item) =>
+                      {visibleResults.map((item) =>
                         renderMediaResultCard(item, false),
                       )}
                     </div>
