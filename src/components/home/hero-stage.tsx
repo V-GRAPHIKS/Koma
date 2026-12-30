@@ -537,7 +537,7 @@ export function HeroStage({
                               {activeSlide.meta}
                             </span>
                           </div>
-                          <h2 className="line-clamp-2 font-display text-xl font-extrabold leading-tight tracking-tight text-ink sm:text-2xl dark:text-[#FFFFFA]">
+                          <h2 className="line-clamp-2 font-display text-xl font-extrabold leading-tight tracking-tight text-ink sm:text-2xl dark:text-[#FFFFFA] hyphens-auto break-words">
                             {activeSlide.title}
                           </h2>
                         </div>

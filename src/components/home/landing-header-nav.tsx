@@ -15,11 +15,12 @@ export function LandingHeaderNav({ user }: LandingHeaderNavProps) {
   const { t } = useI18n();
 
   if (user) {
+    // On tablets the search shares this row: the account menu has the library.
     return (
       <nav className="flex shrink-0 items-center gap-1.5 text-xs font-semibold sm:gap-2">
         <Link
           href="/library"
-          className="hidden h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-3.5 leading-none whitespace-nowrap text-accent-ink shadow-xs transition hover:bg-accent-hover active:scale-[0.985] sm:inline-flex"
+          className="hidden h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-3.5 leading-none whitespace-nowrap text-accent-ink shadow-xs transition hover:bg-accent-hover active:scale-[0.985] sm:inline-flex md:hidden lg:inline-flex"
         >
           {t.landing.navOpenLibrary}
         </Link>

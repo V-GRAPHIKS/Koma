@@ -890,7 +890,7 @@ async function fetchAniListTrendingAnime(): Promise<HeroShowcaseItem[]> {
           : null;
       const episodes = totalEpisodes !== null ? `${totalEpisodes} ep.` : 'Top';
       const year = extractYearFromNumber(
-        media.seasonYear ?? media.startDate?.year,
+        media.startDate?.year ?? media.seasonYear,
       );
       const releaseYear = year ? Number.parseInt(year, 10) : null;
       let tmdbBackdropPath: string | null = null;

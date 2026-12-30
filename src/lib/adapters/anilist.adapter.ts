@@ -190,7 +190,7 @@ function normalizeAniListItem(
     media.coverImage?.extraLarge?.trim() ||
     null;
 
-  const releaseYear = media.seasonYear ?? media.startDate?.year ?? null;
+  const releaseYear = media.startDate?.year ?? media.seasonYear ?? null;
   const totalEpisodes =
     typeof media.episodes === 'number' && media.episodes > 0
       ? media.episodes

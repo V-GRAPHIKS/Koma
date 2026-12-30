@@ -24,7 +24,7 @@ export function SiteHeader({
           className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-accent-bright/45 to-transparent"
         />
         <div className="mx-auto flex w-full max-w-[1920px] flex-wrap items-center justify-between gap-x-1 px-2.5 sm:gap-x-3 sm:px-6 md:flex-nowrap lg:px-10">
-          <div className="flex h-16 min-w-0 items-center gap-3">
+          <div className="flex h-16 min-w-0 items-center gap-3 md:shrink-0">
             <Link
               href="/"
               aria-label="Koma"
@@ -50,7 +50,7 @@ export function SiteHeader({
           </div>
 
           {/* Own row on phones, centred between logo and actions from md up */}
-          <div className="order-last mb-2.5 w-full md:order-none md:mx-auto md:mb-0 md:max-w-xl md:flex-1">
+          <div className="order-last mb-2.5 w-full md:order-none md:mx-auto md:mb-0 md:min-w-0 md:max-w-xl md:flex-1">
             {search}
           </div>
 

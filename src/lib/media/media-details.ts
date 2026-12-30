@@ -498,7 +498,7 @@ async function fetchAnimeDetails(
     return null;
   }
 
-  const releaseYear = media.seasonYear ?? media.startDate?.year ?? null;
+  const releaseYear = media.startDate?.year ?? media.seasonYear ?? null;
   const overviewEn = sanitizeDescription(media.description);
   const overviewPt =
     locale === 'pt' && type === 'anime'

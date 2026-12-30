@@ -4,6 +4,35 @@ import { useI18n } from '@/components/providers/preferences-provider';
 import { KomaLogo } from '@/components/shared/koma-logo';
 import { SiteFooterLinks } from '@/components/shared/site-footer-links';
 
+const SOURCES: Readonly<Record<string, string>> = {
+  TMDB: 'https://www.themoviedb.org',
+  AniList: 'https://anilist.co',
+  'Open Library': 'https://openlibrary.org',
+  'IGDB.com': 'https://www.igdb.com',
+  Steam: 'https://store.steampowered.com',
+};
+const SOURCE_NAMES = /(TMDB|AniList|Open Library|IGDB\.com|Steam)/;
+
+/** The credits, with the first mention of each source as a link to it. */
+function Credits({ text }: { text: string }) {
+  const parts = text.split(SOURCE_NAMES);
+  return parts.map((part, index) =>
+    part in SOURCES && parts.indexOf(part) === index ? (
+      <a
+        key={index}
+        href={SOURCES[part]}
+        target="_blank"
+        rel="noopener"
+        className="underline underline-offset-2 transition-colors hover:text-ink"
+      >
+        {part}
+      </a>
+    ) : (
+      part
+    ),
+  );
+}
+
 export function SiteFooter() {
   const { t } = useI18n();
 
@@ -16,8 +45,9 @@ export function SiteFooter() {
         </div>
         <div className="flex flex-col gap-2 border-t border-line pt-4 lg:flex-row lg:justify-between lg:gap-8">
           <p className="max-w-prose leading-relaxed">
-            {t.landing.footer.attribution} {t.books.footerCredit}{' '}
-            {t.games.footerCredit}
+            <Credits
+              text={`${t.landing.footer.attribution} ${t.books.footerCredit} ${t.games.footerCredit}`}
+            />
           </p>
           <p className="shrink-0">{t.landing.footer.copyright}</p>
         </div>
