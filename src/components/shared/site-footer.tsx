@@ -43,7 +43,7 @@ export function SiteFooter() {
           <KomaLogo variant="full" size="sm" />
           <SiteFooterLinks />
         </div>
-        <div className="flex flex-col gap-2 border-t border-line pt-4 lg:flex-row lg:justify-between lg:gap-8">
+        <div className="flex flex-col gap-5 border-t border-line pt-4 lg:flex-row lg:items-end lg:justify-between lg:gap-8">
           <div className="max-w-prose space-y-3">
             {/* TMDB asks for its own logo, unchanged and smaller than ours. */}
             <a
@@ -67,7 +67,9 @@ export function SiteFooter() {
               />
             </p>
           </div>
-          <p className="shrink-0">{t.landing.footer.copyright}</p>
+          <p className="shrink-0 text-base font-medium leading-relaxed text-ink-secondary">
+            {t.landing.footer.copyright}
+          </p>
         </div>
       </div>
     </footer>

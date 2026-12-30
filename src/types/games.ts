@@ -8,8 +8,11 @@ export type PlatformFamily =
   | 'pc'
   | 'other';
 
-/** Where a game first came out; `multi` when it was several at once. */
-export type GamePlatform = Exclude<PlatformFamily, 'other'> | 'multi';
+/**
+ * Where a game first came out; `multi` when it was several at once. Here `other`
+ * is also an arcade, a phone, a browser or an old computer.
+ */
+export type GamePlatform = PlatformFamily | 'multi';
 
 /** `steam` only on games saved before the catalogue came from IGDB. */
 export type GameSource = 'igdb' | 'steam';
@@ -40,7 +43,7 @@ export interface GameItem {
   playerScore: number | null;
   /** Missing on a game that comes from the library. */
   genres?: GameGenre[];
-  /** Null when it is none of ours; missing when it is not known yet. */
+  /** Null when nobody knows; missing when it is not known yet. */
   platform?: GamePlatform | null;
   /** Everywhere it can be played. */
   platforms?: PlatformFamily[];

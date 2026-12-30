@@ -56,13 +56,13 @@ describe('getFirstPlatform', () => {
 
   it('keeps consoles of other makers apart', () => {
     expect(getPlatformFamilies([DREAMCAST])).toEqual(['other']);
-    expect(getFirstPlatform([], [DREAMCAST])).toBeNull();
+    expect(getFirstPlatform([], [DREAMCAST])).toBe('other');
     expect(getFirstPlatform([], [DREAMCAST, PS4])).toBe('multi');
   });
 
   it('uses the list of platforms without dates, and does not guess', () => {
     expect(getFirstPlatform([], [SWITCH])).toBe('nintendo');
-    expect(getFirstPlatform([], [ANDROID])).toBeNull();
+    expect(getFirstPlatform([], [ANDROID])).toBe('other');
     expect(getFirstPlatform([], [])).toBeNull();
   });
 });
@@ -99,9 +99,9 @@ describe('hasPlatformTag', () => {
 
   it('only takes consoles for the ones without a maker', () => {
     expect(
-      hasPlatformTag({ platform: null, console: 'dreamcast' }, 'other'),
+      hasPlatformTag({ platform: 'other', console: 'dreamcast' }, 'other'),
     ).toBe(true);
-    expect(hasPlatformTag({ platform: null, console: 'mobile' }, 'other')).toBe(
+    expect(hasPlatformTag({ platform: 'other', console: 'mobile' }, 'other')).toBe(
       false,
     );
   });

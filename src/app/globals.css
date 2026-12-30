@@ -50,6 +50,8 @@
   --platform-nintendo-soft: rgba(255, 122, 69, 0.14);
   --platform-pc: #B8C0CC;
   --platform-pc-soft: rgba(184, 192, 204, 0.14);
+  --platform-other: #8E80FF;
+  --platform-other-soft: rgba(142, 128, 255, 0.14);
   --platform-multi: #F0D84A;
   --platform-multi-soft: rgba(240, 216, 74, 0.14);
 
@@ -130,6 +132,8 @@
   --color-platform-nintendo-soft: var(--platform-nintendo-soft);
   --color-platform-pc: var(--platform-pc);
   --color-platform-pc-soft: var(--platform-pc-soft);
+  --color-platform-other: var(--platform-other);
+  --color-platform-other-soft: var(--platform-other-soft);
   --color-platform-multi: var(--platform-multi);
   --color-platform-multi-soft: var(--platform-multi-soft);
 

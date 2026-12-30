@@ -171,7 +171,7 @@ export interface Dictionary {
     summaryLoading: string;
     noSummary: string;
     platform: string;
-    platforms: Record<GamePlatform | 'other', string>;
+    platforms: Record<GamePlatform, string>;
     /** The source of the data, linked from the leaflet. */
     credit: string;
     footerCredit: string;

@@ -1,6 +1,7 @@
 /* The case of each console, in a colour close to the machine. The makers' own
-   boxes and logos are theirs: nothing here copies them. PC, several platforms
-   and today's consoles have the colour of their label (`--platform-*`). */
+   boxes and logos are theirs: nothing here copies them. PC, several platforms,
+   today's consoles and the ones of the "Other" tag have the colour of their
+   label (`--platform-*`). */
 :is(.game-case-front, .game-case-spine)[data-console='ps1'],
 .game-stage:has(.game-case-front[data-console='ps1']) { --case-dark: #74777e; --case-main: #a9acb2; --case-light: #d3d5d9; --case-ink: #17181c; --case-deep: #17181c; }
 :is(.game-case-front, .game-case-spine)[data-console='ps2'],
@@ -51,36 +52,29 @@
 .game-stage:has(.game-case-front[data-console='n3ds']) { --case-dark: #979ca3; --case-main: #eceef0; --case-light: #ffffff; --case-ink: #ab111c; --case-deep: #ab111c; --case-stripe: linear-gradient(#d3141f, #d3141f); }
 :is(.game-case-front, .game-case-spine)[data-console='virtualboy'],
 .game-stage:has(.game-case-front[data-console='virtualboy']) { --case-dark: #120204; --case-main: #2e070b; --case-light: #a01520; --case-ink: #ff8a8a; --case-stripe: linear-gradient(#e01b2c, #e01b2c); }
+/* The colour of the "Other" tag, with a stripe of their own for some. */
+:is(.game-case-front, .game-case-spine):is([data-console='mastersystem'], [data-console='megadrive'], [data-console='gamegear'], [data-console='saturn'], [data-console='dreamcast'], [data-console='atari'], [data-console='neogeo'], [data-console='pcengine'], [data-console='vr'], [data-console='arcade'], [data-console='computer'], [data-console='mobile'], [data-console='web'], [data-console='other']),
+.game-stage:has(.game-case-front:is([data-console='mastersystem'], [data-console='megadrive'], [data-console='gamegear'], [data-console='saturn'], [data-console='dreamcast'], [data-console='atari'], [data-console='neogeo'], [data-console='pcengine'], [data-console='vr'], [data-console='arcade'], [data-console='computer'], [data-console='mobile'], [data-console='web'], [data-console='other'])) { --case-dark: #5546c9; --case-main: var(--platform-other); --case-light: #cbc4ff; --case-ink: #120d33; --case-deep: #1c1550; }
 :is(.game-case-front, .game-case-spine)[data-console='mastersystem'],
-.game-stage:has(.game-case-front[data-console='mastersystem']) { --case-dark: #8d97a8; --case-main: #e6eaf0; --case-light: #ffffff; --case-ink: #1b3f8f; --case-deep: #1b3f8f; --case-stripe: linear-gradient(#d3303c, #d3303c); }
+.game-stage:has(.game-case-front[data-console='mastersystem']) { --case-stripe: linear-gradient(#d3303c, #d3303c); }
 :is(.game-case-front, .game-case-spine)[data-console='megadrive'],
-.game-stage:has(.game-case-front[data-console='megadrive']) { --case-dark: #08080a; --case-main: #1a1b1f; --case-light: #5d606a; --case-stripe: linear-gradient(#d1aa35, #d1aa35); }
+.game-stage:has(.game-case-front[data-console='megadrive']) { --case-stripe: linear-gradient(#d1aa35, #d1aa35); }
 :is(.game-case-front, .game-case-spine)[data-console='gamegear'],
-.game-stage:has(.game-case-front[data-console='gamegear']) { --case-dark: #14181f; --case-main: #2b3340; --case-light: #66748a; --case-stripe: linear-gradient(90deg, #d63a45 33%, #2f9a4c 0 66%, #2f6fd0 0); }
+.game-stage:has(.game-case-front[data-console='gamegear']) { --case-stripe: linear-gradient(90deg, #d63a45 33%, #2f9a4c 0 66%, #2f6fd0 0); }
 :is(.game-case-front, .game-case-spine)[data-console='saturn'],
-.game-stage:has(.game-case-front[data-console='saturn']) { --case-dark: #353b48; --case-main: #59627a; --case-light: #939db8; --case-stripe: linear-gradient(#f0a03c, #f0a03c); }
+.game-stage:has(.game-case-front[data-console='saturn']) { --case-stripe: linear-gradient(#f0a03c, #f0a03c); }
 :is(.game-case-front, .game-case-spine)[data-console='dreamcast'],
-.game-stage:has(.game-case-front[data-console='dreamcast']) { --case-dark: #a39c92; --case-main: #f4f2ee; --case-light: #ffffff; --case-ink: #a84405; --case-deep: #a84405; --case-stripe: linear-gradient(#f37021, #f37021); }
+.game-stage:has(.game-case-front[data-console='dreamcast']) { --case-stripe: linear-gradient(#f37021, #f37021); }
 :is(.game-case-front, .game-case-spine)[data-console='atari'],
-.game-stage:has(.game-case-front[data-console='atari']) { --case-dark: #3a1f0d; --case-main: #6b3d1e; --case-light: #ab6f42; --case-ink: #ffe6c9; --case-stripe: linear-gradient(#ee7a22, #ee7a22); }
+.game-stage:has(.game-case-front[data-console='atari']) { --case-stripe: linear-gradient(#ee7a22, #ee7a22); }
 :is(.game-case-front, .game-case-spine)[data-console='neogeo'],
-.game-stage:has(.game-case-front[data-console='neogeo']) { --case-dark: #0d0c07; --case-main: #211e13; --case-light: #8f7a34; --case-ink: #ecd070; --case-stripe: linear-gradient(#d9b23c, #d9b23c); }
-:is(.game-case-front, .game-case-spine)[data-console='pcengine'],
-.game-stage:has(.game-case-front[data-console='pcengine']) { --case-dark: #7f2a08; --case-main: #bd420f; --case-light: #f0854f; }
-:is(.game-case-front, .game-case-spine)[data-console='vr'],
-.game-stage:has(.game-case-front[data-console='vr']) { --case-dark: #36218a; --case-main: #5f42cf; --case-light: #a48cff; }
+.game-stage:has(.game-case-front[data-console='neogeo']) { --case-stripe: linear-gradient(#d9b23c, #d9b23c); }
 :is(.game-case-front, .game-case-spine)[data-console='pc'],
 .game-stage:has(.game-case-front[data-console='pc']) { --case-dark: #757e8c; --case-main: var(--platform-pc); --case-light: #e4e8ee; --case-ink: #14181f; --case-deep: #1c222c; }
 :is(.game-case-front, .game-case-spine)[data-console='arcade'],
-.game-stage:has(.game-case-front[data-console='arcade']) { --case-dark: #5f0a45; --case-main: #a5127a; --case-light: #ee4fc0; --case-stripe: linear-gradient(#2fd6e6, #2fd6e6); }
+.game-stage:has(.game-case-front[data-console='arcade']) { --case-stripe: linear-gradient(#2fd6e6, #2fd6e6); }
 :is(.game-case-front, .game-case-spine)[data-console='computer'],
-.game-stage:has(.game-case-front[data-console='computer']) { --case-dark: #8d835f; --case-main: #d6cdb0; --case-light: #efe8d2; --case-ink: #3a321d; --case-deep: #3a321d; --case-stripe: linear-gradient(90deg, #d63a45 25%, #e8892f 0 50%, #2f9a4c 0 75%, #2f6fd0 0); }
-:is(.game-case-front, .game-case-spine)[data-console='mobile'],
-.game-stage:has(.game-case-front[data-console='mobile']) { --case-dark: #7d1f36; --case-main: #bf3655; --case-light: #f07a95; }
-:is(.game-case-front, .game-case-spine)[data-console='web'],
-.game-stage:has(.game-case-front[data-console='web']) { --case-dark: #2f4d0a; --case-main: #4d7a12; --case-light: #8fbf47; }
-:is(.game-case-front, .game-case-spine)[data-console='other'],
-.game-stage:has(.game-case-front[data-console='other']) { --case-dark: #2d2620; --case-main: #54483d; --case-light: #95836f; }
+.game-stage:has(.game-case-front[data-console='computer']) { --case-stripe: linear-gradient(90deg, #d63a45 25%, #e8892f 0 50%, #2f9a4c 0 75%, #2f6fd0 0); }
 :is(.game-case-front, .game-case-spine)[data-console='multi'],
 .game-stage:has(.game-case-front[data-console='multi']) { --case-dark: #a88f1b; --case-main: var(--platform-multi); --case-light: #fbf0a8; --case-ink: #211b02; --case-deep: #352c06; --case-stripe: linear-gradient(90deg, #0084dd 25%, #15a03c 0 50%, #e0222f 0 75%, #6b7484 0); }
 

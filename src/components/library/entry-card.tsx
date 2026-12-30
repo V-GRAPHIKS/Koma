@@ -80,6 +80,8 @@ export const PLATFORM_BADGE_STYLES: Record<GamePlatform, string> = {
     'border-platform-nintendo/35 bg-platform-nintendo-soft text-platform-nintendo',
   pc:
     'border-platform-pc/35 bg-platform-pc-soft text-platform-pc',
+  other:
+    'border-platform-other/35 bg-platform-other-soft text-platform-other',
   multi:
     'border-platform-multi/35 bg-platform-multi-soft text-platform-multi',
 };

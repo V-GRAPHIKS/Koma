@@ -81,19 +81,17 @@ function getOriginalPlatforms(
     : platforms;
 }
 
-/** Where a game first came out, or null when it is none of the known ones. */
+/** Where a game first came out, or null when IGDB does not say. */
 export function getFirstPlatform(
   releases: Releases,
   platforms: readonly IgdbPlatform[],
 ): GamePlatform | null {
-  const families = getPlatformFamilies(
-    getOriginalPlatforms(releases, platforms),
-  );
-  const [only = null] = families;
+  const originals = getOriginalPlatforms(releases, platforms);
+  const families = getPlatformFamilies(originals);
   if (families.length > 1) {
     return 'multi';
   }
-  return only === 'other' ? null : only;
+  return families[0] ?? (originals.length > 0 ? 'other' : null);
 }
 
 /**
@@ -173,9 +171,11 @@ export function hasPlatformTag(
   { platform, console }: Pick<GameItem, 'platform' | 'console'>,
   tag: PlatformTag,
 ): boolean {
-  return tag === 'other'
-    ? !platform && Boolean(console && OTHER_CONSOLES.includes(console))
-    : platform === tag;
+  return (
+    platform === tag &&
+    // Suggestions of the other consoles, without phones and arcades.
+    (tag !== 'other' || Boolean(console && OTHER_CONSOLES.includes(console)))
+  );
 }
 
 /** A game shows for every platform it can be played on, not only the first. */

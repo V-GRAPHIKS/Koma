@@ -15,7 +15,9 @@ describe('CONSOLES', () => {
   it('gives every case its colours, and each machine a single case', () => {
     const css = readFileSync('src/components/games/consoles.css', 'utf8');
     for (const key of [...Object.keys(CONSOLES), ...Object.keys(OTHER_CASES)]) {
-      expect(css).toContain(`.game-case-spine)[data-console='${key}']`);
+      expect(css).toMatch(
+        new RegExp(`\\.game-case-spine\\)[^{]*\\[data-console='${key}'\\]`),
+      );
     }
     const ids = Object.values(CONSOLES).flatMap(({ igdbIds }) => [...igdbIds]);
     expect(new Set(ids).size).toBe(ids.length);
