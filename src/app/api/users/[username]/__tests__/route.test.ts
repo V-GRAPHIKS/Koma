@@ -44,6 +44,7 @@ const samplePublicProfile: PublicProfileResponse = {
   stats: {
     totalEntries: 3,
     totalMoviesWatched: 1,
+    totalSeriesWatched: 1,
     totalEpisodesWatched: 91,
     totalBooksRead: 0,
     totalPagesRead: 0,

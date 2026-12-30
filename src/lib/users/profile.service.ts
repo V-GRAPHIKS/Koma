@@ -139,6 +139,7 @@ export function buildUserProfileStatsDTO(params: {
   };
 
   let totalMoviesWatched = 0;
+  let totalSeriesWatched = 0;
   let totalEpisodesWatched = 0;
   let totalBooksRead = 0;
   let totalPagesRead = 0;
@@ -162,6 +163,7 @@ export function buildUserProfileStatsDTO(params: {
         totalBooksRead += Number(row.completed);
         totalPagesRead += Number(row.progress);
       } else {
+        totalSeriesWatched += Number(row.completed);
         totalEpisodesWatched += Number(row.progress);
       }
     }
@@ -184,6 +186,7 @@ export function buildUserProfileStatsDTO(params: {
   return {
     totalEntries,
     totalMoviesWatched,
+    totalSeriesWatched,
     totalEpisodesWatched,
     totalBooksRead,
     totalPagesRead,
@@ -353,7 +356,6 @@ export interface StatCoverRow {
   type: MediaType;
   source: MediaSource;
   status: EntryStatus;
-  progress: number;
   score: number | null;
 }
 
@@ -373,11 +375,8 @@ export function groupStatCovers(rows: readonly StatCoverRow[]): StatCoversDTO {
     titles: pick(rows),
     completed: pick(completed),
     movies: pick(completed.filter(({ type }) => type === 'movie')),
-    episodes: pick(
-      rows.filter(
-        ({ type, progress }) =>
-          (type === 'tv' || type === 'anime') && progress > 0,
-      ),
+    series: pick(
+      completed.filter(({ type }) => type === 'tv' || type === 'anime'),
     ),
     games: pick(completed.filter(({ type }) => type === 'game')),
     books: pick(
@@ -407,12 +406,11 @@ export async function getUserStatCovers(
         type: mediaItems.type,
         source: mediaItems.source,
         status: userEntries.status,
-        progress: userEntries.progress,
         score: userEntries.score,
         updatedAt: userEntries.updatedAt,
         id: userEntries.id,
         kindRank:
-          sql<number>`row_number() over (partition by ${mediaItems.type}, ${mediaItems.source}, ${userEntries.status}, ${userEntries.progress} > 0 order by ${userEntries.updatedAt} desc, ${userEntries.id})`.as(
+          sql<number>`row_number() over (partition by ${mediaItems.type}, ${mediaItems.source}, ${userEntries.status} order by ${userEntries.updatedAt} desc, ${userEntries.id})`.as(
             'kind_rank',
           ),
         scoreRank:

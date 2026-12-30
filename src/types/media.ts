@@ -176,7 +176,9 @@ export interface ScoreDistributionItem {
 export interface UserProfileStatsDTO {
   totalEntries: number;
   totalMoviesWatched: number;
-  /** Series and anime only. */
+  /** Finished series and anime. */
+  totalSeriesWatched: number;
+  /** Of series and anime, finished or not. */
   totalEpisodesWatched: number;
   /** Without manga, which has its own totals below. */
   totalBooksRead: number;
@@ -204,7 +206,7 @@ export type StatCoverKey =
   | 'titles'
   | 'completed'
   | 'movies'
-  | 'episodes'
+  | 'series'
   | 'games'
   | 'books'
   | 'manga'

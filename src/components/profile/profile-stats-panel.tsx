@@ -34,7 +34,7 @@ const METRIC_ICONS = {
   titles: 'M4 3.5v13M8 3.5v13M12 3.5h3.5v13H12z',
   completed: 'M4 10.5l4 4 8-9',
   movies: 'M3 5.5h14v10H3zM3 9h14M7 5.5 5.5 9M12 5.5 10.5 9',
-  episodes: 'M3 4.5h14v9.5H3zM7 17h6M8.5 7v4.5l3.75-2.25z',
+  series: 'M3 4.5h14v9.5H3zM7 17h6M8.5 7v4.5l3.75-2.25z',
   games: 'M6.5 6h7a4 4 0 0 1 3.9 4.9l-.5 2.2a1.9 1.9 0 0 1-3.3.7L12.3 12H7.7l-1.3 1.8a1.9 1.9 0 0 1-3.3-.7l-.5-2.2A4 4 0 0 1 6.5 6zM7 8v2.5M5.7 9.2h2.6M13 9.2h.01',
   books: 'M10 5.5C8.5 4.3 6 4 3 4v11c3 0 5.5.3 7 1.5M10 5.5C11.5 4.3 14 4 17 4v11c-3 0-5.5.3-7 1.5M10 5.5v11',
   manga: 'M3 4h14v9H9.5L6 16.5V13H3zM6.5 7.2h7M6.5 9.8h4',
@@ -334,7 +334,6 @@ export function ProfileStatsPanel({ stats, covers }: ProfileStatsPanelProps) {
   const { byType, byStatus, totalEntries } = stats;
   const format = (value: number) => value.toLocaleString(intlLocale);
   const bookCount = byType.book - stats.mangaCount;
-  const episodic = byType.tv + byType.anime;
   const bestScore = stats.scoreDistribution.findLast(
     ({ count }) => count > 0,
   )?.score;
@@ -351,6 +350,11 @@ export function ProfileStatsPanel({ stats, covers }: ProfileStatsPanelProps) {
     stats.totalMoviesWatched,
     byType.movie,
     'bg-format-movie',
+  );
+  const series = finished(
+    stats.totalSeriesWatched,
+    byType.tv + byType.anime,
+    'bg-format-tv',
   );
   const games = finished(
     stats.totalGamesPlayed,
@@ -415,23 +419,18 @@ export function ProfileStatsPanel({ stats, covers }: ProfileStatsPanelProps) {
           covers={covers.movies}
         />
         <Metric
-          icon="episodes"
+          icon="series"
           iconClass="bg-format-tv-soft text-format-tv"
-          label={copy.episodesWatched}
-          value={format(stats.totalEpisodesWatched)}
-          hint={copy.accumulatedProgress}
-          detail={`${format(episodic)} ${episodic === 1 ? copy.titleSingular : copy.titlePlural}`}
-          bar={[
-            {
-              share: computePercentage(byType.tv, episodic),
-              colorClass: 'bg-format-tv',
-            },
-            {
-              share: computePercentage(byType.anime, episodic),
-              colorClass: 'bg-format-anime',
-            },
-          ]}
-          covers={covers.episodes}
+          label={copy.seriesWatched}
+          value={format(stats.totalSeriesWatched)}
+          hint={`${format(stats.totalEpisodesWatched)} ${
+            stats.totalEpisodesWatched === 1
+              ? copy.episodeSingular
+              : copy.episodePlural
+          }`}
+          detail={`${series.percentage} ${copy.ofTotal}`}
+          bar={series.bar}
+          covers={covers.series}
         />
         {GAMES_IN_LIBRARY ? (
           <Metric

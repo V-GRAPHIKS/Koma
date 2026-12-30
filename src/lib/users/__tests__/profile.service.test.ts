@@ -202,6 +202,7 @@ describe('profile.service', () => {
       expect(stats).toEqual({
         totalEntries: 12,
         totalMoviesWatched: 3,
+        totalSeriesWatched: 4,
         totalEpisodesWatched: 148,
         totalBooksRead: 1,
         totalPagesRead: 640,
@@ -255,6 +256,7 @@ describe('profile.service', () => {
 
       expect(emptyStats.totalEntries).toBe(0);
       expect(emptyStats.totalMoviesWatched).toBe(0);
+      expect(emptyStats.totalSeriesWatched).toBe(0);
       expect(emptyStats.totalEpisodesWatched).toBe(0);
       expect(emptyStats.averageScore).toBeNull();
       expect(emptyStats.ratedCount).toBe(0);
@@ -290,17 +292,17 @@ describe('profile.service', () => {
       type: 'movie',
       source: 'tmdb',
       status: 'planned',
-      progress: 0,
       score: null,
       ...changes,
     });
 
     it('puts each title only under the numbers it counts for', () => {
       const covers = groupStatCovers([
-        row('planned-movie', { progress: 1 }),
+        row('planned-movie', {}),
         row('movie', { status: 'completed', score: 7 }),
-        row('series', { type: 'tv', status: 'watching', progress: 3 }),
-        row('unseen-series', { type: 'tv', status: 'watching' }),
+        row('series', { type: 'tv', status: 'completed' }),
+        row('anime', { type: 'anime', status: 'completed' }),
+        row('unfinished-series', { type: 'tv', status: 'watching' }),
         row('manga', {
           type: 'book',
           source: 'anilist',
@@ -323,10 +325,10 @@ describe('profile.service', () => {
       );
 
       expect(ids).toEqual({
-        titles: ['planned-movie', 'movie', 'series', 'unseen-series'],
-        completed: ['movie', 'manga', 'book'],
+        titles: ['planned-movie', 'movie', 'series', 'anime'],
+        completed: ['movie', 'series', 'anime', 'manga'],
         movies: ['movie'],
-        episodes: ['series'],
+        series: ['series', 'anime'],
         games: [],
         books: ['book'],
         manga: ['manga'],

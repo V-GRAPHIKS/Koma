@@ -892,8 +892,9 @@ export interface Dictionary {
       ofTotal: string;
       moviesWatched: string;
       moviesOf: string;
-      episodesWatched: string;
-      accumulatedProgress: string;
+      seriesWatched: string;
+      episodeSingular: string;
+      episodePlural: string;
       gamesPlayed: string;
       booksRead: string;
       pageSingular: string;
