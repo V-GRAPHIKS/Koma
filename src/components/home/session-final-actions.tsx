@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { LandingFinalActions } from '@/components/home/final-cta';
+import { FinalActionsFallback } from '@/components/home/session-fallbacks';
 import { getSessionFromHeaders } from '@/lib/auth';
 import type { SiteSection } from '@/types/media';
 
@@ -13,10 +14,10 @@ async function ResolvedFinalActions({ section }: { section?: SiteSection }) {
   );
 }
 
-/** The buttons of the last banner, for a visitor until the session is known. */
+/** The buttons of the last banner, as in the last page until the session is known. */
 export function SessionFinalActions({ section }: { section?: SiteSection }) {
   return (
-    <Suspense fallback={<LandingFinalActions username={null} />}>
+    <Suspense fallback={<FinalActionsFallback section={section} />}>
       <ResolvedFinalActions section={section} />
     </Suspense>
   );

@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { LandingHeroActions } from '@/components/home/landing-view';
+import { HeroActionsFallback } from '@/components/home/session-fallbacks';
 import { getSessionFromHeaders } from '@/lib/auth';
 import type { SiteSection } from '@/types/media';
 
@@ -14,10 +15,10 @@ async function ResolvedHeroActions({ section }: { section?: SiteSection }) {
   );
 }
 
-/** The buttons of the banner, for a visitor until the session is known. */
+/** The buttons of the banner, as in the last page until the session is known. */
 export function SessionHeroActions({ section }: { section?: SiteSection }) {
   return (
-    <Suspense fallback={<LandingHeroActions username={null} />}>
+    <Suspense fallback={<HeroActionsFallback section={section} />}>
       <ResolvedHeroActions section={section} />
     </Suspense>
   );

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { computeUserInitials } from '@/components/library/profile-settings-modal';
 import { useI18n } from '@/components/providers/preferences-provider';
+import { forgetUser, rememberUser } from '@/components/shared/last-user';
 import { useNotifications } from '@/components/shared/use-notifications';
 import { authClient } from '@/lib/auth-client';
 
@@ -71,6 +72,8 @@ export function AccountMenu({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => rememberUser(user), [user]);
 
   useEffect(() => {
     return () => {
@@ -143,6 +146,7 @@ export function AccountMenu({
         }
       } else {
         await authClient.signOut();
+        forgetUser();
         setIsOpen(false);
         router.push('/login');
         router.refresh();

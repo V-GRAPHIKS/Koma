@@ -16,6 +16,7 @@ import {
 } from '@/components/shared/motion-primitives';
 import { useDialogScroll } from '@/components/shared/use-dialog-scroll';
 import { useFocusTrap } from '@/components/shared/use-focus-trap';
+import { forgetUser } from '@/components/shared/last-user';
 import { authClient } from '@/lib/auth-client';
 import { getRequestError } from '@/lib/i18n/request-error';
 import {
@@ -473,6 +474,7 @@ function ProfileSettingsModalContent({
       await authClient.signOut().catch(() => {
         // Session may already be removed server-side upon user deletion
       });
+      forgetUser();
       onClose();
       router.push('/');
       router.refresh();

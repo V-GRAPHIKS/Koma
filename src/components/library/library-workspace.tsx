@@ -45,6 +45,7 @@ import {
   VirtualizedMediaGrid,
   type MediaGridViewMode,
 } from '@/components/shared/virtualized-media-grid';
+import { forgetUser } from '@/components/shared/last-user';
 import { authClient } from '@/lib/auth-client';
 import {
   computeAverageScore,
@@ -1681,6 +1682,7 @@ export function LibraryWorkspace({
   async function handleSignOut(): Promise<boolean> {
     try {
       await authClient.signOut();
+      forgetUser();
       router.push('/login');
       router.refresh();
       return true;
