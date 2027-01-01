@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useI18n } from '@/components/providers/preferences-provider';
 import type { GameDetails } from '@/types/games';
+import type { SiteSection } from '@/types/media';
 
 /** The same as the trailers of films, series and anime. */
 const TRAILER_VOLUME = 0.2;
@@ -88,6 +89,7 @@ export function GameTrailer({
   trailer,
   images,
   renderTrailer,
+  accent,
   onClose,
 }: {
   title: string;
@@ -98,6 +100,8 @@ export function GameTrailer({
   images: GameDetails['images'];
   /** For a trailer that is not a video file. Gets its `url`. */
   renderTrailer?: (url: string) => ReactNode;
+  /** Takes the colours of this section instead of the brand red. */
+  accent?: SiteSection;
   onClose: () => void;
 }) {
   const { t } = useI18n();
@@ -182,6 +186,7 @@ export function GameTrailer({
       role="dialog"
       aria-modal="true"
       aria-label={title}
+      data-accent={accent}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.45 }}

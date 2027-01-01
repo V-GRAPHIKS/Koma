@@ -15,7 +15,7 @@ const BASE_CLASSES =
   'inline-flex min-h-10 items-center justify-center rounded-xl px-3.5 py-1.5 text-center text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright disabled:cursor-wait disabled:opacity-60';
 /** Colours of every filled "+ Add" button. */
 export const ADD_BUTTON_COLORS =
-  'bg-accent text-accent-ink not-disabled:hover:bg-accent-bright/80 not-disabled:hover:ring-1 not-disabled:hover:ring-accent-bright';
+  'bg-accent text-accent-ink not-disabled:hover:bg-accent-hover not-disabled:hover:ring-1 not-disabled:hover:ring-accent-bright';
 
 export type LibraryChangeHandler = (
   change: 'added' | 'removed',

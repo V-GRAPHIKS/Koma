@@ -247,7 +247,7 @@
 .book-3d-inside .book-page {
   right: 0;
   left: calc(8px + var(--book-left, 4px));
-  background: radial-gradient(420px circle at 0 0, rgba(145, 47, 64, 0.3), transparent 70%), var(--bg-surface);
+  background: radial-gradient(420px circle at 0 0, color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%), var(--bg-surface);
   box-shadow: inset -34px 0 34px -22px rgba(0, 0, 0, 0.8);
 }
 .book-3d-right .book-page {

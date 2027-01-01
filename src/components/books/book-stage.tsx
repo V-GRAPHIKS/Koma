@@ -14,6 +14,7 @@ import { createPortal } from 'react-dom';
 import { useDialogKeyboard } from '@/components/home/use-dialog-keyboard';
 import { useI18n } from '@/components/providers/preferences-provider';
 import { getSpineSize } from '@/lib/books/spine-layout';
+import type { SiteSection } from '@/types/media';
 import { BOOK_FONT_VARIABLES } from './book-fonts';
 import { BookCover } from './book-cover';
 import {
@@ -207,6 +208,7 @@ export function BookStage({
   right,
   caseFront,
   caseSpine,
+  accent,
   onClosed,
 }: {
   book: ShelfBook;
@@ -218,6 +220,8 @@ export function BookStage({
   /** What is printed on a game case: opens a case instead of a book. */
   caseFront?: ReactNode;
   caseSpine?: ReactNode;
+  /** Takes the colours of this section instead of the brand red. */
+  accent?: SiteSection;
   onClosed: () => void;
 }) {
   const { t } = useI18n();
@@ -555,6 +559,7 @@ export function BookStage({
       role="dialog"
       aria-modal="true"
       aria-label={book.title}
+      data-accent={accent}
       className={`book-stage text-ink ${isCase ? 'game-stage' : ''} ${BOOK_FONT_VARIABLES}`}
       style={
         {

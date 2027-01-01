@@ -162,7 +162,7 @@ export function BooksView({
         navSlot={headerNavSlot}
       />
 
-      <main data-section="books" className="min-w-0 flex-1">
+      <main data-accent="books" className="min-w-0 flex-1">
         <HeroStage
           slides={slides}
           storageKey="koma-books-hero-batch-idx"
@@ -248,6 +248,7 @@ export function BooksView({
           key={`${opened.origin}:${opened.book.externalId}`}
           book={opened.book}
           origin={opened.origin}
+          accent="books"
           onClosed={close}
           left={<BookFactsPage book={opened.book} />}
           right={
