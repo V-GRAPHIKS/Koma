@@ -17,10 +17,28 @@ const ALL_SECTIONS: readonly SiteSection[] = [
   'books',
 ];
 
-const ACTIVE_STYLES: Record<SiteSection, { line: string; icon: string }> = {
-  entertainment: { line: 'bg-format-movie', icon: 'text-format-movie' },
-  games: { line: 'bg-format-game', icon: 'text-format-game' },
-  books: { line: 'bg-format-book', icon: 'text-format-book' },
+const SECTION_STYLES: Record<
+  SiteSection,
+  { line: string; glow: string; icon: string; iconHover: string }
+> = {
+  entertainment: {
+    line: 'bg-format-movie',
+    glow: 'bg-format-movie-soft',
+    icon: 'text-format-movie',
+    iconHover: 'group-hover:text-format-movie',
+  },
+  games: {
+    line: 'bg-format-game',
+    glow: 'bg-format-game-soft',
+    icon: 'text-format-game',
+    iconHover: 'group-hover:text-format-game',
+  },
+  books: {
+    line: 'bg-format-book',
+    glow: 'bg-format-book-soft',
+    icon: 'text-format-book',
+    iconHover: 'group-hover:text-format-book',
+  },
 };
 
 const ICON_PATHS: Record<SiteSection, string> = {
@@ -33,7 +51,7 @@ const ICON_PATHS: Record<SiteSection, string> = {
 
 /**
  * Tabs of the site's sections. The active one takes the page colour and opens
- * towards it, under a line in the section's own colour. With `onSelect` they
+ * towards it, lit from above in the section's own colour. With `onSelect` they
  * switch in place instead of leaving the page.
  */
 export function SectionTabs({
@@ -48,8 +66,8 @@ export function SectionTabs({
   const { t } = useI18n();
   const activeIndex = sections.indexOf(active);
   const getTabClass = (key: SiteSection) =>
-    `flex h-full w-full flex-col items-center justify-center gap-1 px-1 text-center font-display text-[11px] font-bold uppercase leading-none transition-colors focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent-bright sm:flex-row sm:gap-2.5 sm:text-sm sm:tracking-[0.12em] ${
-      key === active ? 'text-ink' : 'text-ink-secondary hover:text-ink'
+    `group flex h-full w-full flex-col items-center justify-center gap-1 px-1 text-center font-display text-[11px] font-bold uppercase leading-none transition-colors focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent-bright sm:flex-row sm:gap-2.5 sm:text-sm sm:tracking-[0.12em] ${
+      key === active ? 'text-ink' : 'text-ink-muted hover:text-ink'
     }`;
   const renderContent = (key: SiteSection) => (
     <>
@@ -62,7 +80,9 @@ export function SectionTabs({
         strokeLinecap="round"
         strokeLinejoin="round"
         className={`h-4 w-4 shrink-0 transition-colors sm:h-5 sm:w-5 ${
-          key === active ? ACTIVE_STYLES[key].icon : ''
+          key === active
+            ? SECTION_STYLES[key].icon
+            : SECTION_STYLES[key].iconHover
         }`}
       >
         <path d={ICON_PATHS[key]} />
@@ -80,43 +100,50 @@ export function SectionTabs({
         aria-hidden="true"
         className="absolute inset-x-0 bottom-0 h-px bg-line"
       />
-      <div
-        aria-hidden="true"
-        className="absolute inset-y-0 left-0 bg-canvas transition-transform duration-300 ease-out motion-reduce:transition-none"
-        style={{
-          width: `${100 / sections.length}%`,
-          transform: `translateX(${activeIndex * 100}%)`,
-        }}
-      >
+      {/* Kept together in the middle, so the names stay close on wide screens. */}
+      <div className="relative mx-auto h-full max-w-3xl">
         <div
-          className={`h-[3px] transition-colors duration-300 motion-reduce:transition-none ${ACTIVE_STYLES[active].line}`}
-        />
-      </div>
+          aria-hidden="true"
+          className="absolute bottom-0 left-0 top-0 overflow-hidden border-x border-line bg-canvas transition-transform duration-300 ease-out motion-reduce:transition-none sm:top-1.5 sm:rounded-t-xl"
+          style={{
+            width: `${100 / sections.length}%`,
+            transform: `translateX(${activeIndex * 100}%)`,
+          }}
+        >
+          <div
+            className={`absolute inset-0 transition-colors duration-300 motion-reduce:transition-none ${SECTION_STYLES[active].glow}`}
+            style={{ maskImage: 'linear-gradient(to bottom, black, transparent)' }}
+          />
+          <div
+            className={`relative h-0.5 transition-colors duration-300 motion-reduce:transition-none ${SECTION_STYLES[active].line}`}
+          />
+        </div>
 
-      <ul className="relative flex h-full">
-        {sections.map((key) => (
-          <li key={key} className="min-w-0 flex-1">
-            {onSelect ? (
-              <button
-                type="button"
-                aria-pressed={key === active}
-                onClick={() => onSelect(key)}
-                className={getTabClass(key)}
-              >
-                {renderContent(key)}
-              </button>
-            ) : (
-              <Link
-                href={HREFS[key]}
-                aria-current={key === active ? 'page' : undefined}
-                className={getTabClass(key)}
-              >
-                {renderContent(key)}
-              </Link>
-            )}
-          </li>
-        ))}
-      </ul>
+        <ul className="relative flex h-full">
+          {sections.map((key) => (
+            <li key={key} className="min-w-0 flex-1">
+              {onSelect ? (
+                <button
+                  type="button"
+                  aria-pressed={key === active}
+                  onClick={() => onSelect(key)}
+                  className={getTabClass(key)}
+                >
+                  {renderContent(key)}
+                </button>
+              ) : (
+                <Link
+                  href={HREFS[key]}
+                  aria-current={key === active ? 'page' : undefined}
+                  className={getTabClass(key)}
+                >
+                  {renderContent(key)}
+                </Link>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
     </nav>
   );
 }
