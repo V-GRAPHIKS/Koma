@@ -11,6 +11,7 @@ import { useI18n } from '@/components/providers/preferences-provider';
 import { GAMES_IN_LIBRARY } from '@/lib/games/library-support';
 import { toMediaItem } from '@/lib/games/media-item';
 import type { GameDetails, GameItem } from '@/types/games';
+import type { SiteSection } from '@/types/media';
 import { DiscTray } from './disc-tray';
 import { GameCaseFront, GameCaseSpine } from './game-case-front';
 import { GameTrailer } from './game-trailer';
@@ -113,10 +114,13 @@ function Leaflet({
 /** A case that opens like a book, with the leaflet and the disc inside. */
 export function GameStage({
   game,
+  accent,
   onClosed,
   onLibraryChange,
 }: {
   game: GameItem;
+  /** Takes the colours of this section instead of the brand red. */
+  accent?: SiteSection;
   onClosed: () => void;
   /** For the library page, which updates in place instead of reloading. */
   onLibraryChange?: LibraryChangeHandler;
@@ -141,6 +145,7 @@ export function GameStage({
         origin="cover"
         caseFront={<GameCaseFront game={game} />}
         caseSpine={<GameCaseSpine game={game} />}
+        accent={accent}
         onClosed={onClosed}
         left={<Leaflet game={game} details={details} isLoading={isLoading} />}
         right={
@@ -173,6 +178,7 @@ export function GameStage({
                 )
               : undefined
           }
+          accent={accent}
           onClose={stopPlaying}
         />
       ) : null}

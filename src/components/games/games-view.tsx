@@ -176,7 +176,7 @@ export function GamesView({
         }
         navSlot={headerNavSlot}
       />
-      <main data-section="games" className="min-w-0 flex-1">
+      <main data-accent="games" className="min-w-0 flex-1">
         <HeroStage
           slides={slides}
           storageKey="koma-games-hero-batch-idx"
@@ -245,7 +245,12 @@ export function GamesView({
       </main>
       <SiteFooter />
       {opened ? (
-        <GameStage key={opened.id} game={opened} onClosed={close} />
+        <GameStage
+          key={opened.id}
+          game={opened}
+          accent="games"
+          onClosed={close}
+        />
       ) : null}
     </div>
   );

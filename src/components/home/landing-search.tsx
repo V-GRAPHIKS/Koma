@@ -457,6 +457,7 @@ export function LandingSearch({
               {isOpen ? (
                 <motion.div
                   key="landing-search"
+                  data-accent={section}
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}

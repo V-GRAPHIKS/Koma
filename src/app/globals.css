@@ -85,9 +85,10 @@
   --shimmer-highlight: rgba(255, 255, 250, 0.06);
 }
 
-/* Content of the games and books pages. The fills are dark enough for white
-   text; the header, the logo and the library keep the brand red. */
-main[data-section='games'] {
+/* Content of the games and books pages, and what opens over them. The fills are
+   dark enough for white text; the header, the logo and the library keep the
+   brand red. */
+[data-accent='games'] {
   --accent: #1F7567;
   --accent-hover: #237F70;
   --accent-deep: #164F46;
@@ -95,7 +96,7 @@ main[data-section='games'] {
   --accent-soft: rgba(31, 117, 103, 0.24);
 }
 
-main[data-section='books'] {
+[data-accent='books'] {
   --accent: #56722A;
   --accent-hover: #5E7C2E;
   --accent-deep: #3D521D;
