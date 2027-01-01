@@ -270,8 +270,9 @@ input[type="search"]::-webkit-search-results-decoration {
   .velvet-glass {
     background-color: var(--glass-bg);
     border-color: var(--glass-border);
-    backdrop-filter: blur(20px) saturate(140%);
+    /* Prefixed first: the build keeps only the last of the two otherwise. */
     -webkit-backdrop-filter: blur(20px) saturate(140%);
+    backdrop-filter: blur(20px) saturate(140%);
     box-shadow:
       inset 0 1px 0 var(--surface-specular),
       var(--glass-shadow);
