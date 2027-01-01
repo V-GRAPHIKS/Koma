@@ -1,7 +1,8 @@
 import { ImageResponse } from 'next/og';
 import { KOMA_MARK_PATHS } from '@/components/shared/koma-mark-paths';
+import { resolveSiteUrl } from '@/lib/site-url';
 
-export const alt = 'Koma — Biblioteca Unificada de Filmes, Séries e Anime';
+export const alt = 'Koma — Filmes, séries e animes num só sítio';
 export const size = {
   width: 1200,
   height: 630,
@@ -71,20 +72,6 @@ export default function OpenGraphImage() {
             </div>
           </div>
 
-          <div
-            style={{
-              padding: '8px 18px',
-              borderRadius: '999px',
-              border: '1px solid rgba(145, 47, 64, 0.55)',
-              backgroundColor: '#101014',
-              color: '#DF5B72',
-              fontSize: '13px',
-              letterSpacing: '0.14em',
-              fontWeight: 700,
-            }}
-          >
-            VELVET CINEMA STUDIO
-          </div>
         </div>
 
         <div
@@ -104,7 +91,7 @@ export default function OpenGraphImage() {
               lineHeight: 1.06,
             }}
           >
-            O teu diário visual, sem fragmentação.
+            Os teus filmes, séries e animes, num só sítio.
           </div>
           <div
             style={{
@@ -113,8 +100,7 @@ export default function OpenGraphImage() {
               lineHeight: 1.35,
             }}
           >
-            Filmes · Séries · Anime — TMDB + AniList · SQL Stats · Perfis
-            Públicos
+            Guarda, acompanha, dá nota e partilha. Grátis.
           </div>
         </div>
 
@@ -136,7 +122,7 @@ export default function OpenGraphImage() {
             }}
           >
             <div style={{ flex: 1, backgroundColor: '#DF5B72' }} />
-            <div style={{ flex: 1, backgroundColor: '#63B3ED' }} />
+            <div style={{ flex: 1, backgroundColor: '#5896F0' }} />
             <div style={{ flex: 1, backgroundColor: '#C084FC' }} />
           </div>
 
@@ -167,7 +153,7 @@ export default function OpenGraphImage() {
                     width: '10px',
                     height: '10px',
                     borderRadius: '999px',
-                    backgroundColor: '#63B3ED',
+                    backgroundColor: '#5896F0',
                   }}
                 />
                 <span>Séries</span>
@@ -181,12 +167,12 @@ export default function OpenGraphImage() {
                     backgroundColor: '#C084FC',
                   }}
                 />
-                <span>Anime</span>
+                <span>Animes</span>
               </div>
             </div>
 
             <span style={{ color: '#FFFFFA', fontWeight: 700 }}>
-              koma-list.vercel.app
+              {resolveSiteUrl().host}
             </span>
           </div>
         </div>

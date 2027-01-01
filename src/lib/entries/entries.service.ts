@@ -4,6 +4,7 @@ import {
   desc,
   eq,
   gt,
+  inArray,
   isNotNull,
   isNull,
   lt,
@@ -18,13 +19,19 @@ import {
   type MediaItemRecord,
   type UserEntryRecord,
 } from '@/db/schema';
-import { TmdbAdapter } from '@/lib/adapters/tmdb.adapter';
+import {
+  SECTION_TYPES,
+  type LibraryCountRow,
+} from '@/lib/entries/library-sections';
+import { STATUS_ORDER } from '@/lib/entries/status-order';
+import { getCachedMediaDetails } from '@/lib/media/media-details.service';
 import type {
   CreateEntryInput,
   ListEntriesQueryInput,
+  MediaReferenceInput,
   UpdateEntryInput,
 } from '@/lib/validation/entries';
-import type { EntryStatus, UserEntryDTO } from '@/types/media';
+import type { EntryStatus, SiteSection, UserEntryDTO } from '@/types/media';
 
 export class EntryValidationError extends Error {
   readonly details?: Record<string, string[]>;
@@ -50,6 +57,20 @@ export class EntryNotFoundError extends Error {
   }
 }
 
+export class EntryMediaNotFoundError extends Error {
+  constructor(message = 'Título não encontrado.') {
+    super(message);
+    this.name = 'EntryMediaNotFoundError';
+  }
+}
+
+export class EntryMediaUnavailableError extends Error {
+  constructor(message = 'Não foi possível obter os dados deste título.') {
+    super(message);
+    this.name = 'EntryMediaUnavailableError';
+  }
+}
+
 export interface ListEntriesResult {
   items: UserEntryDTO[];
   nextCursor: string | null;
@@ -58,7 +79,13 @@ export interface ListEntriesResult {
 export interface EntryWithMediaRow {
   entry: Pick<
     UserEntryRecord,
-    'id' | 'status' | 'progress' | 'score' | 'review' | 'updatedAt'
+    | 'id'
+    | 'status'
+    | 'progress'
+    | 'score'
+    | 'review'
+    | 'favoritedAt'
+    | 'updatedAt'
   >;
   media: Pick<
     MediaItemRecord,
@@ -80,6 +107,7 @@ export function serializeUserEntry(row: EntryWithMediaRow): UserEntryDTO {
     progress: row.entry.progress,
     score: row.entry.score,
     review: row.entry.review,
+    isFavorite: row.entry.favoritedAt !== null,
     updatedAt: row.entry.updatedAt.toISOString(),
     media: {
       id: row.media.id,
@@ -187,16 +215,41 @@ export function resolveEntryUpdate(
   };
 }
 
+/** A position in `STATUS_ORDER`, for the database to sort by. */
+const statusRank = sql<number>`CASE ${userEntries.status} ${sql.join(
+  STATUS_ORDER.map((status, rank) => sql.raw(`WHEN '${status}' THEN ${rank}`)),
+  sql` `,
+)} END`;
+
 function buildCursorCondition(
   sort: ListEntriesQueryInput['sort'],
   order: ListEntriesQueryInput['order'],
   cursorRow: {
     id: string;
+    status: EntryStatus;
     updatedAt: Date;
     score: number | null;
     title: string;
   },
 ): SQL | undefined {
+  // Always the same groups, with the latest first inside each one.
+  if (sort === 'status') {
+    const rank = STATUS_ORDER.indexOf(cursorRow.status);
+    return or(
+      sql`${statusRank} > ${rank}`,
+      and(
+        eq(userEntries.status, cursorRow.status),
+        or(
+          lt(userEntries.updatedAt, cursorRow.updatedAt),
+          and(
+            eq(userEntries.updatedAt, cursorRow.updatedAt),
+            lt(userEntries.id, cursorRow.id),
+          ),
+        ),
+      ),
+    );
+  }
+
   const compareId =
     order === 'asc'
       ? gt(userEntries.id, cursorRow.id)
@@ -249,6 +302,14 @@ function buildOrderBy(
   sort: ListEntriesQueryInput['sort'],
   order: ListEntriesQueryInput['order'],
 ): SQL[] {
+  if (sort === 'status') {
+    return [
+      sql`${statusRank} ASC`,
+      desc(userEntries.updatedAt),
+      desc(userEntries.id),
+    ];
+  }
+
   const idOrder =
     order === 'asc' ? asc(userEntries.id) : desc(userEntries.id);
 
@@ -292,10 +353,15 @@ export async function listUserEntries(
     conditions.push(eq(mediaItems.type, query.type));
   }
 
+  if (query.section) {
+    conditions.push(inArray(mediaItems.type, [...SECTION_TYPES[query.section]]));
+  }
+
   if (query.cursor) {
     const [cursorRow] = await db
       .select({
         id: userEntries.id,
+        status: userEntries.status,
         updatedAt: userEntries.updatedAt,
         score: userEntries.score,
         title: mediaItems.title,
@@ -316,7 +382,13 @@ export async function listUserEntries(
     const cursorCondition = buildCursorCondition(
       query.sort,
       query.order,
-      cursorRow,
+      query.sort === 'status' && query.cursorStatus && query.cursorUpdatedAt
+        ? {
+            ...cursorRow,
+            status: query.cursorStatus,
+            updatedAt: new Date(query.cursorUpdatedAt),
+          }
+        : cursorRow,
     );
     if (cursorCondition) {
       conditions.push(cursorCondition);
@@ -331,6 +403,7 @@ export async function listUserEntries(
         progress: userEntries.progress,
         score: userEntries.score,
         review: userEntries.review,
+        favoritedAt: userEntries.favoritedAt,
         updatedAt: userEntries.updatedAt,
       },
       media: {
@@ -360,9 +433,43 @@ export async function listUserEntries(
   };
 }
 
+/** What the library holds, added up by type and status. */
+export async function countLibrary(userId: string): Promise<LibraryCountRow[]> {
+  return db
+    .select({
+      type: mediaItems.type,
+      status: userEntries.status,
+      count: sql<number>`COUNT(*)::int`,
+      // Manga chapters are not pages read. Compared as text, so that it
+      // also runs before the database knows the type "book".
+      progress: sql<number>`COALESCE(SUM(${userEntries.progress}) FILTER (WHERE ${mediaItems.type}::text <> 'book' OR ${mediaItems.source} = 'openlibrary'), 0)::int`,
+      ratedCount: sql<number>`COUNT(${userEntries.score})::int`,
+      scoreSum: sql<number>`COALESCE(SUM(${userEntries.score}), 0)::int`,
+    })
+    .from(userEntries)
+    .innerJoin(mediaItems, eq(userEntries.mediaItemId, mediaItems.id))
+    .where(eq(userEntries.userId, userId))
+    .groupBy(mediaItems.type, userEntries.status);
+}
+
+/** Every title in the library, so search can tell what is already saved. */
+export async function listSavedMedia(
+  userId: string,
+): Promise<MediaReferenceInput[]> {
+  return db
+    .select({
+      source: mediaItems.source,
+      externalId: mediaItems.externalId,
+      type: mediaItems.type,
+    })
+    .from(userEntries)
+    .innerJoin(mediaItems, eq(userEntries.mediaItemId, mediaItems.id))
+    .where(eq(userEntries.userId, userId));
+}
+
 export async function findUserEntryByMedia(
   userId: string,
-  media: Pick<CreateEntryInput['media'], 'source' | 'externalId' | 'type'>,
+  media: MediaReferenceInput,
 ): Promise<UserEntryDTO | null> {
   const [row] = await db
     .select({ entry: userEntries, media: mediaItems })
@@ -381,68 +488,91 @@ export async function findUserEntryByMedia(
   return row ? serializeUserEntry(row) : null;
 }
 
+/**
+ * `media_items` is shared by every user, so its data comes from the provider
+ * and never from the request. Resolves to `null` when the provider fails.
+ */
+async function fetchMediaValues(media: MediaReferenceInput) {
+  let details;
+  try {
+    // Search results are in English too.
+    details = await getCachedMediaDetails(
+      media.type,
+      media.externalId,
+      'en',
+      // Only books and games come from two catalogues.
+      ...(media.type === 'book' || media.type === 'game' ? [media.source] : []),
+    );
+  } catch (error) {
+    console.error(
+      '[createUserEntry] Failed to fetch media details:',
+      error instanceof Error ? error.name : 'UnknownError',
+    );
+    return null;
+  }
+
+  if (!details) {
+    throw new EntryMediaNotFoundError();
+  }
+
+  return {
+    title: details.title,
+    posterUrl: details.posterUrl,
+    releaseYear: details.releaseYear,
+    totalEpisodes: media.type === 'movie' || media.type === 'game' ? 1 : details.episodeCount,
+  };
+}
+
 export async function createUserEntry(
   userId: string,
   input: CreateEntryInput,
-  options?: {
-    signal?: AbortSignal;
-    tmdbAdapter?: Pick<TmdbAdapter, 'getTvTotalEpisodes'>;
-  },
 ): Promise<UserEntryDTO> {
-  let hydratedTotalEpisodes = input.media.totalEpisodes;
-
-  if (
-    input.media.source === 'tmdb' &&
-    input.media.type === 'tv' &&
-    hydratedTotalEpisodes === null
-  ) {
-    const adapter = options?.tmdbAdapter ?? new TmdbAdapter();
-    hydratedTotalEpisodes = await adapter.getTvTotalEpisodes(
-      input.media.externalId,
-      options?.signal,
-    );
-  }
+  const { externalId, source, type } = input.media;
+  const mediaValues = await fetchMediaValues(input.media);
 
   try {
     return await db.transaction(async (tx) => {
-      const [upsertedMedia] = await tx
-        .insert(mediaItems)
-        .values({
-          externalId: input.media.externalId,
-          source: input.media.source,
-          type: input.media.type,
-          title: input.media.title,
-          posterUrl: input.media.posterUrl,
-          releaseYear: input.media.releaseYear,
-          totalEpisodes: hydratedTotalEpisodes,
-        })
-        .onConflictDoUpdate({
-          target: [mediaItems.source, mediaItems.externalId, mediaItems.type],
-          set: {
-            title: input.media.title,
-            posterUrl: input.media.posterUrl,
-            releaseYear: input.media.releaseYear,
-            totalEpisodes: sql`COALESCE(excluded.total_episodes, ${mediaItems.totalEpisodes})`,
-            updatedAt: new Date(),
-          },
-        })
-        .returning();
+      // Without the provider, a title someone already saved can still be added.
+      const [media] = mediaValues
+        ? await tx
+            .insert(mediaItems)
+            .values({ externalId, source, type, ...mediaValues })
+            .onConflictDoUpdate({
+              target: [
+                mediaItems.source,
+                mediaItems.externalId,
+                mediaItems.type,
+              ],
+              set: { ...mediaValues, updatedAt: new Date() },
+            })
+            .returning()
+        : await tx
+            .select()
+            .from(mediaItems)
+            .where(
+              and(
+                eq(mediaItems.source, source),
+                eq(mediaItems.externalId, externalId),
+                eq(mediaItems.type, type),
+              ),
+            )
+            .limit(1);
 
-      if (!upsertedMedia) {
-        throw new Error('Failed to upsert media_items record.');
+      if (!media) {
+        throw new EntryMediaUnavailableError();
       }
 
       const effectiveProgress = resolveCreateProgress(
         input.status,
         input.progress,
-        upsertedMedia.totalEpisodes,
+        media.totalEpisodes,
       );
 
       const [insertedEntry] = await tx
         .insert(userEntries)
         .values({
           userId,
-          mediaItemId: upsertedMedia.id,
+          mediaItemId: media.id,
           status: input.status,
           progress: effectiveProgress,
           score: input.score,
@@ -456,7 +586,7 @@ export async function createUserEntry(
 
       return serializeUserEntry({
         entry: insertedEntry,
-        media: upsertedMedia,
+        media,
       });
     });
   } catch (error) {
@@ -492,6 +622,11 @@ export async function updateUserEntry(
     input,
   );
 
+  // Starring a title is not watching it: it keeps its place in the library.
+  const changesProgress = Object.keys(input).some(
+    (field) => field !== 'isFavorite',
+  );
+
   const [updatedEntry] = await db
     .update(userEntries)
     .set({
@@ -499,7 +634,14 @@ export async function updateUserEntry(
       progress: nextValues.progress,
       score: nextValues.score,
       review: nextValues.review,
-      updatedAt: new Date(),
+      ...(input.isFavorite === undefined
+        ? {}
+        : {
+            favoritedAt: input.isFavorite
+              ? sql`coalesce(${userEntries.favoritedAt}, now())`
+              : null,
+          }),
+      updatedAt: changesProgress ? new Date() : sql`${userEntries.updatedAt}`,
     })
     .where(and(eq(userEntries.id, entryId), eq(userEntries.userId, userId)))
     .returning();
@@ -526,4 +668,26 @@ export async function deleteUserEntry(
   if (deleted.length === 0) {
     throw new EntryNotFoundError();
   }
+}
+
+/**
+ * Empties one section of the library: every title in it, with its score,
+ * review and favourite.
+ */
+export async function deleteSectionEntries(
+  userId: string,
+  section: SiteSection,
+): Promise<void> {
+  await db.delete(userEntries).where(
+    and(
+      eq(userEntries.userId, userId),
+      inArray(
+        userEntries.mediaItemId,
+        db
+          .select({ id: mediaItems.id })
+          .from(mediaItems)
+          .where(inArray(mediaItems.type, [...SECTION_TYPES[section]])),
+      ),
+    ),
+  );
 }

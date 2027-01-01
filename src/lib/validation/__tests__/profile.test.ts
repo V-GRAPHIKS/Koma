@@ -22,47 +22,16 @@ describe('updateProfileSchema', () => {
     ).toBe(false);
   });
 
-  it('normalizes empty or whitespace avatarUrl to null and accepts explicit null', () => {
-    expect(updateProfileSchema.parse({ avatarUrl: '' })).toEqual({
-      name: undefined,
-      avatarUrl: null,
-      bio: undefined,
-    });
-
-    expect(updateProfileSchema.parse({ avatarUrl: '   ' })).toEqual({
-      name: undefined,
-      avatarUrl: null,
-      bio: undefined,
-    });
-
-    expect(updateProfileSchema.parse({ avatarUrl: null })).toEqual({
-      name: undefined,
-      avatarUrl: null,
-      bio: undefined,
-    });
-  });
-
-  it('accepts valid http and https avatar URLs and trims surrounding whitespace', () => {
+  it('accepts the ready-made images or none, and a cover position', () => {
+    const input = {
+      avatarUrl: '/avatars/8.svg',
+      coverUrl: '/covers/1.svg',
+      coverPosition: 100,
+    };
+    expect(updateProfileSchema.parse(input)).toEqual(input);
     expect(
-      updateProfileSchema.parse({
-        name: 'Koma User',
-        avatarUrl: '  https://cdn.example.com/avatars/koma.png  ',
-      }),
-    ).toEqual({
-      name: 'Koma User',
-      avatarUrl: 'https://cdn.example.com/avatars/koma.png',
-      bio: undefined,
-    });
-
-    expect(
-      updateProfileSchema.parse({
-        avatarUrl: 'http://cdn.example.com/avatar.jpg',
-      }),
-    ).toEqual({
-      name: undefined,
-      avatarUrl: 'http://cdn.example.com/avatar.jpg',
-      bio: undefined,
-    });
+      updateProfileSchema.parse({ avatarUrl: null, coverUrl: null }),
+    ).toEqual({ avatarUrl: null, coverUrl: null });
   });
 
   it('accepts bio up to 160 chars, normalizes blank bio to null, and rejects > 160 chars', () => {
@@ -93,29 +62,22 @@ describe('updateProfileSchema', () => {
     ).toBe(false);
   });
 
-  it('rejects unsafe protocols, malformed URLs, and avatarUrl longer than 500 chars', () => {
-    expect(
-      updateProfileSchema.safeParse({ avatarUrl: 'javascript:alert(1)' })
-        .success,
-    ).toBe(false);
-    expect(
-      updateProfileSchema.safeParse({
-        avatarUrl: 'data:image/png;base64,AAAA',
-      }).success,
-    ).toBe(false);
-    expect(
-      updateProfileSchema.safeParse({
-        avatarUrl: 'ftp://files.example.com/avatar.png',
-      }).success,
-    ).toBe(false);
-    expect(
-      updateProfileSchema.safeParse({ avatarUrl: 'not-a-valid-url' }).success,
-    ).toBe(false);
-    expect(
-      updateProfileSchema.safeParse({
-        avatarUrl: `https://example.com/${'a'.repeat(490)}`,
-      }).success,
-    ).toBe(false);
+  it('rejects any other image address and positions out of range', () => {
+    for (const avatarUrl of [
+      '',
+      '/avatars/9.svg',
+      '/covers/1.svg',
+      'https://example.com/a.png',
+      '/api/images/11111111-1111-4111-8111-111111111111',
+      'javascript:alert(1)',
+    ]) {
+      expect(updateProfileSchema.safeParse({ avatarUrl }).success).toBe(false);
+    }
+    for (const coverPosition of [-1, 101, 1.5]) {
+      expect(updateProfileSchema.safeParse({ coverPosition }).success).toBe(
+        false,
+      );
+    }
   });
 
   it('rejects empty payloads with neither name, avatarUrl, nor bio', () => {

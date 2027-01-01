@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Locale } from '@/lib/i18n/types';
 import type {
   TvSeasonDTO,
   TvSeasonsResponse,
@@ -17,10 +18,6 @@ const TMDB_ANIMATION_GENRE_ID = 16;
 
 const tmdbSearchEnvelopeSchema = z.object({
   results: z.array(z.unknown()),
-});
-
-const tmdbTvDetailsSchema = z.object({
-  number_of_episodes: z.number().nullable().optional(),
 });
 
 const tmdbTvSeasonItemSchema = z.object({
@@ -49,6 +46,7 @@ const tmdbMediaItemSchema = z.object({
   genre_ids: z.array(z.number()).nullable().optional(),
   original_language: z.string().nullable().optional(),
   popularity: z.number().nullable().optional(),
+  vote_count: z.number().nullable().optional(),
 });
 
 type TmdbRawItem = z.infer<typeof tmdbMediaItemSchema>;
@@ -90,6 +88,17 @@ export function buildSignal(externalSignal?: AbortSignal): AbortSignal {
     : timeoutSignal;
 }
 
+/** What TMDB has as a series and Koma calls anime. Films stay films. */
+export function isJapaneseAnimation(raw: {
+  genre_ids?: number[] | null;
+  original_language?: string | null;
+}): boolean {
+  return Boolean(
+    raw.original_language === 'ja' &&
+      raw.genre_ids?.includes(TMDB_ANIMATION_GENRE_ID),
+  );
+}
+
 function normalizeTmdbItem(
   raw: TmdbRawItem,
   resolvedType: 'movie' | 'tv',
@@ -109,10 +118,11 @@ function normalizeTmdbItem(
   const posterUrl = posterPath ? `${TMDB_IMAGE_BASE_URL}${posterPath}` : null;
   const overview = raw.overview?.trim() || null;
 
+  const isAnime = resolvedType === 'tv' && isJapaneseAnimation(raw);
   const item: UnifiedMediaItem = {
     externalId: String(raw.id),
     source: 'tmdb',
-    type: resolvedType,
+    type: isAnime ? 'anime' : resolvedType,
     title,
     originalTitle: normalizeOriginalTitle(rawOriginalTitle, title),
     posterUrl,
@@ -121,21 +131,9 @@ function normalizeTmdbItem(
     overview,
   };
 
-  const isJapaneseAnimation = Boolean(
-    raw.genre_ids?.includes(TMDB_ANIMATION_GENRE_ID) &&
-      raw.original_language === 'ja',
-  );
+  const popularity = (raw.popularity ?? 0) + (raw.vote_count ?? 0);
 
-  const popularity =
-    typeof raw.popularity === 'number' && Number.isFinite(raw.popularity)
-      ? raw.popularity
-      : 0;
-
-  return {
-    item,
-    isJapaneseAnimation,
-    popularity,
-  };
+  return { item, popularity };
 }
 
 export function applyTmdbAuth(
@@ -162,14 +160,10 @@ export class TmdbAdapter implements MediaProviderAdapter {
   readonly source = 'tmdb' as const;
 
   async search(options: SearchProviderOptions): Promise<AdapterCandidateItem[]> {
-    if (options.type === 'anime') {
-      return [];
-    }
-
     const endpoint =
       options.type === 'movie'
         ? '/search/movie'
-        : options.type === 'tv'
+        : options.type === 'tv' || options.type === 'anime'
           ? '/search/tv'
           : '/search/multi';
 
@@ -222,11 +216,14 @@ export class TmdbAdapter implements MediaProviderAdapter {
         }
         resolvedType = raw.media_type;
       } else {
-        resolvedType = options.type;
+        resolvedType = options.type === 'movie' ? 'movie' : 'tv';
       }
 
       const candidate = normalizeTmdbItem(raw, resolvedType);
-      if (candidate) {
+      if (
+        candidate &&
+        (options.type === 'all' || candidate.item.type === options.type)
+      ) {
         candidates.push(candidate);
       }
     }
@@ -238,69 +235,9 @@ export class TmdbAdapter implements MediaProviderAdapter {
     return candidates;
   }
 
-  async getTvTotalEpisodes(
-    externalId: string,
-    signal?: AbortSignal,
-  ): Promise<number | null> {
-    const trimmedId = externalId.trim();
-    if (!trimmedId) {
-      return null;
-    }
-
-    const url = new URL(
-      `${TMDB_API_BASE_URL}/tv/${encodeURIComponent(trimmedId)}`,
-    );
-    const headers: Record<string, string> = {
-      Accept: 'application/json',
-    };
-
-    if (!applyTmdbAuth(url, headers)) {
-      console.error(
-        '[TmdbAdapter.getTvTotalEpisodes] TMDB credentials are not configured.',
-      );
-      return null;
-    }
-
-    try {
-      const response = await fetch(url.toString(), {
-        method: 'GET',
-        headers,
-        signal: buildSignal(signal),
-      });
-
-      if (!response.ok) {
-        console.error(
-          `[TmdbAdapter.getTvTotalEpisodes] TMDB request failed with HTTP ${response.status} for externalId=${trimmedId}.`,
-        );
-        return null;
-      }
-
-      const payload: unknown = await response.json();
-      const parsed = tmdbTvDetailsSchema.safeParse(payload);
-      if (!parsed.success) {
-        console.error(
-          `[TmdbAdapter.getTvTotalEpisodes] TMDB returned an unexpected payload for externalId=${trimmedId}.`,
-        );
-        return null;
-      }
-
-      const total = parsed.data.number_of_episodes;
-      if (typeof total === 'number' && Number.isInteger(total) && total > 0) {
-        return total;
-      }
-
-      return null;
-    } catch (error) {
-      const reason = error instanceof Error ? error.name : 'UnknownError';
-      console.error(
-        `[TmdbAdapter.getTvTotalEpisodes] Failed to fetch TV details (${reason}) for externalId=${trimmedId}.`,
-      );
-      return null;
-    }
-  }
-
   async getTvSeasons(
     externalId: string,
+    locale: Locale = 'en',
     signal?: AbortSignal,
   ): Promise<TvSeasonsResponse | null> {
     const trimmedId = externalId.trim();
@@ -311,6 +248,7 @@ export class TmdbAdapter implements MediaProviderAdapter {
     const url = new URL(
       `${TMDB_API_BASE_URL}/tv/${encodeURIComponent(trimmedId)}`,
     );
+    url.searchParams.set('language', locale === 'pt' ? 'pt-PT' : 'en-US');
     const headers: Record<string, string> = {
       Accept: 'application/json',
     };
@@ -364,7 +302,9 @@ export class TmdbAdapter implements MediaProviderAdapter {
           continue;
         }
 
-        const normalizedName = name?.trim() || `Season ${season_number}`;
+        const normalizedName =
+          name?.trim() ||
+          `${locale === 'pt' ? 'Temporada' : 'Season'} ${season_number}`;
         seasonsByNumber.set(season_number, {
           seasonNumber: season_number,
           name: normalizedName,

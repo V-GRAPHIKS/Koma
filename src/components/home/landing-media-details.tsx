@@ -1,10 +1,25 @@
 'use client';
 
-import Image from 'next/image';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { LandingLibraryButton } from '@/components/home/landing-library-button';
+import { getMediaFormat, isManga } from '@/lib/books/manga';
+import { MangaSourceLink } from '@/components/books/manga-source-link';
+import { MediaImage } from '@/components/shared/media-image';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { ImageLightbox } from '@/components/home/image-lightbox';
+import {
+  LandingLibraryButton,
+  type LibraryChangeHandler,
+} from '@/components/home/landing-library-button';
 import { MEDIA_TYPE_BADGE_STYLES } from '@/components/library/entry-card';
 import { useI18n } from '@/components/providers/preferences-provider';
+import { translateGenre } from '@/lib/i18n/genres';
+import { PosterImage } from '@/components/shared/poster-image';
+import { BOOKS_IN_LIBRARY } from '@/lib/books/library-support';
 import type {
   MediaCastMemberDTO,
   MediaDetailsDTO,
@@ -16,6 +31,7 @@ interface LandingMediaDetailsProps {
   /** Omitted when there is no list to go back to. */
   onBack?: () => void;
   onClose: () => void;
+  onLibraryChange?: LibraryChangeHandler;
 }
 
 interface DetailsOutcome {
@@ -23,15 +39,16 @@ interface DetailsOutcome {
   details: MediaDetailsDTO | null;
 }
 
-/** Only TMDB and AniList hosts are configured for the image optimizer. */
+/** Only the hosts of the catalogues are configured for the image optimizer. */
 function isOptimizable(url: string): boolean {
   return (
     url.startsWith('https://image.tmdb.org/') ||
-    url.startsWith('https://s4.anilist.co/')
+    url.startsWith('https://cdn.mangaupdates.com/') ||
+    url.startsWith('https://covers.openlibrary.org/')
   );
 }
 
-function formatMinutes(minutes: number): string {
+export function formatMinutes(minutes: number): string {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
   if (hours === 0) {
@@ -56,7 +73,7 @@ function RemoteImage({
   }
 
   return (
-    <Image
+    <MediaImage
       src={src}
       alt={alt}
       fill
@@ -72,7 +89,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="min-w-0">
       <h3 className="mb-3 flex items-center gap-2 font-display text-sm font-bold text-ink sm:text-base">
-        <span aria-hidden="true" className="h-4 w-1 rounded-full bg-accent" />
         {title}
       </h3>
       {children}
@@ -81,10 +97,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function CastCard({ member }: { member: MediaCastMemberDTO }) {
-  const { t } = useI18n();
-
   return (
-    <li className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-canvas/85">
+    <li className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-line bg-elevated/60">
       <div className="relative aspect-[2/3] w-full bg-elevated">
         <span
           aria-hidden="true"
@@ -100,36 +114,73 @@ function CastCard({ member }: { member: MediaCastMemberDTO }) {
           />
         ) : null}
       </div>
-      <div className="min-w-0 space-y-1 p-2">
-        <p className="break-words text-xs font-semibold leading-snug text-ink">
+      <div className="flex min-w-0 flex-1 flex-col gap-1 p-2.5">
+        <p className="break-words text-sm font-semibold leading-snug text-ink">
           {member.name}
         </p>
         {member.character ? (
-          <p className="break-words text-[11px] leading-snug text-ink-muted">
+          <p className="break-words text-xs leading-snug text-ink-muted">
             {member.character}
           </p>
         ) : null}
-        {member.voiceActor ? (
-          <div className="flex min-w-0 items-center gap-1.5 border-t border-line pt-1.5">
-            {member.voiceActor.imageUrl ? (
-              <span className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full bg-elevated">
-                <RemoteImage
-                  src={member.voiceActor.imageUrl}
-                  alt=""
-                  sizes="28px"
-                />
-              </span>
-            ) : null}
-            <p className="min-w-0 break-words text-[11px] leading-snug text-ink-secondary">
-              <span className="text-ink-muted">
-                {t.landing.search.voiceLabel}:{' '}
-              </span>
-              {member.voiceActor.name}
-            </p>
-          </div>
-        ) : null}
       </div>
     </li>
+  );
+}
+
+const TRAILER_ORIGIN = 'https://www.youtube-nocookie.com';
+const TRAILER_VOLUME = 20;
+
+/**
+ * YouTube player that starts at `TRAILER_VOLUME`. The volume can only be set
+ * by message, so playback waits for it instead of autoplaying at full sound.
+ */
+export function TrailerPlayer({ videoId, title }: { videoId: string; title: string }) {
+  const frameRef = useRef<HTMLIFrameElement | null>(null);
+
+  useEffect(() => {
+    const send = (message: Record<string, unknown>) =>
+      frameRef.current?.contentWindow?.postMessage(
+        JSON.stringify({ ...message, id: videoId, channel: 'widget' }),
+        TRAILER_ORIGIN,
+      );
+    const command = (func: string, args: unknown[] = []) =>
+      send({ event: 'command', func, args });
+
+    // The player only answers once it has loaded: ask until it does.
+    const handshake = setInterval(() => send({ event: 'listening' }), 200);
+
+    const handleMessage = (event: MessageEvent) => {
+      if (
+        event.origin !== TRAILER_ORIGIN ||
+        event.source !== frameRef.current?.contentWindow ||
+        typeof event.data !== 'string' ||
+        !event.data.includes('"onReady"')
+      ) {
+        return;
+      }
+      clearInterval(handshake);
+      window.removeEventListener('message', handleMessage);
+      command('setVolume', [TRAILER_VOLUME]);
+      command('playVideo');
+    };
+    window.addEventListener('message', handleMessage);
+
+    return () => {
+      clearInterval(handshake);
+      window.removeEventListener('message', handleMessage);
+    };
+  }, [videoId]);
+
+  return (
+    <iframe
+      ref={frameRef}
+      src={`${TRAILER_ORIGIN}/embed/${videoId}?enablejsapi=1&rel=0&origin=${encodeURIComponent(window.location.origin)}`}
+      title={title}
+      allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+      allowFullScreen
+      className="absolute inset-0 h-full w-full"
+    />
   );
 }
 
@@ -148,12 +199,9 @@ function Trailer({
   return (
     <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-line bg-canvas">
       {isPlaying ? (
-        <iframe
-          src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0`}
+        <TrailerPlayer
+          videoId={videoId}
           title={`${t.landing.search.trailer} — ${title}`}
-          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-          allowFullScreen
-          className="absolute inset-0 h-full w-full"
         />
       ) : (
         <button
@@ -181,10 +229,49 @@ function Trailer({
   );
 }
 
+function Gallery({ images, title }: { images: string[]; title: string }) {
+  const { t } = useI18n();
+  const [openedImage, setOpenedImage] = useState<string | null>(null);
+  const closeImage = useCallback(() => setOpenedImage(null), []);
+
+  return (
+    <>
+      <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-3">
+        {images.map((image, index) => (
+          <li
+            key={image}
+            className="relative aspect-video overflow-hidden rounded-xl border border-line bg-elevated transition hover:border-accent-bright/70"
+          >
+            <RemoteImage
+              src={image}
+              alt=""
+              sizes="(min-width: 768px) 290px, (min-width: 640px) 50vw, 100vw"
+            />
+            <button
+              type="button"
+              onClick={() => setOpenedImage(image)}
+              aria-label={`${t.landing.search.enlargeImage} ${index + 1}/${images.length}`}
+              className="absolute inset-0 cursor-zoom-in rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-bright"
+            />
+          </li>
+        ))}
+      </ul>
+      {openedImage ? (
+        <ImageLightbox
+          src={openedImage}
+          alt={`${t.landing.search.gallery} — ${title}`}
+          onClose={closeImage}
+        />
+      ) : null}
+    </>
+  );
+}
+
 export function LandingMediaDetails({
   item,
   onBack,
   onClose,
+  onLibraryChange,
 }: LandingMediaDetailsProps) {
   const { t, locale } = useI18n();
   const [outcome, setOutcome] = useState<DetailsOutcome | null>(null);
@@ -192,7 +279,7 @@ export function LandingMediaDetails({
   const backRef = useRef<HTMLButtonElement | null>(null);
   const closeRef = useRef<HTMLButtonElement | null>(null);
 
-  const url = `/api/media/details/${item.type}/${encodeURIComponent(item.externalId)}?lang=${locale}`;
+  const url = `/api/media/details/${item.type}/${encodeURIComponent(item.externalId)}?lang=${locale}${isManga(item) ? '&source=mangaupdates' : ''}`;
   const requestKey = `${url}#${attempt}`;
   const current = outcome?.key === requestKey ? outcome : null;
   const details = current?.details ?? null;
@@ -248,7 +335,15 @@ export function LandingMediaDetails({
     );
   }
   if (details?.episodeCount && details.episodeCount > 1) {
-    facts.push(`${details.episodeCount} ${t.library.search.episodesShort}`);
+    facts.push(
+      `${details.episodeCount} ${
+        isManga(details)
+          ? t.books.chaptersShort
+          : details.type === 'book'
+            ? t.books.pagesShort
+            : t.library.search.episodesShort
+      }`,
+    );
   }
 
   const creditsLabel =
@@ -256,7 +351,9 @@ export function LandingMediaDetails({
       ? t.landing.search.director
       : item.type === 'tv'
         ? t.landing.search.creators
-        : t.landing.search.studio;
+        : item.type === 'book'
+          ? t.books.author
+          : t.landing.search.studio;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -279,13 +376,16 @@ export function LandingMediaDetails({
           type="button"
           onClick={onClose}
           aria-label={t.library.search.closeSearch}
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface text-lg text-ink transition hover:border-accent-bright/70 hover:bg-elevated"
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface text-lg text-ink transition hover:border-accent-bright/70 hover:bg-elevated"
         >
           <span aria-hidden="true">×</span>
         </button>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+      <div
+        data-dialog-scroll
+        className="min-h-0 flex-1 overflow-y-auto pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
+      >
         {details?.backdropUrl ? (
           <div className="relative h-36 w-full sm:h-56">
             <RemoteImage
@@ -300,13 +400,15 @@ export function LandingMediaDetails({
         <div className="space-y-6 p-4 sm:p-5">
           <div className="flex min-w-0 gap-4">
             <div className="relative aspect-[2/3] w-24 shrink-0 self-start overflow-hidden rounded-xl border border-line bg-elevated sm:w-36">
-              {posterUrl ? (
-                <RemoteImage
-                  src={posterUrl}
-                  alt={title}
-                  sizes="(min-width: 640px) 144px, 96px"
-                />
-              ) : null}
+              <PosterImage
+                src={posterUrl}
+                alt={title}
+                seed={item.externalId}
+                fill
+                sizes="(min-width: 640px) 144px, 96px"
+                unoptimized={posterUrl !== null && !isOptimizable(posterUrl)}
+                className="object-cover"
+              />
             </div>
 
             <div className="min-w-0 flex-1 space-y-2.5">
@@ -321,19 +423,19 @@ export function LandingMediaDetails({
 
               <div className="flex flex-wrap items-center gap-1.5 text-xs">
                 <span
-                  className={`inline-flex h-6 items-center rounded border px-2 font-semibold ${MEDIA_TYPE_BADGE_STYLES[item.type]}`}
+                  className={`inline-flex h-6 items-center rounded border px-2 font-semibold ${MEDIA_TYPE_BADGE_STYLES[getMediaFormat(item)]}`}
                 >
-                  {t.common.formats[item.type]}
+                  {t.common.formats[getMediaFormat(item)]}
                 </span>
                 {details?.score ? (
-                  <span className="inline-flex h-6 items-center rounded border border-gold/40 bg-gold-soft px-2 font-mono font-bold tabular-nums text-gold">
+                  <span className="inline-flex h-6 items-center rounded border border-gold/40 bg-gold-soft px-2 font-bold tabular-nums text-gold">
                     ★ {details.score.toFixed(1)}
                   </span>
                 ) : null}
                 {facts.map((fact) => (
                   <span
                     key={fact}
-                    className="inline-flex h-6 items-center rounded border border-line bg-elevated px-2 font-mono text-[11px] tabular-nums text-ink-secondary"
+                    className="inline-flex h-6 items-center rounded border border-line bg-elevated px-2 text-xs tabular-nums text-ink-secondary"
                   >
                     {fact}
                   </span>
@@ -342,7 +444,9 @@ export function LandingMediaDetails({
 
               {details && details.genres.length > 0 ? (
                 <p className="text-xs text-ink-secondary">
-                  {details.genres.join(' · ')}
+                  {details.genres
+                    .map((genre) => translateGenre(genre, locale))
+                    .join(' · ')}
                 </p>
               ) : null}
               {details && details.credits.length > 0 ? (
@@ -351,11 +455,11 @@ export function LandingMediaDetails({
                   {details.credits.join(', ')}
                 </p>
               ) : null}
-              {details ? (
+              {details && (BOOKS_IN_LIBRARY || item.type !== 'book') ? (
                 <LandingLibraryButton
                   key={`${item.source}:${item.type}:${item.externalId}`}
                   item={item}
-                  details={details}
+                  onChange={onLibraryChange}
                 />
               ) : null}
             </div>
@@ -388,26 +492,31 @@ export function LandingMediaDetails({
                   {details.overview ?? t.landing.search.noSynopsis}
                 </p>
                 {locale === 'pt' && details.overviewLanguage === 'en' ? (
-                  <p className="mt-2 text-[11px] text-ink-muted">
+                  <p className="mt-2 text-xs text-ink-muted">
                     {t.landing.search.englishSynopsis}
                   </p>
                 ) : null}
+                {details.source === 'mangaupdates' ? (
+                  <MangaSourceLink externalId={details.externalId} />
+                ) : null}
               </Section>
 
-              <Section title={t.landing.search.trailer}>
-                {details.trailerYoutubeId ? (
-                  <Trailer
-                    key={details.trailerYoutubeId}
-                    videoId={details.trailerYoutubeId}
-                    title={details.title}
-                    coverUrl={details.backdropUrl ?? details.images[0] ?? null}
-                  />
-                ) : (
-                  <p className="text-sm text-ink-muted">
-                    {t.landing.search.noTrailer}
-                  </p>
-                )}
-              </Section>
+              {details.type === 'book' ? null : (
+                <Section title={t.landing.search.trailer}>
+                  {details.trailerYoutubeId ? (
+                    <Trailer
+                      key={details.trailerYoutubeId}
+                      videoId={details.trailerYoutubeId}
+                      title={details.title}
+                      coverUrl={details.backdropUrl ?? details.images[0] ?? null}
+                    />
+                  ) : (
+                    <p className="text-sm text-ink-muted">
+                      {t.landing.search.noTrailer}
+                    </p>
+                  )}
+                </Section>
+              )}
 
               {details.cast.length > 0 ? (
                 <Section
@@ -427,20 +536,7 @@ export function LandingMediaDetails({
 
               {details.images.length > 0 ? (
                 <Section title={t.landing.search.gallery}>
-                  <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-3">
-                    {details.images.map((image) => (
-                      <li
-                        key={image}
-                        className="relative aspect-video overflow-hidden rounded-xl border border-line bg-elevated"
-                      >
-                        <RemoteImage
-                          src={image}
-                          alt=""
-                          sizes="(min-width: 768px) 290px, (min-width: 640px) 50vw, 100vw"
-                        />
-                      </li>
-                    ))}
-                  </ul>
+                  <Gallery images={details.images} title={details.title} />
                 </Section>
               ) : null}
             </>

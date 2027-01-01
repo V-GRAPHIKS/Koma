@@ -36,6 +36,8 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
+    // 31 days. Making a picture again counts for the monthly limit of Vercel.
+    minimumCacheTTL: 2678400,
     remotePatterns: [
       {
         protocol: "https",
@@ -44,8 +46,24 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: "https",
-        hostname: "s4.anilist.co",
-        pathname: "/**",
+        hostname: "cdn.mangaupdates.com",
+        pathname: "/image/**",
+      },
+      {
+        // Redirects to archive.org, which next/image follows.
+        protocol: "https",
+        hostname: "covers.openlibrary.org",
+        pathname: "/b/id/**",
+      },
+      {
+        protocol: "https",
+        hostname: "shared.akamai.steamstatic.com",
+        pathname: "/store_item_assets/steam/apps/**",
+      },
+      {
+        protocol: "https",
+        hostname: "images.igdb.com",
+        pathname: "/igdb/image/upload/**",
       },
     ],
   },

@@ -1,41 +1,48 @@
 import { z } from 'zod';
+import { BOOKS_IN_LIBRARY } from '@/lib/books/library-support';
+import { LIBRARY_SECTIONS } from '@/lib/entries/library-sections';
+import { GAMES_IN_LIBRARY } from '@/lib/games/library-support';
+import type { MediaSource, MediaType } from '@/types/media';
 
-const MEDIA_SOURCES = ['tmdb', 'anilist'] as const;
-const MEDIA_TYPES = ['movie', 'tv', 'anime'] as const;
+const MEDIA_SOURCES = [
+  'tmdb',
+  'openlibrary',
+  'mangaupdates',
+  'steam',
+  'igdb',
+] as const;
+const MEDIA_TYPES = [
+  'movie',
+  'tv',
+  'anime',
+  ...(BOOKS_IN_LIBRARY ? (['book'] as const) : []),
+  ...(GAMES_IN_LIBRARY ? (['game'] as const) : []),
+] as const;
 const ENTRY_STATUSES = ['watching', 'completed', 'planned', 'dropped'] as const;
-const ENTRY_SORT_FIELDS = ['updated_at', 'score', 'title'] as const;
+const ENTRY_SORT_FIELDS = ['status', 'updated_at', 'score', 'title'] as const;
 const ENTRY_SORT_ORDERS = ['asc', 'desc'] as const;
 
+const SOURCES_BY_TYPE: Record<MediaType, readonly MediaSource[]> = {
+  movie: ['tmdb'],
+  tv: ['tmdb'],
+  anime: ['tmdb'],
+  // MangaUpdates for manga.
+  book: ['openlibrary', 'mangaupdates'],
+  // Steam for games saved before the catalogue came from IGDB.
+  game: ['igdb', 'steam'],
+};
+
 export const mediaSourceSchema = z.enum(MEDIA_SOURCES, {
-  error: 'A fonte deve ser "tmdb" ou "anilist".',
+  error: 'A fonte deve ser "tmdb", "openlibrary", "mangaupdates", "steam" ou "igdb".',
 });
 
 export const mediaTypeSchema = z.enum(MEDIA_TYPES, {
-  error: 'O tipo deve ser "movie", "tv" ou "anime".',
+  error: 'O tipo deve ser "movie", "tv", "anime", "book" ou "game".',
 });
 
 export const entryStatusSchema = z.enum(ENTRY_STATUSES, {
   error: 'O estado deve ser "watching", "completed", "planned" ou "dropped".',
 });
-
-const httpUrlSchema = z
-  .string({
-    error: 'O URL do poster deve ser uma string válida.',
-  })
-  .trim()
-  .refine(
-    (value) => {
-      try {
-        const parsed = new URL(value);
-        return parsed.protocol === 'http:' || parsed.protocol === 'https:';
-      } catch {
-        return false;
-      }
-    },
-    {
-      error: 'O URL do poster deve ser um URL http:// ou https:// válido.',
-    },
-  );
 
 const normalizedReviewSchema = z
   .string({
@@ -45,47 +52,29 @@ const normalizedReviewSchema = z
   .max(2000, 'A review não pode exceder 2000 caracteres.')
   .transform((value) => (value.length === 0 ? null : value));
 
-export const mediaSnapshotSchema = z.object({
+/** Identifies one title. Its data always comes from TMDB, Open Library, MangaUpdates, IGDB or Steam. */
+export const mediaReferenceSchema = z.object({
   externalId: z
     .string({
       error: 'O campo "externalId" é obrigatório.',
     })
     .trim()
-    .min(1, 'O campo "externalId" não pode estar vazio.')
-    .max(64, 'O campo "externalId" não pode exceder 64 caracteres.'),
+    .regex(
+      /^[1-9]\d{0,11}$/,
+      'O campo "externalId" deve ser um identificador numérico.',
+    ),
   source: mediaSourceSchema,
   type: mediaTypeSchema,
-  title: z
-    .string({
-      error: 'O campo "title" é obrigatório.',
-    })
-    .trim()
-    .min(1, 'O campo "title" não pode estar vazio.')
-    .max(300, 'O campo "title" não pode exceder 300 caracteres.'),
-  posterUrl: httpUrlSchema.nullable().optional().default(null),
-  releaseYear: z
-    .number({
-      error: 'O campo "releaseYear" deve ser um número inteiro.',
-    })
-    .int('O campo "releaseYear" deve ser um número inteiro.')
-    .min(1888, 'O ano de lançamento deve ser igual ou superior a 1888.')
-    .max(2100, 'O ano de lançamento deve ser igual ou inferior a 2100.')
-    .nullable()
-    .optional()
-    .default(null),
-  totalEpisodes: z
-    .number({
-      error: 'O campo "totalEpisodes" deve ser um número inteiro positivo.',
-    })
-    .int('O campo "totalEpisodes" deve ser um número inteiro.')
-    .positive('O campo "totalEpisodes" deve ser positivo.')
-    .nullable()
-    .optional()
-    .default(null),
 });
 
 export const createEntrySchema = z.object({
-  media: mediaSnapshotSchema,
+  media: mediaReferenceSchema.refine(
+    ({ source, type }) => SOURCES_BY_TYPE[type].includes(source),
+    {
+      path: ['type'],
+      error: 'O tipo não corresponde à fonte indicada.',
+    },
+  ),
   status: entryStatusSchema.default('planned'),
   progress: z
     .number({
@@ -127,13 +116,17 @@ export const updateEntrySchema = z
       .nullable()
       .optional(),
     review: normalizedReviewSchema.nullable().optional(),
+    isFavorite: z
+      .boolean({ error: 'O campo "isFavorite" deve ser verdadeiro ou falso.' })
+      .optional(),
   })
   .refine(
     (value) =>
       value.status !== undefined ||
       value.progress !== undefined ||
       value.score !== undefined ||
-      value.review !== undefined,
+      value.review !== undefined ||
+      value.isFavorite !== undefined,
     {
       error: 'Pelo menos um campo deve ser fornecido para atualização.',
     },
@@ -182,11 +175,20 @@ export const entryIdSchema = z.uuid('ID de entrada inválido.');
 export const listEntriesQuerySchema = z.object({
   status: z.preprocess(nullableToUndefined, entryStatusSchema.optional()),
   type: z.preprocess(nullableToUndefined, mediaTypeSchema.optional()),
+  section: z.preprocess(
+    nullableToUndefined,
+    z
+      .enum(LIBRARY_SECTIONS, {
+        error:
+          'O parâmetro "section" deve ser "entertainment", "games" ou "books".',
+      })
+      .optional(),
+  ),
   sort: z.preprocess(
     nullableToUndefined,
     z
       .enum(ENTRY_SORT_FIELDS, {
-        error: 'O parâmetro "sort" deve ser "updated_at", "score" ou "title".',
+        error: 'O parâmetro "sort" deve ser "status", "updated_at", "score" ou "title".',
       })
       .default('updated_at'),
   ),
@@ -203,9 +205,20 @@ export const listEntriesQuerySchema = z.object({
     nullableToUndefined,
     z.uuid('O parâmetro "cursor" deve ser um UUID válido.').optional(),
   ),
+  /**
+   * With sort "status": where the cursor was when its page was read. The user
+   * may have moved it to another group since, and the rest would be skipped.
+   */
+  cursorStatus: z.preprocess(nullableToUndefined, entryStatusSchema.optional()),
+  cursorUpdatedAt: z.preprocess(
+    nullableToUndefined,
+    z.iso
+      .datetime('O parâmetro "cursorUpdatedAt" deve ser uma data ISO válida.')
+      .optional(),
+  ),
 });
 
-export type MediaSnapshotInput = z.infer<typeof mediaSnapshotSchema>;
+export type MediaReferenceInput = z.infer<typeof mediaReferenceSchema>;
 export type CreateEntryInput = z.infer<typeof createEntrySchema>;
 export type UpdateEntryInput = z.infer<typeof updateEntrySchema>;
 export type ListEntriesQueryInput = z.infer<typeof listEntriesQuerySchema>;

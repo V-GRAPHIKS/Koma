@@ -1,5 +1,6 @@
 import type { SearchQueryInput } from '@/lib/validation/search';
-import { AniListAdapter } from './anilist.adapter';
+import { MangaUpdatesAdapter } from './mangaupdates.adapter';
+import { OpenLibraryAdapter } from './openlibrary.adapter';
 import { TmdbAdapter } from './tmdb.adapter';
 import {
   UpstreamSearchError,
@@ -21,14 +22,16 @@ export interface UnifiedSearchOptions {
   signal?: AbortSignal;
   adapters?: {
     tmdb: MediaProviderAdapter;
-    anilist: MediaProviderAdapter;
+    mangaupdates?: MediaProviderAdapter;
+    openlibrary?: MediaProviderAdapter;
   };
   bypassCache?: boolean;
 }
 
 const defaultAdapters = {
   tmdb: new TmdbAdapter(),
-  anilist: new AniListAdapter(),
+  mangaupdates: new MangaUpdatesAdapter(),
+  openlibrary: new OpenLibraryAdapter(),
 };
 
 const searchCache = new Map<string, CacheEntry>();
@@ -38,7 +41,7 @@ export function clearSearchCache(): void {
 }
 
 function buildCacheKey(params: SearchQueryInput): string {
-  return `${params.type}:${params.limit}:${params.q.toLowerCase()}`;
+  return `${params.type}:${params.shelf ?? 'all'}:${params.limit}:${params.q.toLowerCase()}`;
 }
 
 function getCachedResponse(key: string): UnifiedSearchResponse | null {
@@ -85,14 +88,13 @@ function setCachedResponse(
 
 function normalizeTitle(value: string): string {
   return value
+    .normalize('NFKD')
+    // Accents: "shogun" has to match "Shōgun".
+    .replace(/[\u0300-\u036f]/g, '')
     .normalize('NFKC')
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
-}
-
-function buildTitleYearKey(title: string, releaseYear: number): string {
-  return `${normalizeTitle(title)}::${releaseYear}`;
 }
 
 function computeTitleRelevance(
@@ -155,47 +157,6 @@ function getSafeErrorMessage(error: unknown): string {
   return 'Unknown upstream error';
 }
 
-function deduplicateTmdbAgainstAniList(
-  tmdbCandidates: AdapterCandidateItem[],
-  anilistCandidates: AdapterCandidateItem[],
-): AdapterCandidateItem[] {
-  const anilistTitleYearKeys = new Set<string>();
-
-  for (const candidate of anilistCandidates) {
-    const { releaseYear, title, originalTitle } = candidate.item;
-    if (releaseYear === null) {
-      continue;
-    }
-
-    anilistTitleYearKeys.add(buildTitleYearKey(title, releaseYear));
-    if (originalTitle) {
-      anilistTitleYearKeys.add(buildTitleYearKey(originalTitle, releaseYear));
-    }
-  }
-
-  return tmdbCandidates.filter((candidate) => {
-    if (candidate.isJapaneseAnimation) {
-      return false;
-    }
-
-    const { releaseYear, title, originalTitle } = candidate.item;
-    if (releaseYear !== null) {
-      if (anilistTitleYearKeys.has(buildTitleYearKey(title, releaseYear))) {
-        return false;
-      }
-
-      if (
-        originalTitle &&
-        anilistTitleYearKeys.has(buildTitleYearKey(originalTitle, releaseYear))
-      ) {
-        return false;
-      }
-    }
-
-    return true;
-  });
-}
-
 export async function unifiedSearch(
   params: SearchQueryInput,
   options?: UnifiedSearchOptions,
@@ -210,14 +171,18 @@ export async function unifiedSearch(
   }
 
   const adapters = options?.adapters ?? defaultAdapters;
-  const shouldQueryTmdb =
-    params.type === 'all' || params.type === 'movie' || params.type === 'tv';
-  const shouldQueryAnilist = params.type === 'all' || params.type === 'anime';
+  const shouldQueryTmdb = params.type !== 'book';
+  const shouldQueryManga = params.type === 'book' && params.shelf !== 'book';
+  // Books have their own tab, and Open Library is too slow to hold back the rest.
+  const shouldQueryBooks =
+    params.type === 'book' && params.shelf !== 'manga';
 
   let tmdbStatus: ProviderStatus = 'skipped';
-  let anilistStatus: ProviderStatus = 'skipped';
+  let mangaStatus: ProviderStatus = 'skipped';
+  let openlibraryStatus: ProviderStatus = 'skipped';
   let tmdbCandidates: AdapterCandidateItem[] = [];
-  let anilistCandidates: AdapterCandidateItem[] = [];
+  let bookCandidates: AdapterCandidateItem[] = [];
+  let mangaCandidates: AdapterCandidateItem[] = [];
 
   const providerOptions = {
     query: params.q,
@@ -226,56 +191,41 @@ export async function unifiedSearch(
     signal: options?.signal,
   };
 
-  if (shouldQueryTmdb && shouldQueryAnilist) {
-    const [tmdbResult, anilistResult] = await Promise.allSettled([
-      adapters.tmdb.search(providerOptions),
-      adapters.anilist.search(providerOptions),
-    ]);
-
-    if (tmdbResult.status === 'fulfilled') {
-      tmdbStatus = 'ok';
-      tmdbCandidates = tmdbResult.value;
-    } else {
-      tmdbStatus = 'error';
-      console.error(
-        `[unifiedSearch] TMDB provider failed: ${getSafeErrorMessage(tmdbResult.reason)}`,
-      );
+  const mangaupdates = adapters.mangaupdates ?? defaultAdapters.mangaupdates;
+  const openlibrary = adapters.openlibrary ?? defaultAdapters.openlibrary;
+  const ask = async (
+    wanted: boolean,
+    name: string,
+    adapter: MediaProviderAdapter,
+  ): Promise<[ProviderStatus, AdapterCandidateItem[]]> => {
+    if (!wanted) {
+      return ['skipped', []];
     }
 
-    if (anilistResult.status === 'fulfilled') {
-      anilistStatus = 'ok';
-      anilistCandidates = anilistResult.value;
-    } else {
-      anilistStatus = 'error';
-      console.error(
-        `[unifiedSearch] AniList provider failed: ${getSafeErrorMessage(anilistResult.reason)}`,
-      );
-    }
-  } else if (shouldQueryTmdb) {
     try {
-      tmdbCandidates = await adapters.tmdb.search(providerOptions);
-      tmdbStatus = 'ok';
+      return ['ok', await adapter.search(providerOptions)];
     } catch (error) {
-      tmdbStatus = 'error';
       console.error(
-        `[unifiedSearch] TMDB provider failed: ${getSafeErrorMessage(error)}`,
+        `[unifiedSearch] ${name} provider failed: ${getSafeErrorMessage(error)}`,
       );
+      return ['error', []];
     }
-  } else if (shouldQueryAnilist) {
-    try {
-      anilistCandidates = await adapters.anilist.search(providerOptions);
-      anilistStatus = 'ok';
-    } catch (error) {
-      anilistStatus = 'error';
-      console.error(
-        `[unifiedSearch] AniList provider failed: ${getSafeErrorMessage(error)}`,
-      );
-    }
-  }
+  };
+
+  [
+    [tmdbStatus, tmdbCandidates],
+    [mangaStatus, mangaCandidates],
+    [openlibraryStatus, bookCandidates],
+  ] = await Promise.all([
+    ask(shouldQueryTmdb, 'TMDB', adapters.tmdb),
+    ask(shouldQueryManga, 'MangaUpdates', mangaupdates),
+    ask(shouldQueryBooks, 'Open Library', openlibrary),
+  ]);
 
   const allRequestedFailed =
     (!shouldQueryTmdb || tmdbStatus === 'error') &&
-    (!shouldQueryAnilist || anilistStatus === 'error');
+    (!shouldQueryManga || mangaStatus === 'error') &&
+    (!shouldQueryBooks || openlibraryStatus === 'error');
 
   if (allRequestedFailed) {
     throw new UpstreamSearchError(
@@ -283,12 +233,11 @@ export async function unifiedSearch(
     );
   }
 
-  const filteredTmdbCandidates =
-    params.type === 'all' && anilistStatus === 'ok'
-      ? deduplicateTmdbAgainstAniList(tmdbCandidates, anilistCandidates)
-      : tmdbCandidates;
-
-  const combinedCandidates = [...filteredTmdbCandidates, ...anilistCandidates];
+  const combinedCandidates = [
+    ...tmdbCandidates,
+    ...mangaCandidates,
+    ...bookCandidates,
+  ];
 
   const rawQueryLower = params.q.trim().toLowerCase();
   const normalizedQuery = normalizeTitle(params.q);
@@ -296,19 +245,12 @@ export async function unifiedSearch(
   const rankedItems = combinedCandidates
     .map((candidate) => ({
       candidate,
-      relevance: computeCandidateRelevance(
-        candidate,
-        rawQueryLower,
-        normalizedQuery,
-      ),
-      popularity: candidate.popularity ?? 0,
+      // The log keeps an obscure exact match from hiding a famous near one.
+      score:
+        computeCandidateRelevance(candidate, rawQueryLower, normalizedQuery) +
+        Math.log10(1 + (candidate.popularity ?? 0)),
     }))
-    .sort((a, b) => {
-      if (b.relevance !== a.relevance) {
-        return b.relevance - a.relevance;
-      }
-      return b.popularity - a.popularity;
-    })
+    .sort((a, b) => b.score - a.score)
     .slice(0, params.limit)
     .map((entry) => entry.candidate.item);
 
@@ -319,12 +261,17 @@ export async function unifiedSearch(
       total: rankedItems.length,
       sources: {
         tmdb: tmdbStatus,
-        anilist: anilistStatus,
+        mangaupdates: mangaStatus,
+        openlibrary: openlibraryStatus,
       },
     },
   };
 
-  if (tmdbStatus !== 'error' && anilistStatus !== 'error') {
+  if (
+    tmdbStatus !== 'error' &&
+    mangaStatus !== 'error' &&
+    openlibraryStatus !== 'error'
+  ) {
     setCachedResponse(cacheKey, response);
   }
 

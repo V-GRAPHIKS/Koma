@@ -1,0 +1,65 @@
+/* Suggestions of an empty library: books and game cases standing on a shelf. */
+.suggestion-shelf {
+  --shelf-glow: var(--accent-bright);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  max-width: 1200px;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 20px;
+  background: var(--bg-surface);
+}
+.suggestion-shelf[data-section='games'] { --shelf-glow: var(--format-game); }
+.suggestion-item { display: flex; min-width: 0; flex-direction: column; }
+.suggestion-stand {
+  display: grid;
+  place-items: end center;
+  padding: 34px 12px 0;
+  background:
+    radial-gradient(90% 80% at 50% 108%, color-mix(in oklab, var(--shelf-glow) 42%, transparent), transparent 76%),
+    linear-gradient(#0a090b, #1d1b23);
+}
+/* Drawn by each item, side by side, so every row gets a whole plank. */
+.suggestion-plank {
+  height: 14px;
+  border-top: 2px solid var(--shelf-glow);
+  background: linear-gradient(#2b2e3a, #181a21);
+  box-shadow: 0 -1px 14px color-mix(in oklab, var(--shelf-glow) 40%, transparent);
+}
+.suggestion-details { display: flex; flex: 1; flex-direction: column; gap: 10px; padding: 12px 10px 18px; }
+
+.suggestion-open { display: block; width: min(100%, 132px); cursor: pointer; perspective: 900px; }
+.suggestion-open:focus-visible { outline: none; }
+.suggestion-lift { position: relative; display: block; aspect-ratio: 2 / 3; transform-style: preserve-3d; transition: transform 0.35s cubic-bezier(0.2, 0.85, 0.25, 1); }
+.suggestion-lift[data-out] { visibility: hidden; }
+.suggestion-open:focus-visible .suggestion-lift { outline: 2px solid var(--accent-bright); outline-offset: 6px; border-radius: 4px; }
+/* Slightly turned at rest, as told to the opening animation by `data-tilt`. */
+.suggestion-lift .game-case-model { transform: translateZ(calc(var(--case-depth) / -2)) rotateY(16deg); }
+.suggestion-open:focus-visible .game-case-model { transform: translateZ(calc(var(--case-depth) / -2)) rotateY(26deg); }
+@media (hover: hover) {
+  .suggestion-open:hover .suggestion-lift { transform: translateY(-10px); }
+  .suggestion-open:hover .game-case-model { transform: translateZ(calc(var(--case-depth) / -2)) rotateY(26deg); }
+}
+
+.suggestion-book { --case-depth: 18px; }
+.suggestion-book-front { position: absolute; inset: 0; border-radius: 0 4px 4px 0; transform: translateZ(calc(var(--case-depth) / 2)); }
+.suggestion-book-spine {
+  position: absolute;
+  top: 0;
+  left: calc(var(--case-depth) / -2);
+  display: grid;
+  place-items: center;
+  width: var(--case-depth);
+  height: 100%;
+  overflow: hidden;
+  padding: 8px 0;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.4), rgba(255, 255, 255, 0.16) 45%, rgba(0, 0, 0, 0.3)), var(--book-bg);
+  color: var(--book-ink);
+  transform: rotateY(-90deg);
+}
+.suggestion-book-spine > span { max-height: 100%; overflow: hidden; font-size: 9px; font-weight: 700; line-height: 1; text-overflow: ellipsis; white-space: nowrap; writing-mode: vertical-rl; }
+
+@media (min-width: 640px) { .suggestion-shelf { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .suggestion-shelf { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: reduce) { .suggestion-lift { transition: none; } }

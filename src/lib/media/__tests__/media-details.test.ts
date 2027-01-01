@@ -89,44 +89,38 @@ describe('fetchMediaDetails', () => {
     );
   });
 
-  it('maps AniList characters with their voice actors', async () => {
+  it('shows an anime with its studio and voices', async () => {
     fetchMock.mockResolvedValue(
       jsonResponse({
-        data: {
-          Media: {
-            title: { english: 'Frieren', romaji: 'Sousou no Frieren' },
-            description: 'An <i>elf</i>.',
-            episodes: 28,
-            duration: 24,
-            averageScore: 91,
-            trailer: { site: 'youtube', id: 'qgQJGfh2Zk8' },
-            characters: {
-              edges: [
-                {
-                  node: { name: { full: 'Frieren' } },
-                  voiceActors: [{ name: { full: 'Voice Name' } }],
-                },
-              ],
+        name: 'Frieren',
+        number_of_episodes: 38,
+        number_of_seasons: 2,
+        production_companies: [
+          { name: 'Madhouse' },
+          { name: 'TOHO' },
+          { name: 'Shogakukan' },
+        ],
+        aggregate_credits: {
+          cast: [
+            {
+              name: 'Atsumi Tanezaki',
+              roles: [{ character: 'Frieren (voice)' }],
             },
-          },
+          ],
         },
       }),
     );
 
-    const details = await fetchMediaDetails('anime', '154587', 'pt');
+    const details = await fetchMediaDetails('anime', '209867', 'pt');
 
+    expect(String(fetchMock.mock.calls[0]![0])).toContain('/tv/209867');
     expect(details).toMatchObject({
-      score: 9.1,
-      overview: 'An elf.',
-      overviewLanguage: 'en',
-      episodeCount: 28,
-      trailerYoutubeId: 'qgQJGfh2Zk8',
-      cast: [
-        {
-          name: 'Frieren',
-          voiceActor: { name: 'Voice Name', imageUrl: null },
-        },
-      ],
+      type: 'anime',
+      source: 'tmdb',
+      episodeCount: 38,
+      seasonCount: 2,
+      credits: ['Madhouse', 'TOHO'],
+      cast: [{ name: 'Atsumi Tanezaki', character: 'Frieren' }],
     });
   });
 
@@ -135,9 +129,7 @@ describe('fetchMediaDetails', () => {
     await expect(fetchMediaDetails('movie', '1', 'pt')).resolves.toBeNull();
 
     fetchMock.mockResolvedValueOnce(
-      jsonResponse({
-        data: { Media: { isAdult: true, title: { english: 'X' } } },
-      }),
+      jsonResponse({ name: 'X', adult: true }),
     );
     await expect(fetchMediaDetails('anime', '2', 'pt')).resolves.toBeNull();
   });

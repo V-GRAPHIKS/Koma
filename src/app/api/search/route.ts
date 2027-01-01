@@ -29,6 +29,7 @@ export async function GET(request: NextRequest) {
   const parsed = searchQuerySchema.safeParse({
     q: searchParams.get('q'),
     type: searchParams.get('type'),
+    shelf: searchParams.get('shelf'),
     limit: searchParams.get('limit'),
   });
 
@@ -48,7 +49,8 @@ export async function GET(request: NextRequest) {
 
     const isDegraded =
       result.meta.sources.tmdb === 'error' ||
-      result.meta.sources.anilist === 'error';
+      result.meta.sources.mangaupdates === 'error' ||
+      result.meta.sources.openlibrary === 'error';
 
     return jsonOk(result, {
       status: 200,

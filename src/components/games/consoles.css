@@ -1,0 +1,88 @@
+/* The case of each console, in a colour close to the machine. The makers' own
+   boxes and logos are theirs: nothing here copies them. PC, several platforms,
+   today's consoles and the ones of the "Other" tag have the colour of their
+   label (`--platform-*`). */
+:is(.game-case-front, .game-case-spine)[data-console='ps1'],
+.game-stage:has(.game-case-front[data-console='ps1']) { --case-dark: #74777e; --case-main: #a9acb2; --case-light: #d3d5d9; --case-ink: #17181c; --case-deep: #17181c; }
+:is(.game-case-front, .game-case-spine)[data-console='ps2'],
+.game-stage:has(.game-case-front[data-console='ps2']) { --case-dark: #080d33; --case-main: #142473; --case-light: #4560cf; }
+:is(.game-case-front, .game-case-spine)[data-console='ps3'],
+.game-stage:has(.game-case-front[data-console='ps3']) { --case-dark: #050506; --case-main: #141418; --case-light: #6b6f7a; --case-stripe: linear-gradient(#8d929c, #8d929c); }
+:is(.game-case-front, .game-case-spine)[data-console='ps4'],
+.game-stage:has(.game-case-front[data-console='ps4']) { --case-dark: #1a86ab; --case-main: var(--platform-playstation); --case-light: #a3e8fb; --case-ink: #05212c; --case-deep: #07303f; }
+:is(.game-case-front, .game-case-spine)[data-console='ps5'],
+.game-stage:has(.game-case-front[data-console='ps5']) { --case-dark: #8f9bb0; --case-main: #eef2f8; --case-light: #ffffff; --case-ink: #0b3fa8; --case-deep: #0b3fa8; --case-stripe: linear-gradient(var(--platform-playstation), var(--platform-playstation)); }
+:is(.game-case-front, .game-case-spine)[data-console='psp'],
+.game-stage:has(.game-case-front[data-console='psp']) { --case-dark: #2b3646; --case-main: #4a5d78; --case-light: #8fa5c4; }
+:is(.game-case-front, .game-case-spine)[data-console='vita'],
+.game-stage:has(.game-case-front[data-console='vita']) { --case-dark: #14297a; --case-main: #2b50cf; --case-light: #6f92ff; }
+:is(.game-case-front, .game-case-spine)[data-console='xbox'],
+.game-stage:has(.game-case-front[data-console='xbox']) { --case-dark: #131d0a; --case-main: #2c4714; --case-light: #86c440; --case-ink: #d3f3a2; --case-stripe: linear-gradient(#8bd13f, #8bd13f); }
+:is(.game-case-front, .game-case-spine)[data-console='xbox360'],
+.game-stage:has(.game-case-front[data-console='xbox360']) { --case-dark: #5d8a24; --case-main: #92cb45; --case-light: #c4ec86; --case-ink: #14240a; --case-deep: #14240a; }
+:is(.game-case-front, .game-case-spine)[data-console='xboxone'],
+.game-stage:has(.game-case-front[data-console='xboxone']) { --case-dark: #1f7a35; --case-main: var(--platform-xbox); --case-light: #9be3aa; --case-ink: #04200b; --case-deep: #0a3515; }
+:is(.game-case-front, .game-case-spine)[data-console='xboxseries'],
+.game-stage:has(.game-case-front[data-console='xboxseries']) { --case-dark: #050a07; --case-main: #101a14; --case-light: #2fae55; --case-stripe: linear-gradient(var(--platform-xbox), var(--platform-xbox)); }
+:is(.game-case-front, .game-case-spine)[data-console='nes'],
+.game-stage:has(.game-case-front[data-console='nes']) { --case-dark: #8a877f; --case-main: #cbc8c0; --case-light: #e6e3dc; --case-ink: #9a1420; --case-deep: #9a1420; --case-stripe: linear-gradient(#b01c2a, #b01c2a); }
+:is(.game-case-front, .game-case-spine)[data-console='snes'],
+.game-stage:has(.game-case-front[data-console='snes']) { --case-dark: #8380a3; --case-main: #c3c0d9; --case-light: #e2e0f0; --case-ink: #3c2f86; --case-deep: #3c2f86; --case-stripe: linear-gradient(90deg, #d63a45 25%, #e8b923 0 50%, #2f6fd0 0 75%, #2f9a4c 0); }
+:is(.game-case-front, .game-case-spine)[data-console='n64'],
+.game-stage:has(.game-case-front[data-console='n64']) { --case-dark: #1d2026; --case-main: #3a3f49; --case-light: #767d8b; --case-stripe: linear-gradient(90deg, #2f6fd0 25%, #2f9a4c 0 50%, #e8b923 0 75%, #d63a45 0); }
+:is(.game-case-front, .game-case-spine)[data-console='gamecube'],
+.game-stage:has(.game-case-front[data-console='gamecube']) { --case-dark: #3b2f78; --case-main: #6554ad; --case-light: #9a8be0; }
+:is(.game-case-front, .game-case-spine)[data-console='wii'],
+.game-stage:has(.game-case-front[data-console='wii']) { --case-dark: #93a3ad; --case-main: #f3f6f8; --case-light: #ffffff; --case-ink: #1c6684; --case-deep: #1c6684; --case-stripe: linear-gradient(#34bee0, #34bee0); }
+:is(.game-case-front, .game-case-spine)[data-console='wiiu'],
+.game-stage:has(.game-case-front[data-console='wiiu']) { --case-dark: #00506a; --case-main: #007a9a; --case-light: #3cb9d8; }
+:is(.game-case-front, .game-case-spine)[data-console='switch'],
+.game-stage:has(.game-case-front[data-console='switch']) { --case-dark: #b8441a; --case-main: var(--platform-nintendo); --case-light: #ffb394; --case-ink: #2e0d02; --case-deep: #4a1706; }
+:is(.game-case-front, .game-case-spine)[data-console='switch2'],
+.game-stage:has(.game-case-front[data-console='switch2']) { --case-dark: #101114; --case-main: #26272c; --case-light: #6a6d77; --case-stripe: linear-gradient(var(--platform-nintendo), var(--platform-nintendo)); }
+:is(.game-case-front, .game-case-spine)[data-console='gameboy'],
+.game-stage:has(.game-case-front[data-console='gameboy']) { --case-dark: #85837a; --case-main: #c6c4b8; --case-light: #e2e0d6; --case-ink: #5a1f4f; --case-deep: #5a1f4f; --case-stripe: linear-gradient(#8c2f6f, #8c2f6f); }
+:is(.game-case-front, .game-case-spine)[data-console='gbc'],
+.game-stage:has(.game-case-front[data-console='gbc']) { --case-dark: #07534f; --case-main: #0c817b; --case-light: #3fc2ba; --case-stripe: linear-gradient(90deg, #d63a83 20%, #7a4fc0 0 40%, #7fb82e 0 60%, #e8b923 0 80%, #1fa9c9 0); }
+:is(.game-case-front, .game-case-spine)[data-console='gba'],
+.game-stage:has(.game-case-front[data-console='gba']) { --case-dark: #241e63; --case-main: #3f3699; --case-light: #7d72dd; }
+:is(.game-case-front, .game-case-spine)[data-console='ds'],
+.game-stage:has(.game-case-front[data-console='ds']) { --case-dark: #767e89; --case-main: #b4bcc6; --case-light: #dfe4ea; --case-ink: #15181d; --case-deep: #15181d; }
+:is(.game-case-front, .game-case-spine)[data-console='n3ds'],
+.game-stage:has(.game-case-front[data-console='n3ds']) { --case-dark: #979ca3; --case-main: #eceef0; --case-light: #ffffff; --case-ink: #ab111c; --case-deep: #ab111c; --case-stripe: linear-gradient(#d3141f, #d3141f); }
+:is(.game-case-front, .game-case-spine)[data-console='virtualboy'],
+.game-stage:has(.game-case-front[data-console='virtualboy']) { --case-dark: #120204; --case-main: #2e070b; --case-light: #a01520; --case-ink: #ff8a8a; --case-stripe: linear-gradient(#e01b2c, #e01b2c); }
+/* The colour of the "Other" tag, with a stripe of their own for some. */
+:is(.game-case-front, .game-case-spine):is([data-console='mastersystem'], [data-console='megadrive'], [data-console='gamegear'], [data-console='saturn'], [data-console='dreamcast'], [data-console='atari'], [data-console='neogeo'], [data-console='pcengine'], [data-console='vr'], [data-console='arcade'], [data-console='computer'], [data-console='mobile'], [data-console='web'], [data-console='other']),
+.game-stage:has(.game-case-front:is([data-console='mastersystem'], [data-console='megadrive'], [data-console='gamegear'], [data-console='saturn'], [data-console='dreamcast'], [data-console='atari'], [data-console='neogeo'], [data-console='pcengine'], [data-console='vr'], [data-console='arcade'], [data-console='computer'], [data-console='mobile'], [data-console='web'], [data-console='other'])) { --case-dark: #5546c9; --case-main: var(--platform-other); --case-light: #cbc4ff; --case-ink: #120d33; --case-deep: #1c1550; }
+:is(.game-case-front, .game-case-spine)[data-console='mastersystem'],
+.game-stage:has(.game-case-front[data-console='mastersystem']) { --case-stripe: linear-gradient(#d3303c, #d3303c); }
+:is(.game-case-front, .game-case-spine)[data-console='megadrive'],
+.game-stage:has(.game-case-front[data-console='megadrive']) { --case-stripe: linear-gradient(#d1aa35, #d1aa35); }
+:is(.game-case-front, .game-case-spine)[data-console='gamegear'],
+.game-stage:has(.game-case-front[data-console='gamegear']) { --case-stripe: linear-gradient(90deg, #d63a45 33%, #2f9a4c 0 66%, #2f6fd0 0); }
+:is(.game-case-front, .game-case-spine)[data-console='saturn'],
+.game-stage:has(.game-case-front[data-console='saturn']) { --case-stripe: linear-gradient(#f0a03c, #f0a03c); }
+:is(.game-case-front, .game-case-spine)[data-console='dreamcast'],
+.game-stage:has(.game-case-front[data-console='dreamcast']) { --case-stripe: linear-gradient(#f37021, #f37021); }
+:is(.game-case-front, .game-case-spine)[data-console='atari'],
+.game-stage:has(.game-case-front[data-console='atari']) { --case-stripe: linear-gradient(#ee7a22, #ee7a22); }
+:is(.game-case-front, .game-case-spine)[data-console='neogeo'],
+.game-stage:has(.game-case-front[data-console='neogeo']) { --case-stripe: linear-gradient(#d9b23c, #d9b23c); }
+:is(.game-case-front, .game-case-spine)[data-console='pc'],
+.game-stage:has(.game-case-front[data-console='pc']) { --case-dark: #757e8c; --case-main: var(--platform-pc); --case-light: #e4e8ee; --case-ink: #14181f; --case-deep: #1c222c; }
+:is(.game-case-front, .game-case-spine)[data-console='arcade'],
+.game-stage:has(.game-case-front[data-console='arcade']) { --case-stripe: linear-gradient(#2fd6e6, #2fd6e6); }
+:is(.game-case-front, .game-case-spine)[data-console='computer'],
+.game-stage:has(.game-case-front[data-console='computer']) { --case-stripe: linear-gradient(90deg, #d63a45 25%, #e8892f 0 50%, #2f9a4c 0 75%, #2f6fd0 0); }
+:is(.game-case-front, .game-case-spine)[data-console='multi'],
+.game-stage:has(.game-case-front[data-console='multi']) { --case-dark: #a88f1b; --case-main: var(--platform-multi); --case-light: #fbf0a8; --case-ink: #211b02; --case-deep: #352c06; --case-stripe: linear-gradient(90deg, #0084dd 25%, #15a03c 0 50%, #e0222f 0 75%, #6b7484 0); }
+
+/* The grip of a cartridge, for the consoles that had them. */
+.game-case-front:is([data-console='nes'], [data-console='snes'], [data-console='n64'], [data-console='gameboy'], [data-console='virtualboy'], [data-console='mastersystem'], [data-console='megadrive'], [data-console='gamegear'], [data-console='atari'], [data-console='neogeo'], [data-console='pcengine']) .game-case-band::after {
+  flex: none;
+  width: 13%;
+  height: 46%;
+  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--case-ink, #fff) 45%, transparent) 0 0.7cqw, transparent 0.7cqw 2cqw);
+  content: '';
+}

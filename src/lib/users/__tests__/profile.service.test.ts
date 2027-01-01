@@ -26,7 +26,10 @@ import {
   getPublicUserProfile,
   getUserProfileHighlights,
   getUserProfileStats,
+  groupStatCovers,
   normalizeAverageScore,
+  PrivateProfileError,
+  type StatCoverRow,
   UserNotFoundError,
 } from '../profile.service';
 
@@ -65,7 +68,10 @@ describe('profile.service', () => {
                     name: 'David Koma',
                     username: 'David_Koma',
                     avatarUrl: null,
+                    coverUrl: '/covers/2.svg',
+                    coverPosition: 50,
                     bio: 'Cinema de autor e anime.',
+                    isPrivate: false,
                     createdAt,
                   },
                 ],
@@ -83,7 +89,10 @@ describe('profile.service', () => {
         'name',
         'username',
         'avatarUrl',
+        'coverUrl',
+        'coverPosition',
         'bio',
+        'isPrivate',
         'createdAt',
       ]);
       expect(capturedProjection).not.toHaveProperty('email');
@@ -94,7 +103,10 @@ describe('profile.service', () => {
         name: 'David Koma',
         username: 'David_Koma',
         avatarUrl: null,
+        coverUrl: '/covers/2.svg',
+        coverPosition: 50,
         bio: 'Cinema de autor e anime.',
+        isPrivate: false,
         createdAt: '2026-01-10T15:00:00.000Z',
       });
       expect(JSON.stringify(result)).not.toContain('email');
@@ -127,7 +139,6 @@ describe('profile.service', () => {
               where: async () => [
                 {
                   totalEntries: 12,
-                  totalEpisodesWatched: 148,
                   ratedCount: 5,
                   scoreSum: 42,
                   averageScore: '8.40',
@@ -156,8 +167,14 @@ describe('profile.service', () => {
               innerJoin: () => ({
                 where: () => ({
                   groupBy: async () => [
-                    { type: 'anime', count: 8 },
-                    { type: 'movie', count: 4 },
+                    { type: 'anime', count: 8, completed: 4, progress: 148 },
+                    // Movies are not episodes, so they stay out of the total.
+                    { type: 'movie', count: 4, completed: 3, progress: 4 },
+                    // Neither are the pages of a book.
+                    { type: 'book', source: 'openlibrary', count: 2, completed: 1, progress: 640 },
+                    // Manga counts apart from books, in chapters.
+                    { type: 'book', source: 'mangaupdates', count: 3, completed: 2, progress: 95 },
+                    { type: 'game', source: 'steam', count: 5, completed: 4, progress: 4 },
                   ],
                 }),
               }),
@@ -184,7 +201,15 @@ describe('profile.service', () => {
       expect(selectMock).toHaveBeenCalledTimes(4);
       expect(stats).toEqual({
         totalEntries: 12,
+        totalMoviesWatched: 3,
+        totalSeriesWatched: 4,
         totalEpisodesWatched: 148,
+        totalBooksRead: 1,
+        totalPagesRead: 640,
+        mangaCount: 3,
+        totalMangaRead: 2,
+        totalChaptersRead: 95,
+        totalGamesPlayed: 4,
         averageScore: 8.4,
         ratedCount: 5,
         scoreSum: 42,
@@ -198,6 +223,8 @@ describe('profile.service', () => {
           movie: 4,
           tv: 0,
           anime: 8,
+          book: 5,
+          game: 5,
         },
         scoreDistribution: [
           { score: 1, count: 0 },
@@ -218,7 +245,6 @@ describe('profile.service', () => {
       const emptyStats = buildUserProfileStatsDTO({
         totalsRow: {
           totalEntries: 0,
-          totalEpisodesWatched: 0,
           ratedCount: 0,
           scoreSum: 0,
           averageScore: null,
@@ -229,6 +255,8 @@ describe('profile.service', () => {
       });
 
       expect(emptyStats.totalEntries).toBe(0);
+      expect(emptyStats.totalMoviesWatched).toBe(0);
+      expect(emptyStats.totalSeriesWatched).toBe(0);
       expect(emptyStats.totalEpisodesWatched).toBe(0);
       expect(emptyStats.averageScore).toBeNull();
       expect(emptyStats.ratedCount).toBe(0);
@@ -243,6 +271,8 @@ describe('profile.service', () => {
         movie: 0,
         tv: 0,
         anime: 0,
+        book: 0,
+        game: 0,
       });
       expect(emptyStats.scoreDistribution).toHaveLength(10);
       expect(emptyStats.scoreDistribution.every((b) => b.count === 0)).toBe(
@@ -251,8 +281,64 @@ describe('profile.service', () => {
     });
   });
 
+  describe('groupStatCovers', () => {
+    const row = (
+      externalId: string,
+      changes: Partial<StatCoverRow>,
+    ): StatCoverRow => ({
+      externalId,
+      title: externalId,
+      posterUrl: null,
+      type: 'movie',
+      source: 'tmdb',
+      status: 'planned',
+      score: null,
+      ...changes,
+    });
+
+    it('puts each title only under the numbers it counts for', () => {
+      const covers = groupStatCovers([
+        row('planned-movie', {}),
+        row('movie', { status: 'completed', score: 7 }),
+        row('series', { type: 'tv', status: 'completed' }),
+        row('anime', { type: 'anime', status: 'completed' }),
+        row('unfinished-series', { type: 'tv', status: 'watching' }),
+        row('manga', {
+          type: 'book',
+          source: 'mangaupdates',
+          status: 'completed',
+          score: 9,
+        }),
+        row('book', {
+          type: 'book',
+          source: 'openlibrary',
+          status: 'completed',
+          score: 9,
+        }),
+        row('game', { type: 'game', source: 'steam', status: 'dropped' }),
+      ]);
+      const ids = Object.fromEntries(
+        Object.entries(covers).map(([key, items]) => [
+          key,
+          items.map(({ externalId }) => externalId),
+        ]),
+      );
+
+      expect(ids).toEqual({
+        titles: ['planned-movie', 'movie', 'series', 'anime'],
+        completed: ['movie', 'series', 'anime', 'manga'],
+        movies: ['movie'],
+        series: ['series', 'anime'],
+        games: [],
+        books: ['book'],
+        manga: ['manga'],
+        score: ['manga', 'book', 'movie'],
+      });
+    });
+  });
+
   describe('getUserProfileHighlights', () => {
-    it('returns top rated serialized entries up to limit', async () => {
+    it('returns the favourites the user chose, whatever their score', async () => {
       const updatedAt = new Date('2026-04-01T12:00:00.000Z');
       selectMock.mockImplementationOnce(() => ({
         from: () => ({
@@ -265,17 +351,18 @@ describe('profile.service', () => {
                       id: 'entry-1',
                       status: 'completed',
                       progress: 28,
-                      score: 10,
+                      score: null,
                       review: 'Obra luminosa.',
+                      favoritedAt: updatedAt,
                       updatedAt,
                     },
                     media: {
                       id: 'media-1',
                       externalId: '154587',
-                      source: 'anilist',
+                      source: 'tmdb',
                       type: 'anime',
                       title: 'Sousou no Frieren',
-                      posterUrl: 'https://s4.anilist.co/frieren.jpg',
+                      posterUrl: 'https://image.tmdb.org/t/p/w500/frieren.jpg',
                       releaseYear: 2023,
                       totalEpisodes: 28,
                     },
@@ -287,9 +374,9 @@ describe('profile.service', () => {
         }),
       }));
 
-      const highlights = await getUserProfileHighlights('user-uuid-1', 4);
+      const highlights = await getUserProfileHighlights('user-uuid-1');
       expect(highlights).toHaveLength(1);
-      expect(highlights[0]?.score).toBe(10);
+      expect(highlights[0]?.isFavorite).toBe(true);
       expect(highlights[0]?.media.title).toBe('Sousou no Frieren');
     });
   });
@@ -305,13 +392,42 @@ describe('profile.service', () => {
       }));
 
       await expect(
-        getPublicUserProfile('unknown_user', {
-          sort: 'updated_at',
-          order: 'desc',
-          limit: 24,
-        }),
+        getPublicUserProfile(
+          'unknown_user',
+          { sort: 'updated_at', order: 'desc', limit: 24 },
+          null,
+        ),
       ).rejects.toBeInstanceOf(UserNotFoundError);
 
+      expect(listUserEntriesMock).not.toHaveBeenCalled();
+    });
+
+    it('looks like a missing profile to someone its owner blocked', async () => {
+      selectMock.mockImplementationOnce(() => ({
+        from: () => ({
+          where: () => ({
+            limit: async () => [
+              { id: 'owner', isPrivate: false, createdAt: new Date() },
+            ],
+          }),
+        }),
+      }));
+      // The block itself.
+      selectMock.mockImplementationOnce(() => ({
+        from: () => ({
+          where: () => ({ limit: async () => [{ blockerId: 'owner' }] }),
+        }),
+      }));
+
+      await expect(
+        getPublicUserProfile(
+          'anasilva',
+          { sort: 'updated_at', order: 'desc', limit: 24 },
+          'viewer',
+        ),
+      ).rejects.toBeInstanceOf(UserNotFoundError);
+
+      expect(selectMock).toHaveBeenCalledTimes(2);
       expect(listUserEntriesMock).not.toHaveBeenCalled();
     });
 
@@ -332,7 +448,10 @@ describe('profile.service', () => {
                     name: 'Ana Silva',
                     username: 'anasilva',
                     avatarUrl: 'https://example.com/avatar.png',
+                    coverUrl: '/covers/2.svg',
+                    coverPosition: 50,
                     bio: 'Sci-fi e animação japonesa.',
+                    isPrivate: false,
                     createdAt,
                   },
                 ],
@@ -346,7 +465,6 @@ describe('profile.service', () => {
               where: async () => [
                 {
                   totalEntries: 1,
-                  totalEpisodesWatched: 28,
                   ratedCount: 1,
                   scoreSum: 10,
                   averageScore: '10.00',
@@ -369,7 +487,9 @@ describe('profile.service', () => {
             from: () => ({
               innerJoin: () => ({
                 where: () => ({
-                  groupBy: async () => [{ type: 'anime', count: 1 }],
+                  groupBy: async () => [
+                    { type: 'anime', count: 1, progress: 28 },
+                  ],
                 }),
               }),
             }),
@@ -404,7 +524,7 @@ describe('profile.service', () => {
                       media: {
                         id: 'media-42',
                         externalId: '154587',
-                        source: 'anilist',
+                        source: 'tmdb',
                         type: 'anime',
                         title: 'Sousou no Frieren',
                         posterUrl: null,
@@ -425,11 +545,11 @@ describe('profile.service', () => {
         nextCursor: null,
       });
 
-      const response = await getPublicUserProfile('anasilva', {
-        sort: 'updated_at',
-        order: 'desc',
-        limit: 24,
-      });
+      const response = await getPublicUserProfile(
+        'anasilva',
+        { sort: 'updated_at', order: 'desc', limit: 24 },
+        null,
+      );
 
       expect(response.profile.username).toBe('anasilva');
       expect(response.profile.bio).toBe('Sci-fi e animação japonesa.');
@@ -443,6 +563,45 @@ describe('profile.service', () => {
         order: 'desc',
         limit: 24,
       });
+    });
+
+    it('keeps a private library from strangers and signed-out visitors', async () => {
+      const read = async (viewerId: string | null) => {
+        listUserEntriesMock.mockClear();
+        selectMock.mockReset();
+        selectMock.mockImplementationOnce(() => ({
+          from: () => ({
+            where: () => ({
+              limit: async () => [
+                {
+                  id: 'owner',
+                  name: 'Ana Silva',
+                  username: 'anasilva',
+                  isPrivate: true,
+                  createdAt: new Date(),
+                },
+              ],
+            }),
+          }),
+        }));
+        // No block and no accepted friendship.
+        selectMock.mockImplementation(() => ({
+          from: () => ({ where: () => ({ limit: async () => [] }) }),
+        }));
+        return getPublicUserProfile(
+          'anasilva',
+          { sort: 'updated_at', order: 'desc', limit: 24 },
+          viewerId,
+        );
+      };
+
+      await expect(read(null)).rejects.toBeInstanceOf(PrivateProfileError);
+      expect(selectMock).toHaveBeenCalledTimes(1);
+      await expect(read('stranger')).rejects.toBeInstanceOf(
+        PrivateProfileError,
+      );
+      expect(selectMock).toHaveBeenCalledTimes(3);
+      expect(listUserEntriesMock).not.toHaveBeenCalled();
     });
   });
 });

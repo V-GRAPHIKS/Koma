@@ -1,6 +1,18 @@
-export type MediaSource = 'tmdb' | 'anilist';
+import type { GameConsole } from '@/lib/games/consoles';
+import type { Locale } from '@/lib/i18n/types';
+import type { GamePlatform, PlatformFamily } from '@/types/games';
 
-export type MediaType = 'movie' | 'tv' | 'anime';
+export type MediaSource =
+  | 'tmdb'
+  | 'openlibrary'
+  | 'mangaupdates'
+  | 'steam'
+  | 'igdb';
+
+export type MediaType = 'movie' | 'tv' | 'anime' | 'book' | 'game';
+
+/** The tabs of the site, which also divide the library. */
+export type SiteSection = 'entertainment' | 'games' | 'books';
 
 export type EntryStatus = 'watching' | 'completed' | 'planned' | 'dropped';
 
@@ -9,11 +21,22 @@ export interface UnifiedMediaItem {
   source: MediaSource;
   type: MediaType;
   title: string;
+  /** The title in each language, when it is already known. */
+  titles?: Partial<Record<Locale, string>>;
   originalTitle: string | null;
   posterUrl: string | null;
   releaseYear: number | null;
+  /** Pages, for a book. */
   totalEpisodes: number | null;
   overview: string | null;
+  /** Books, and the studio of a game. */
+  author?: string | null;
+  /** Games only. Missing when it is not known yet. */
+  gamePlatform?: GamePlatform | null;
+  /** Games only: everywhere it can be played. */
+  gamePlatforms?: PlatformFamily[];
+  /** Games only: the case it shows in. */
+  gameConsole?: GameConsole | null;
 }
 
 export interface TvSeasonDTO {
@@ -35,10 +58,8 @@ export interface MediaPersonDTO {
 }
 
 export interface MediaCastMemberDTO extends MediaPersonDTO {
-  /** Character played by a live-action actor (movies and TV only). */
+  /** Who they play, or give their voice to. */
   character: string | null;
-  /** Japanese voice actor of an anime character. */
-  voiceActor: MediaPersonDTO | null;
 }
 
 export interface MediaDetailsDTO {
@@ -51,16 +72,19 @@ export interface MediaDetailsDTO {
   /** Movie length, or typical episode length for TV and anime. */
   runtimeMinutes: number | null;
   seasonCount: number | null;
+  /** Pages, for a book. */
   episodeCount: number | null;
   /** Average audience score on a 0–10 scale. */
   score: number | null;
+  /** How many people the score comes from, when the provider says so. */
+  voteCount?: number | null;
   genres: string[];
   overview: string | null;
   overviewLanguage: 'pt' | 'en' | null;
   posterUrl: string | null;
   backdropUrl: string | null;
   trailerYoutubeId: string | null;
-  /** Director (movie), creators (TV) or main studios (anime). */
+  /** Director (movie), creators (TV), main studios (anime) or authors (book). */
   credits: string[];
   cast: MediaCastMemberDTO[];
   images: string[];
@@ -74,7 +98,10 @@ export interface UserEntryMediaDTO {
   title: string;
   posterUrl: string | null;
   releaseYear: number | null;
+  /** Pages, for a book. */
   totalEpisodes: number | null;
+  /** Books only. */
+  author?: string | null;
 }
 
 export interface UserEntryDTO {
@@ -83,6 +110,7 @@ export interface UserEntryDTO {
   progress: number;
   score: number | null;
   review: string | null;
+  isFavorite: boolean;
   /** ISO-8601 timestamp string */
   updatedAt: string;
   media: UserEntryMediaDTO;
@@ -93,9 +121,66 @@ export interface PublicUserProfileDTO {
   name: string;
   username: string;
   avatarUrl: string | null;
+  coverUrl: string | null;
+  /** Vertical focus of the cover photo: 0 is the top, 100 the bottom. */
+  coverPosition: number;
   bio: string | null;
+  /** Only friends see the library, scores and stats. */
+  isPrivate: boolean;
   /** ISO-8601 timestamp string */
   createdAt: string;
+}
+
+/** Public identity shown in search results. */
+export type UserSearchResultDTO = Pick<
+  PublicUserProfileDTO,
+  'name' | 'username' | 'avatarUrl'
+>;
+
+/**
+ * `outgoing`: the viewer asked. `incoming`: the viewer was asked.
+ * `blocked`: the viewer blocked the other person.
+ */
+export type FriendshipStatus =
+  | 'none'
+  | 'outgoing'
+  | 'incoming'
+  | 'friends'
+  | 'blocked';
+
+export type FriendListsDTO = Record<
+  Exclude<FriendshipStatus, 'none'>,
+  UserSearchResultDTO[]
+>;
+
+/** What is waiting for the signed-in user. */
+export interface NotificationCountsDTO {
+  unreadMessages: number;
+  friendRequests: number;
+}
+
+export interface MessageDTO {
+  id: number;
+  isMine: boolean;
+  body: string;
+  /** ISO-8601 timestamp string */
+  createdAt: string;
+}
+
+/** A friend, or someone from an older conversation. */
+export interface ConversationDTO {
+  user: UserSearchResultDTO;
+  lastMessage: MessageDTO | null;
+  unreadCount: number;
+}
+
+export interface MessageThreadDTO {
+  user: UserSearchResultDTO;
+  /** Only friends can write; older messages stay readable. */
+  canSend: boolean;
+  /** Oldest first. */
+  messages: MessageDTO[];
+  hasMore: boolean;
 }
 
 export interface ScoreDistributionItem {
@@ -105,7 +190,19 @@ export interface ScoreDistributionItem {
 
 export interface UserProfileStatsDTO {
   totalEntries: number;
+  totalMoviesWatched: number;
+  /** Finished series and anime. */
+  totalSeriesWatched: number;
+  /** Of series and anime, finished or not. */
   totalEpisodesWatched: number;
+  /** Without manga, which has its own totals below. */
+  totalBooksRead: number;
+  totalPagesRead: number;
+  /** How many of `byType.book` are manga. */
+  mangaCount: number;
+  totalMangaRead: number;
+  totalChaptersRead: number;
+  totalGamesPlayed: number;
   averageScore: number | null;
   ratedCount: number;
   scoreSum: number;
@@ -113,6 +210,25 @@ export interface UserProfileStatsDTO {
   byType: Record<MediaType, number>;
   scoreDistribution: ScoreDistributionItem[];
 }
+
+/** A cover shown next to a number of the profile. */
+export type StatCoverDTO = Pick<
+  UserEntryMediaDTO,
+  'externalId' | 'title' | 'posterUrl'
+>;
+
+export type StatCoverKey =
+  | 'titles'
+  | 'completed'
+  | 'movies'
+  | 'series'
+  | 'games'
+  | 'books'
+  | 'manga'
+  | 'score';
+
+/** Some of the titles behind each number of the profile, latest first. */
+export type StatCoversDTO = Record<StatCoverKey, StatCoverDTO[]>;
 
 export interface PublicProfileResponse {
   profile: PublicUserProfileDTO;

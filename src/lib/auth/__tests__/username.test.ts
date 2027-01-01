@@ -7,43 +7,31 @@ import {
 
 describe('buildUsernameBase', () => {
   it('normalizes Portuguese accents and diacritics from display names', () => {
-    expect(buildUsernameBase({ name: 'João Sá' })).toBe('joao_sa');
-    expect(buildUsernameBase({ name: '  Águeda Conceição  ' })).toBe(
+    expect(buildUsernameBase('João Sá')).toBe('joao_sa');
+    expect(buildUsernameBase('  Águeda Conceição  ')).toBe(
       'agueda_conceicao',
     );
   });
 
-  it('prioritizes the email prefix and sanitizes punctuation', () => {
-    expect(
-      buildUsernameBase({
-        email: 'david.lopes+test@gmail.com',
-        name: 'David Lopes',
-      }),
-    ).toBe('david_lopes_test');
-  });
-
   it('expands very short inputs to at least 3 valid characters', () => {
-    const result = buildUsernameBase({ email: 'a@b.com' });
+    const result = buildUsernameBase('A');
     expect(result.length).toBeGreaterThanOrEqual(3);
     expect(USERNAME_REGEX.test(result)).toBe(true);
     expect(result).toBe('user_a');
   });
 
   it('truncates long names to at most 22 characters without trailing separators', () => {
-    const result = buildUsernameBase({
-      name: 'Extremely Long Cinema Enthusiast Name Here',
-    });
+    const result = buildUsernameBase(
+      'Extremely Long Cinema Enthusiast Name Here',
+    );
     expect(result.length).toBeLessThanOrEqual(22);
     expect(USERNAME_REGEX.test(result)).toBe(true);
     expect(result.endsWith('_')).toBe(false);
   });
 
-  it('falls back to koma_user when both email and name are missing or unusable', () => {
-    expect(buildUsernameBase({})).toBe('koma_user');
-    expect(buildUsernameBase({ email: null, name: null })).toBe('koma_user');
-    expect(buildUsernameBase({ email: '...@gmail.com', name: '!!!' })).toBe(
-      'koma_user',
-    );
+  it('falls back to koma_user when the name is missing or unusable', () => {
+    expect(buildUsernameBase('')).toBe('koma_user');
+    expect(buildUsernameBase('!!!')).toBe('koma_user');
   });
 });
 

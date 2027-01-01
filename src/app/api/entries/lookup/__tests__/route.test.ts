@@ -43,14 +43,14 @@ describe('GET /api/entries/lookup', () => {
     findEntry.mockResolvedValue(null);
 
     const response = await GET(
-      request('source=anilist&type=anime&externalId=154587'),
+      request('source=tmdb&type=anime&externalId=154587'),
     );
 
     expect(response.status).toBe(200);
     expect(response.headers.get('Cache-Control')).toBe('no-store');
     expect(await response.json()).toEqual({ entry: null });
     expect(findEntry).toHaveBeenCalledWith('user-1', {
-      source: 'anilist',
+      source: 'tmdb',
       type: 'anime',
       externalId: '154587',
     });

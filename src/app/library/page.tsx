@@ -1,11 +1,29 @@
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { LibraryWorkspace } from '@/components/library/library-workspace';
 import { getSessionFromHeaders, userHasCredentialPassword } from '@/lib/auth';
-import { listUserEntries } from '@/lib/entries/entries.service';
+import {
+  countLibrary,
+  listSavedMedia,
+  listUserEntries,
+} from '@/lib/entries/entries.service';
+import {
+  getBookSuggestions,
+  getGameSuggestions,
+} from '@/lib/entries/section-suggestions';
+import {
+  LIBRARY_SECTIONS,
+  summarizeLibrary,
+} from '@/lib/entries/library-sections';
+import { dictionaries } from '@/lib/i18n/dictionaries';
 import { getSpotlightRecommendations } from '@/lib/showcase/showcase-media';
-import { getUserProfileStats } from '@/lib/users/profile.service';
-import type { EntryStatus, MediaType } from '@/types/media';
+import { findPublicUserByUsername } from '@/lib/users/profile.service';
+
+export const metadata: Metadata = {
+  title: dictionaries.pt.pageTitles.library,
+  description: 'Os teus filmes, séries e animes no Koma.',
+};
 
 function LibraryLoadingFallback() {
   return (
@@ -15,6 +33,9 @@ function LibraryLoadingFallback() {
         <div className="velvet-shimmer hidden h-11 w-full max-w-xl rounded-full lg:block" />
         <div className="velvet-shimmer h-9 w-24 rounded-xl" />
       </div>
+      {LIBRARY_SECTIONS.length > 1 ? (
+        <div className="h-12 border-b border-line bg-surface sm:h-14" />
+      ) : null}
       <div className="mx-auto flex w-full max-w-[1920px] flex-1">
         <aside className="hidden w-[256px] shrink-0 space-y-5 border-r border-line px-4 py-5 lg:block">
           <div className="velvet-shimmer h-28 rounded-2xl border border-line" />
@@ -40,36 +61,45 @@ function LibraryLoadingFallback() {
   );
 }
 
-async function AuthenticatedLibrary() {
+type LibrarySearchParams = Promise<{ section?: string | string[] }>;
+
+async function AuthenticatedLibrary({
+  searchParams,
+}: {
+  searchParams: LibrarySearchParams;
+}) {
   const session = await getSessionFromHeaders();
   if (!session) {
     redirect('/login');
   }
 
-  const [initialData, stats, hasPassword, recommendations] = await Promise.all([
+  const requested = (await searchParams).section;
+  const section =
+    LIBRARY_SECTIONS.find((candidate) => candidate === requested) ??
+    'entertainment';
+
+  const [
+    initialData,
+    savedMedia,
+    countRows,
+    hasPassword,
+    recommendations,
+    profile,
+  ] = await Promise.all([
     listUserEntries(session.user.id, {
-      sort: 'updated_at',
+      section,
+      sort: 'status',
       order: 'desc',
       limit: 60,
     }),
-    getUserProfileStats(session.user.id),
+    listSavedMedia(session.user.id),
+    countLibrary(session.user.id),
     userHasCredentialPassword(session.user.id),
     getSpotlightRecommendations(),
+    findPublicUserByUsername(session.user.username),
   ]);
 
-  const initialStatusCounts: Record<'all' | EntryStatus, number> = {
-    all: stats.totalEntries,
-    watching: stats.byStatus.watching,
-    completed: stats.byStatus.completed,
-    planned: stats.byStatus.planned,
-    dropped: stats.byStatus.dropped,
-  };
-
-  const initialTypeCounts: Record<MediaType, number> = {
-    movie: stats.byType.movie,
-    tv: stats.byType.tv,
-    anime: stats.byType.anime,
-  };
+  const { sections, typeCounts } = summarizeLibrary(countRows);
 
   return (
     <LibraryWorkspace
@@ -77,28 +107,34 @@ async function AuthenticatedLibrary() {
         name: session.user.name,
         username: session.user.username,
         avatarUrl: session.user.avatarUrl,
+        coverUrl: profile?.coverUrl ?? null,
+        coverPosition: profile?.coverPosition ?? 50,
+        isPrivate: profile?.isPrivate ?? false,
         bio: session.user.bio,
       }}
       hasPassword={hasPassword}
       initialEntries={initialData.items}
       initialNextCursor={initialData.nextCursor}
-      initialStatusCounts={initialStatusCounts}
-      initialTypeCounts={initialTypeCounts}
-      initialStatsSummary={{
-        totalEpisodesWatched: stats.totalEpisodesWatched,
-        averageScore: stats.averageScore,
-        ratedCount: stats.ratedCount,
-        scoreSum: stats.scoreSum,
-      }}
+      savedMedia={savedMedia}
+      initialSection={section}
+      initialSections={sections}
+      initialTypeCounts={typeCounts}
       recommendations={recommendations}
+      // Not awaited: they come after the page, which works without them.
+      bookSuggestions={getBookSuggestions()}
+      gameSuggestions={getGameSuggestions()}
     />
   );
 }
 
-export default function LibraryPage() {
+export default function LibraryPage({
+  searchParams,
+}: {
+  searchParams: LibrarySearchParams;
+}) {
   return (
     <Suspense fallback={<LibraryLoadingFallback />}>
-      <AuthenticatedLibrary />
+      <AuthenticatedLibrary searchParams={searchParams} />
     </Suspense>
   );
 }

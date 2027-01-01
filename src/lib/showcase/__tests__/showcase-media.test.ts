@@ -10,18 +10,14 @@ import {
 import { dictionaries } from '../../i18n/dictionaries';
 
 describe('sanitizeShowcaseImageUrl', () => {
-  it('accepts https URLs from allowed TMDB and AniList image hosts', () => {
+  it('accepts https URLs from the TMDB image host', () => {
     expect(
       sanitizeShowcaseImageUrl('https://image.tmdb.org/t/p/w500/dune2.jpg'),
     ).toBe('https://image.tmdb.org/t/p/w500/dune2.jpg');
 
     expect(
-      sanitizeShowcaseImageUrl(
-        '  https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/frieren.jpg  ',
-      ),
-    ).toBe(
-      'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/frieren.jpg',
-    );
+      sanitizeShowcaseImageUrl('  https://image.tmdb.org/t/p/w500/a.jpg  '),
+    ).toBe('https://image.tmdb.org/t/p/w500/a.jpg');
   });
 
   it('rejects non-https, disallowed hostnames, credentials, invalid URLs, and empty values', () => {
@@ -29,7 +25,7 @@ describe('sanitizeShowcaseImageUrl', () => {
       sanitizeShowcaseImageUrl('http://image.tmdb.org/t/p/w500/dune2.jpg'),
     ).toBeNull();
     expect(
-      sanitizeShowcaseImageUrl('http://s4.anilist.co/cover.jpg'),
+      sanitizeShowcaseImageUrl('http://image.tmdb.org/cover.jpg'),
     ).toBeNull();
     expect(
       sanitizeShowcaseImageUrl('https://cdn.example.com/poster.jpg'),
@@ -38,7 +34,7 @@ describe('sanitizeShowcaseImageUrl', () => {
       sanitizeShowcaseImageUrl('https://image.tmdb.org.evil.com/poster.jpg'),
     ).toBeNull();
     expect(
-      sanitizeShowcaseImageUrl('https://s3.anilist.co/cover.jpg'),
+      sanitizeShowcaseImageUrl('https://s4.anilist.co/cover.jpg'),
     ).toBeNull();
     expect(
       sanitizeShowcaseImageUrl('https://user:pass@image.tmdb.org/poster.jpg'),
@@ -51,29 +47,20 @@ describe('sanitizeShowcaseImageUrl', () => {
 });
 
 describe('landing catalog pool', () => {
-  it('holds 30 unique titles with artwork, 2 of each format per set of 6', () => {
+  it('holds 21 unique titles with artwork, 7 of each format', () => {
     for (const locale of ['pt', 'en'] as const) {
       const cards = dictionaries[locale].landing.catalogSection.items;
 
-      expect(cards).toHaveLength(30);
-      expect(new Set(cards.map((card) => card.id)).size).toBe(30);
+      expect(cards).toHaveLength(21);
+      expect(new Set(cards.map((card) => card.id)).size).toBe(21);
       expect([...SHOWCASE_MEDIA_IDS].sort()).toEqual(
         cards.map((card) => card.id).sort(),
       );
 
-      for (let start = 0; start < cards.length; start += 6) {
-        const formats = cards
-          .slice(start, start + 6)
-          .map((card) => card.formatKey)
-          .sort();
-        expect(formats).toEqual([
-          'anime',
-          'anime',
-          'movie',
-          'movie',
-          'tv',
-          'tv',
-        ]);
+      for (const format of ['movie', 'tv', 'anime'] as const) {
+        expect(cards.filter((card) => card.formatKey === format)).toHaveLength(
+          7,
+        );
       }
     }
   });
@@ -97,53 +84,11 @@ describe('fetchShowcaseMediaUncached', () => {
     vi.restoreAllMocks();
   });
 
-  it('maps AniList and TMDB titles with posterUrl and backdropUrl', async () => {
+  it('maps the titles with posterUrl and backdropUrl', async () => {
     process.env.TMDB_READ_ACCESS_TOKEN = 'test-tmdb-bearer';
 
     fetchMock.mockImplementation(async (input, init) => {
       const url = String(input);
-
-      if (url === 'https://graphql.anilist.co') {
-        const body = JSON.parse(String(init?.body ?? '{}')) as {
-          variables?: { ids?: number[] };
-        };
-        expect(body.variables?.ids).toEqual([
-          1, 1535, 5114, 9253, 16498, 21507, 101348, 113415, 154587, 161645,
-        ]);
-
-        return new Response(
-          JSON.stringify({
-            data: {
-              Page: {
-                media: [
-                  {
-                    id: 154587,
-                    coverImage: {
-                      extraLarge:
-                        'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx154587.jpg',
-                      large:
-                        'https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx154587.jpg',
-                    },
-                    bannerImage:
-                      'https://s4.anilist.co/file/anilistcdn/media/anime/banner/154587.jpg',
-                  },
-                  {
-                    id: 161645,
-                    coverImage: {
-                      extraLarge: null,
-                      large:
-                        'https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx161645.jpg',
-                    },
-                    bannerImage:
-                      'https://s4.anilist.co/file/anilistcdn/media/anime/banner/161645.jpg',
-                  },
-                ],
-              },
-            },
-          }),
-          { status: 200, headers: { 'Content-Type': 'application/json' } },
-        );
-      }
 
       const headers = new Headers(init?.headers);
       expect(headers.get('Authorization')).toBe('Bearer test-tmdb-bearer');
@@ -178,6 +123,16 @@ describe('fetchShowcaseMediaUncached', () => {
         );
       }
 
+      if (url === 'https://api.themoviedb.org/3/tv/209867') {
+        return new Response(
+          JSON.stringify({
+            poster_path: '/frieren.jpg',
+            backdrop_path: '/frieren-backdrop.jpg',
+          }),
+          { status: 200 },
+        );
+      }
+
       if (url === 'https://api.themoviedb.org/3/tv/126308') {
         return new Response(
           JSON.stringify({
@@ -196,84 +151,32 @@ describe('fetchShowcaseMediaUncached', () => {
     expect(fetchMock).toHaveBeenCalledTimes(21);
     expect(result).toEqual({
       frieren: {
-        posterUrl:
-          'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx154587.jpg',
-        backdropUrl:
-          'https://s4.anilist.co/file/anilistcdn/media/anime/banner/154587.jpg',
-      },
-      apothecary: {
-        posterUrl:
-          'https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/bx161645.jpg',
-        backdropUrl:
-          'https://s4.anilist.co/file/anilistcdn/media/anime/banner/161645.jpg',
+        posterUrl: 'https://image.tmdb.org/t/p/w500/frieren.jpg',
+        backdropUrl: 'https://image.tmdb.org/t/p/original/frieren-backdrop.jpg',
       },
       'dune-2': {
         posterUrl: 'https://image.tmdb.org/t/p/w500/dune-part-two.jpg',
         backdropUrl:
-          'https://image.tmdb.org/t/p/w1280/dune-part-two-backdrop.jpg',
+          'https://image.tmdb.org/t/p/original/dune-part-two-backdrop.jpg',
       },
       'past-lives': {
         posterUrl: 'https://image.tmdb.org/t/p/w500/past-lives.jpg',
-        backdropUrl: 'https://image.tmdb.org/t/p/w1280/past-lives-backdrop.jpg',
+        backdropUrl: 'https://image.tmdb.org/t/p/original/past-lives-backdrop.jpg',
       },
       severance: {
         posterUrl: 'https://image.tmdb.org/t/p/w500/severance.jpg',
-        backdropUrl: 'https://image.tmdb.org/t/p/w1280/severance-backdrop.jpg',
+        backdropUrl: 'https://image.tmdb.org/t/p/original/severance-backdrop.jpg',
       },
       shogun: {
         posterUrl: 'https://image.tmdb.org/t/p/w500/shogun.jpg',
-        backdropUrl: 'https://image.tmdb.org/t/p/w1280/shogun-backdrop.jpg',
+        backdropUrl: 'https://image.tmdb.org/t/p/original/shogun-backdrop.jpg',
       },
     });
   });
 
-  it('degrades gracefully when TMDB credentials are missing while still returning AniList items', async () => {
-    fetchMock.mockImplementation(async (input) => {
-      const url = String(input);
-      expect(url).toBe('https://graphql.anilist.co');
-
-      return new Response(
-        JSON.stringify({
-          data: {
-            Page: {
-              media: [
-                {
-                  id: 154587,
-                  coverImage: {
-                    extraLarge: 'https://s4.anilist.co/frieren-xl.jpg',
-                    large: 'https://s4.anilist.co/frieren-l.jpg',
-                  },
-                  bannerImage: 'https://untrusted.example.com/banner.jpg',
-                },
-                {
-                  id: 161645,
-                  coverImage: {
-                    extraLarge: 'https://s4.anilist.co/apothecary-xl.jpg',
-                    large: null,
-                  },
-                  bannerImage: null,
-                },
-              ],
-            },
-          },
-        }),
-        { status: 200 },
-      );
-    });
-
-    const result = await fetchShowcaseMediaUncached();
-
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(result).toEqual({
-      frieren: {
-        posterUrl: 'https://s4.anilist.co/frieren-xl.jpg',
-        backdropUrl: null,
-      },
-      apothecary: {
-        posterUrl: 'https://s4.anilist.co/apothecary-xl.jpg',
-        backdropUrl: null,
-      },
-    });
+  it('is empty, without asking TMDB, when the credentials are missing', async () => {
+    await expect(fetchShowcaseMediaUncached()).resolves.toEqual({});
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('degrades gracefully when TMDB requests fail or reject without throwing', async () => {
@@ -281,27 +184,6 @@ describe('fetchShowcaseMediaUncached', () => {
 
     fetchMock.mockImplementation(async (input) => {
       const url = String(input);
-
-      if (url === 'https://graphql.anilist.co') {
-        return new Response(
-          JSON.stringify({
-            data: {
-              Page: {
-                media: [
-                  {
-                    id: 154587,
-                    coverImage: {
-                      extraLarge: 'https://s4.anilist.co/frieren-xl.jpg',
-                    },
-                    bannerImage: 'https://s4.anilist.co/frieren-banner.jpg',
-                  },
-                ],
-              },
-            },
-          }),
-          { status: 200 },
-        );
-      }
 
       if (url.includes('/movie/693134') && url.includes('api_key=test-v3-api-key')) {
         return new Response(
@@ -323,10 +205,6 @@ describe('fetchShowcaseMediaUncached', () => {
     const result = await fetchShowcaseMediaUncached();
 
     expect(result).toEqual({
-      frieren: {
-        posterUrl: 'https://s4.anilist.co/frieren-xl.jpg',
-        backdropUrl: 'https://s4.anilist.co/frieren-banner.jpg',
-      },
       'dune-2': {
         posterUrl: 'https://image.tmdb.org/t/p/w500/dune-2-v3.jpg',
         backdropUrl: null,
@@ -334,6 +212,21 @@ describe('fetchShowcaseMediaUncached', () => {
     });
   });
 });
+
+function anime(id: number) {
+  return {
+    id,
+    name: `Anime ${id}`,
+    adult: false,
+    poster_path: `/a-${id}.jpg`,
+    backdrop_path: `/ab-${id}.jpg`,
+    overview: `Synopsis ${id}.`,
+    first_air_date: '2023-09-29',
+    vote_average: 8.8,
+    genre_ids: [16],
+    original_language: 'ja',
+  };
+}
 
 describe('fetchHeroShowcasePoolUncached', () => {
   const originalEnv = { ...process.env };
@@ -353,11 +246,21 @@ describe('fetchHeroShowcasePoolUncached', () => {
     vi.restoreAllMocks();
   });
 
-  it('interleaves Movies, TV and Anime while filtering missing artwork, adult items, TMDB Japanese anime duplicates, untrusted hosts and HTML tags', async () => {
+  it('interleaves Movies, TV and Anime while filtering missing artwork, adult items, and anime among the series', async () => {
     process.env.TMDB_READ_ACCESS_TOKEN = 'test-hero-bearer';
 
     fetchMock.mockImplementation(async (input, init) => {
       const url = String(input);
+
+      if (url.includes('/trending/') && url.includes('language=pt-PT')) {
+        const ids = url.includes('/movie/') ? [693134, 666277] : [95396, 126308];
+        return new Response(
+          JSON.stringify({
+            results: ids.map((id) => ({ id, overview: `Sinopse ${id}.` })),
+          }),
+          { status: 200 },
+        );
+      }
 
       if (url.startsWith('https://api.themoviedb.org/3/trending/movie/week')) {
         expect(url).toContain('language=en-US');
@@ -370,7 +273,7 @@ describe('fetchHeroShowcasePoolUncached', () => {
             results: [
               {
                 id: 693134,
-                title: 'Dune: Part Two',
+              title: 'Dune: Part Two',
                 adult: false,
                 poster_path: '/dune2-poster.jpg',
                 backdrop_path: '/dune2-backdrop.jpg',
@@ -445,11 +348,11 @@ describe('fetchHeroShowcasePoolUncached', () => {
               },
               {
                 id: 209867,
-                name: 'Duplicate Japanese Anime On TMDB',
+                name: 'Anime Among The Series',
                 adult: false,
                 poster_path: '/jp-anime-p.jpg',
                 backdrop_path: '/jp-anime-b.jpg',
-                overview: 'Japanese animation on TMDB should be skipped.',
+                overview: 'It has a list of its own.',
                 first_air_date: '2023-09-29',
                 vote_average: 8.9,
                 genre_ids: [16, 10759],
@@ -485,95 +388,12 @@ describe('fetchHeroShowcasePoolUncached', () => {
         );
       }
 
-      if (url === 'https://graphql.anilist.co') {
-        const body = JSON.parse(String(init?.body ?? '{}')) as {
-          query?: string;
-        };
-        expect(body.query).toContain('isAdult: false');
-        expect(body.query).toContain('TRENDING_DESC');
+      if (url.startsWith('https://api.themoviedb.org/3/discover/tv')) {
+        expect(url).toContain('with_original_language=ja');
+        expect(url).toContain('with_genres=16');
 
         return new Response(
-          JSON.stringify({
-            data: {
-              Page: {
-                media: [
-                  {
-                    id: 154587,
-                    title: {
-                      english: "Frieren: Beyond Journey's End",
-                      romaji: 'Sousou no Frieren',
-                      native: '葬送のフリーレン',
-                    },
-                    coverImage: {
-                      extraLarge: 'https://s4.anilist.co/frieren-xl.jpg',
-                      large: 'https://s4.anilist.co/frieren-l.jpg',
-                    },
-                    bannerImage: 'https://s4.anilist.co/frieren-banner.jpg',
-                    averageScore: 91,
-                    seasonYear: 2023,
-                    startDate: { year: 2023 },
-                    episodes: 28,
-                    description:
-                      'An <i>elven mage</i> reflects on <b>memory &amp; time</b>.<br><br>A serene fantasy journey.',
-                  },
-                  {
-                    id: 999010,
-                    title: {
-                      english: 'Untrusted Banner Anime',
-                      romaji: 'Untrusted',
-                      native: null,
-                    },
-                    coverImage: {
-                      extraLarge: 'https://s4.anilist.co/untrusted-cover.jpg',
-                      large: null,
-                    },
-                    bannerImage: 'https://evil.example.com/banner.jpg',
-                    averageScore: 88,
-                    seasonYear: 2025,
-                    startDate: { year: 2025 },
-                    episodes: 12,
-                    description: 'Should be rejected by allowlist.',
-                  },
-                  {
-                    id: 999011,
-                    title: {
-                      english: 'No Banner Anime',
-                      romaji: null,
-                      native: null,
-                    },
-                    coverImage: {
-                      extraLarge: 'https://s4.anilist.co/nobanner-cover.jpg',
-                      large: null,
-                    },
-                    bannerImage: null,
-                    averageScore: 84,
-                    seasonYear: 2025,
-                    startDate: { year: 2025 },
-                    episodes: 12,
-                    description: 'Missing bannerImage should be excluded.',
-                  },
-                  {
-                    id: 161645,
-                    title: {
-                      english: null,
-                      romaji: 'Kusuriya no Hitorigoto',
-                      native: '薬屋のひとりごと',
-                    },
-                    coverImage: {
-                      extraLarge: null,
-                      large: 'https://s4.anilist.co/apothecary-l.jpg',
-                    },
-                    bannerImage: 'https://s4.anilist.co/apothecary-banner.jpg',
-                    averageScore: 0,
-                    seasonYear: null,
-                    startDate: { year: 2024 },
-                    episodes: null,
-                    description: 'Maomao solves imperial court mysteries with sharp wit.',
-                  },
-                ],
-              },
-            },
-          }),
+          JSON.stringify({ results: [anime(209867), anime(220542)] }),
           { status: 200 },
         );
       }
@@ -583,14 +403,13 @@ describe('fetchHeroShowcasePoolUncached', () => {
 
     const pool = await fetchHeroShowcasePoolUncached();
 
-    expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(pool.map((item) => item.id)).toEqual([
       'tmdb:movie:693134',
       'tmdb:tv:95396',
-      'anilist:anime:154587',
+      'tmdb:anime:209867',
       'tmdb:movie:666277',
       'tmdb:tv:126308',
-      'anilist:anime:161645',
+      'tmdb:anime:220542',
     ]);
     expect(pool.map((item) => item.formatKey)).toEqual([
       'movie',
@@ -605,7 +424,6 @@ describe('fetchHeroShowcasePoolUncached', () => {
       id: 'tmdb:movie:693134',
       externalId: '693134',
       formatKey: 'movie',
-      source: 'TMDB',
       title: 'Dune: Part Two',
       year: '2024',
       releaseYear: 2024,
@@ -613,112 +431,41 @@ describe('fetchHeroShowcasePoolUncached', () => {
       score: '8.2',
       progress: '1 / 1',
       synopsis: 'Paul Atreides unites with the Fremen across Arrakis.',
+      synopsisPt: 'Sinopse 693134.',
       posterUrl: 'https://image.tmdb.org/t/p/w500/dune2-poster.jpg',
-      backdropUrl: 'https://image.tmdb.org/t/p/w1280/dune2-backdrop.jpg',
+      backdropUrl: 'https://image.tmdb.org/t/p/original/dune2-backdrop.jpg',
     });
 
-    expect(pool[2]).toEqual({
-      id: 'anilist:anime:154587',
-      externalId: '154587',
+    expect(pool[2]).toMatchObject({
+      externalId: '209867',
       formatKey: 'anime',
-      source: 'AniList',
-      title: "Frieren: Beyond Journey's End",
-      year: '2023',
+      title: 'Anime 209867',
       releaseYear: 2023,
-      totalEpisodes: 28,
-      score: '9.1',
-      progress: '28 ep.',
-      synopsis: 'An elven mage reflects on memory & time. A serene fantasy journey.',
-      posterUrl: 'https://s4.anilist.co/frieren-xl.jpg',
-      backdropUrl: 'https://s4.anilist.co/frieren-banner.jpg',
+      totalEpisodes: null,
+      score: '8.8',
     });
 
     expect(pool[3].score).toBe('8.5');
     expect(pool[4].progress).toBe('Top');
-    expect(pool[5]).toMatchObject({
-      title: 'Kusuriya no Hitorigoto',
-      year: '2024',
-      score: '8.5',
-      progress: 'Top',
-      posterUrl: 'https://s4.anilist.co/apothecary-l.jpg',
-    });
   });
 
-  it('degrades gracefully when TMDB credentials are missing or TMDB fails while returning AniList anime', async () => {
-    fetchMock.mockImplementation(async (input) => {
-      const url = String(input);
-      expect(url).toBe('https://graphql.anilist.co');
+  it('keeps the lists that answer when another one fails', async () => {
+    await expect(fetchHeroShowcasePoolUncached()).resolves.toEqual([]);
+    expect(fetchMock).not.toHaveBeenCalled();
 
-      return new Response(
-        JSON.stringify({
-          data: {
-            Page: {
-              media: [
-                {
-                  id: 154587,
-                  title: { english: 'Frieren' },
-                  coverImage: {
-                    extraLarge: 'https://s4.anilist.co/frieren-xl.jpg',
-                  },
-                  bannerImage: 'https://s4.anilist.co/frieren-banner.jpg',
-                  averageScore: 93,
-                  seasonYear: 2023,
-                  episodes: 28,
-                  description: 'A quiet journey after defeating the Demon King.',
-                },
-              ],
-            },
-          },
-        }),
-        { status: 200 },
-      );
-    });
-
-    const withoutCredsPool = await fetchHeroShowcasePoolUncached();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(withoutCredsPool).toHaveLength(1);
-    expect(withoutCredsPool[0].id).toBe('anilist:anime:154587');
-
-    // Now simulate TMDB credentials present but endpoints failing/rejecting
     process.env.TMDB_API_KEY = 'test-key';
-    fetchMock.mockReset();
     fetchMock.mockImplementation(async (input) => {
       const url = String(input);
-      if (url.includes('/trending/movie/week')) {
-        return new Response('Service unavailable', { status: 503 });
-      }
       if (url.includes('/trending/tv/week')) {
         throw new Error('Network timeout');
       }
-      return new Response(
-        JSON.stringify({
-          data: {
-            Page: {
-              media: [
-                {
-                  id: 161645,
-                  title: { english: 'The Apothecary Diaries' },
-                  coverImage: {
-                    extraLarge: 'https://s4.anilist.co/apothecary-xl.jpg',
-                  },
-                  bannerImage: 'https://s4.anilist.co/apothecary-banner.jpg',
-                  averageScore: 89,
-                  seasonYear: 2024,
-                  episodes: 24,
-                  description: 'Court intrigue and apothecary deductions.',
-                },
-              ],
-            },
-          },
-        }),
-        { status: 200 },
-      );
+      return url.includes('/discover/tv')
+        ? new Response(JSON.stringify({ results: [anime(220542)] }))
+        : new Response('Service unavailable', { status: 503 });
     });
 
-    const failingTmdbPool = await fetchHeroShowcasePoolUncached();
-    expect(fetchMock).toHaveBeenCalledTimes(3);
-    expect(failingTmdbPool).toHaveLength(1);
-    expect(failingTmdbPool[0].id).toBe('anilist:anime:161645');
+    const pool = await fetchHeroShowcasePoolUncached();
+    expect(pool.map((item) => item.id)).toEqual(['tmdb:anime:220542']);
   });
 
   it('caps the interleaved pool at 25 unique items and truncates long synopses cleanly', async () => {
@@ -766,22 +513,7 @@ describe('fetchHeroShowcasePoolUncached', () => {
       }
       return new Response(
         JSON.stringify({
-          data: {
-            Page: {
-              media: Array.from({ length: 12 }, (_, idx) => ({
-                id: 300 + idx,
-                title: { english: `Anime ${idx + 1}` },
-                coverImage: {
-                  extraLarge: `https://s4.anilist.co/a-${idx}.jpg`,
-                },
-                bannerImage: `https://s4.anilist.co/ab-${idx}.jpg`,
-                averageScore: 86,
-                seasonYear: 2025,
-                episodes: 12,
-                description: `Anime synopsis ${idx + 1}.`,
-              })),
-            },
-          },
+          results: Array.from({ length: 12 }, (_, idx) => anime(300 + idx)),
         }),
         { status: 200 },
       );
@@ -804,6 +536,53 @@ describe('fetchHeroShowcasePoolUncached', () => {
   });
 });
 
+describe('hero pool Portuguese synopses', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it('looks up missing translations and drops titles without one', async () => {
+    vi.stubEnv('TMDB_READ_ACCESS_TOKEN', 'test-token');
+    const movie = (id: number, overview: string) => ({
+      id,
+      title: `Movie ${id}`,
+      poster_path: '/p.jpg',
+      backdrop_path: '/b.jpg',
+      overview,
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string) => {
+        const url = new URL(input);
+        const body = url.pathname.endsWith('/trending/movie/week')
+          ? url.searchParams.get('language') === 'pt-PT'
+            ? { results: [movie(1, 'Um.'), movie(2, ''), movie(3, '')] }
+            : { results: [movie(1, 'One.'), movie(2, 'Two.'), movie(3, 'Three.')] }
+          : url.pathname.endsWith('/movie/2/translations')
+            ? {
+                translations: [
+                  {
+                    iso_639_1: 'pt',
+                    iso_3166_1: 'BR',
+                    data: { overview: 'Dois.' },
+                  },
+                ],
+              }
+            : {};
+        return new Response(JSON.stringify(body), { status: 200 });
+      }),
+    );
+
+    const pool = await fetchHeroShowcasePoolUncached();
+
+    expect(pool.map((item) => [item.synopsis, item.synopsisPt])).toEqual([
+      ['One.', 'Um.'],
+      ['Two.', 'Dois.'],
+    ]);
+  });
+});
+
 describe('heroPoolToUnifiedMediaItems', () => {
   it('converts movie, tv, and anime HeroShowcaseItems to canonical UnifiedMediaItem contracts', () => {
     const samplePool: HeroShowcaseItem[] = [
@@ -811,7 +590,6 @@ describe('heroPoolToUnifiedMediaItems', () => {
         id: 'tmdb:movie:693134',
         externalId: '693134',
         formatKey: 'movie',
-        source: 'TMDB',
         title: 'Dune: Part Two',
         year: '2024',
         releaseYear: 2024,
@@ -819,14 +597,14 @@ describe('heroPoolToUnifiedMediaItems', () => {
         score: '8.2',
         progress: '1 / 1',
         synopsis: 'Paul Atreides unites with the Fremen.',
+        synopsisPt: null,
         posterUrl: 'https://image.tmdb.org/t/p/w500/dune2.jpg',
-        backdropUrl: 'https://image.tmdb.org/t/p/w1280/dune2-bd.jpg',
+        backdropUrl: 'https://image.tmdb.org/t/p/original/dune2-bd.jpg',
       },
       {
         id: 'tmdb:tv:95396',
         externalId: '95396',
         formatKey: 'tv',
-        source: 'TMDB',
         title: 'Severance',
         year: '2022',
         releaseYear: 2022,
@@ -834,14 +612,14 @@ describe('heroPoolToUnifiedMediaItems', () => {
         score: '8.4',
         progress: 'Top',
         synopsis: 'Memories surgically divided between work and home.',
+        synopsisPt: null,
         posterUrl: 'https://image.tmdb.org/t/p/w500/severance.jpg',
-        backdropUrl: 'https://image.tmdb.org/t/p/w1280/severance-bd.jpg',
+        backdropUrl: 'https://image.tmdb.org/t/p/original/severance-bd.jpg',
       },
       {
-        id: 'anilist:anime:154587',
-        externalId: '154587',
+        id: 'tmdb:anime:209867',
+        externalId: '209867',
         formatKey: 'anime',
-        source: 'AniList',
         title: "Frieren: Beyond Journey's End",
         year: '2023',
         releaseYear: 2023,
@@ -849,8 +627,9 @@ describe('heroPoolToUnifiedMediaItems', () => {
         score: '9.1',
         progress: '28 ep.',
         synopsis: '',
-        posterUrl: 'https://s4.anilist.co/frieren.jpg',
-        backdropUrl: 'https://s4.anilist.co/frieren-bd.jpg',
+        synopsisPt: null,
+        posterUrl: 'https://image.tmdb.org/t/p/w500/frieren.jpg',
+        backdropUrl: 'https://image.tmdb.org/t/p/original/frieren-bd.jpg',
       },
     ];
 
@@ -878,12 +657,12 @@ describe('heroPoolToUnifiedMediaItems', () => {
         overview: 'Memories surgically divided between work and home.',
       },
       {
-        externalId: '154587',
-        source: 'anilist',
+        externalId: '209867',
+        source: 'tmdb',
         type: 'anime',
         title: "Frieren: Beyond Journey's End",
         originalTitle: null,
-        posterUrl: 'https://s4.anilist.co/frieren.jpg',
+        posterUrl: 'https://image.tmdb.org/t/p/w500/frieren.jpg',
         releaseYear: 2023,
         totalEpisodes: 28,
         overview: null,

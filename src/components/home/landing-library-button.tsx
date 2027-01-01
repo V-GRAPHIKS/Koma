@@ -4,11 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useI18n } from '@/components/providers/preferences-provider';
 import { markLibraryChanged } from '@/lib/library-changes';
-import type {
-  MediaDetailsDTO,
-  UnifiedMediaItem,
-  UserEntryDTO,
-} from '@/types/media';
+import type { UnifiedMediaItem, UserEntryDTO } from '@/types/media';
 
 type LibraryState =
   | { status: 'loading' }
@@ -16,11 +12,18 @@ type LibraryState =
   | { status: 'ready'; entry: UserEntryDTO | null };
 
 const BASE_CLASSES =
-  'inline-flex min-h-9 items-center justify-center rounded-xl px-3.5 py-1.5 text-center text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright disabled:cursor-wait disabled:opacity-60';
-const PRIMARY_CLASSES = 'bg-accent text-accent-ink hover:bg-accent-hover';
+  'inline-flex min-h-10 items-center justify-center rounded-xl px-3.5 py-1.5 text-center text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-bright disabled:cursor-wait disabled:opacity-60';
+/** Colours of every filled "+ Add" button. */
+export const ADD_BUTTON_COLORS =
+  'bg-accent text-accent-ink not-disabled:hover:bg-accent-hover not-disabled:hover:ring-1 not-disabled:hover:ring-accent-bright';
+
+export type LibraryChangeHandler = (
+  change: 'added' | 'removed',
+  entry: UserEntryDTO,
+) => void;
 
 /** Removing an entry also deletes whatever the user wrote on it. */
-function hasPersonalData(entry: UserEntryDTO): boolean {
+export function hasPersonalData(entry: UserEntryDTO): boolean {
   return (
     entry.score !== null ||
     entry.review !== null ||
@@ -29,13 +32,22 @@ function hasPersonalData(entry: UserEntryDTO): boolean {
   );
 }
 
+export function buildEntryLookupUrl(item: UnifiedMediaItem): string {
+  return `/api/entries/lookup?${new URLSearchParams({
+    source: item.source,
+    type: item.type,
+    externalId: item.externalId,
+  }).toString()}`;
+}
+
 /** Adds the title to the signed-in user's library, or takes it out again. */
 export function LandingLibraryButton({
   item,
-  details,
+  onChange,
 }: {
   item: UnifiedMediaItem;
-  details: MediaDetailsDTO;
+  /** For the library page, which updates in place instead of reloading. */
+  onChange?: LibraryChangeHandler;
 }) {
   const { t } = useI18n();
   const [library, setLibrary] = useState<LibraryState>({ status: 'loading' });
@@ -44,11 +56,7 @@ export function LandingLibraryButton({
   const [hasFailed, setHasFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
-  const lookupUrl = `/api/entries/lookup?${new URLSearchParams({
-    source: item.source,
-    type: item.type,
-    externalId: item.externalId,
-  }).toString()}`;
+  const lookupUrl = buildEntryLookupUrl(item);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -74,6 +82,14 @@ export function LandingLibraryButton({
     return () => controller.abort();
   }, [attempt, lookupUrl]);
 
+  const notifyChange: LibraryChangeHandler = (change, entry) => {
+    if (onChange) {
+      onChange(change, entry);
+    } else {
+      markLibraryChanged();
+    }
+  };
+
   const add = async () => {
     const response = await fetch('/api/entries', {
       method: 'POST',
@@ -83,16 +99,6 @@ export function LandingLibraryButton({
           externalId: item.externalId,
           source: item.source,
           type: item.type,
-          title: item.title,
-          posterUrl: item.posterUrl ?? details.posterUrl,
-          releaseYear: item.releaseYear ?? details.releaseYear,
-          // The server fills in TV totals across all seasons.
-          totalEpisodes:
-            item.type === 'movie'
-              ? 1
-              : item.type === 'anime'
-                ? (item.totalEpisodes ?? details.episodeCount)
-                : null,
         },
         status: 'planned',
         progress: 0,
@@ -107,11 +113,9 @@ export function LandingLibraryButton({
     if (!response.ok) {
       throw new Error(`Add failed with HTTP ${response.status}.`);
     }
-    setLibrary({
-      status: 'ready',
-      entry: (await response.json()) as UserEntryDTO,
-    });
-    markLibraryChanged();
+    const entry = (await response.json()) as UserEntryDTO;
+    setLibrary({ status: 'ready', entry });
+    notifyChange('added', entry);
   };
 
   const remove = async (entry: UserEntryDTO) => {
@@ -123,7 +127,7 @@ export function LandingLibraryButton({
       throw new Error(`Remove failed with HTTP ${response.status}.`);
     }
     setLibrary({ status: 'ready', entry: null });
-    markLibraryChanged();
+    notifyChange('removed', entry);
   };
 
   const handleClick = async () => {
@@ -152,10 +156,10 @@ export function LandingLibraryButton({
   if (library.status === 'guest') {
     return (
       <div className="space-y-1.5">
-        <Link href="/login" className={`${BASE_CLASSES} ${PRIMARY_CLASSES}`}>
+        <Link href="/login" className={`${BASE_CLASSES} ${ADD_BUTTON_COLORS}`}>
           {t.library.search.add}
         </Link>
-        <p className="text-[11px] text-ink-muted">
+        <p className="text-xs text-ink-muted">
           {t.landing.search.libraryLoginHint}
         </p>
       </div>
@@ -182,20 +186,20 @@ export function LandingLibraryButton({
           isConfirming
             ? 'border border-status-dropped/50 bg-status-dropped-soft text-status-dropped'
             : entry
-              ? 'border border-status-completed/40 bg-status-completed-soft text-status-completed'
-              : PRIMARY_CLASSES
+              ? 'border border-status-completed/40 bg-status-completed-soft text-status-completed enabled:hover:border-status-completed enabled:hover:bg-status-completed/30'
+              : ADD_BUTTON_COLORS
         }`}
       >
         {label}
       </button>
       <div aria-live="polite">
         {isConfirming ? (
-          <p className="text-[11px] text-ink-muted">
+          <p className="text-xs text-ink-muted">
             {t.landing.search.libraryRemoveWarning}
           </p>
         ) : null}
         {hasFailed ? (
-          <p className="text-[11px] text-status-dropped">
+          <p className="text-xs text-status-dropped">
             {t.landing.search.libraryFailed}{' '}
             {library.status === 'loading' ? (
               <button

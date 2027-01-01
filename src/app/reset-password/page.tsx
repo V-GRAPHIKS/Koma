@@ -1,6 +1,15 @@
+import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { ResetPasswordForm } from '@/components/auth/reset-password-form';
-import { getShowcaseMedia } from '@/lib/showcase/showcase-media';
+import { isPasswordAuthEnabled } from '@/lib/auth/sign-in-methods';
+import { dictionaries } from '@/lib/i18n/dictionaries';
+import { getAuthWallPosters } from '@/lib/showcase/showcase-media';
+
+export const metadata: Metadata = {
+  title: dictionaries.pt.pageTitles.resetPassword,
+  description: 'Escolhe uma nova palavra-passe para a tua conta Koma.',
+};
 
 function AuthSplitSkeleton() {
   return (
@@ -16,11 +25,15 @@ function AuthSplitSkeleton() {
 }
 
 export default async function ResetPasswordPage() {
-  const showcaseMedia = await getShowcaseMedia();
+  if (!isPasswordAuthEnabled()) {
+    redirect('/login');
+  }
+
+  const posters = await getAuthWallPosters();
 
   return (
     <Suspense fallback={<AuthSplitSkeleton />}>
-      <ResetPasswordForm showcaseMedia={showcaseMedia} />
+      <ResetPasswordForm posters={posters} />
     </Suspense>
   );
 }

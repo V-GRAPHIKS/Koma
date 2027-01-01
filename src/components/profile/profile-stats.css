@@ -1,0 +1,19 @@
+/* A card with two opposite corners cut, like the plate of the logo. A border
+   would vanish along the cuts, so the frame is a layer behind the surface. */
+.stat-plate {
+  --cut: 20px;
+  --frame: var(--line-strong);
+  padding: 1px;
+  background: var(--frame);
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut)));
+}
+.stat-plate-surface {
+  /* Keeps the frame as thick on the cuts as on the sides. */
+  --inner-cut: calc(var(--cut) - 0.586px);
+  height: 100%;
+  background-color: var(--bg-surface);
+  clip-path: polygon(0 0, calc(100% - var(--inner-cut)) 0, 100% var(--inner-cut), 100% 100%, var(--inner-cut) 100%, 0 calc(100% - var(--inner-cut)));
+}
+.stat-plate-gold { --frame: color-mix(in srgb, var(--gold) 55%, var(--bg-surface)); }
+.stat-plate-gold .stat-plate-surface { background-image: linear-gradient(to bottom right, var(--gold-soft), transparent); }
+@media (min-width: 640px) { .stat-plate { --cut: 28px; } }

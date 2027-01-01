@@ -4,6 +4,8 @@ import type { AuthSession } from '@/lib/auth';
 import { resetRateLimitStore } from '@/lib/security/rate-limit';
 import {
   EntryConflictError,
+  EntryMediaNotFoundError,
+  EntryMediaUnavailableError,
   EntryValidationError,
 } from '@/lib/entries/entries.service';
 import type { UserEntryDTO } from '@/types/media';
@@ -45,6 +47,7 @@ const mockSession: AuthSession = {
     email: 'user@koma.app',
     avatarUrl: null,
     bio: null,
+    isPrivate: false,
   },
   session: {
     id: '22222222-2222-4222-8222-222222222222',
@@ -58,6 +61,7 @@ const sampleEntry: UserEntryDTO = {
   progress: 4,
   score: 9,
   review: 'Excelente.',
+  isFavorite: false,
   updatedAt: '2026-03-01T12:00:00.000Z',
   media: {
     id: '44444444-4444-4444-8444-444444444444',
@@ -213,7 +217,7 @@ describe('/api/entries route handlers', () => {
       expect(createUserEntryMock).not.toHaveBeenCalled();
     });
 
-    it('returns 201 Created with hydrated TMDB TV totalEpisodes', async () => {
+    it('returns 201 Created and passes on only the title identifiers', async () => {
       getSessionMock.mockResolvedValueOnce(mockSession);
       createUserEntryMock.mockResolvedValueOnce(sampleEntry);
 
@@ -224,10 +228,10 @@ describe('/api/entries route handlers', () => {
             externalId: '1396',
             source: 'tmdb',
             type: 'tv',
-            title: 'Breaking Bad',
-            posterUrl: 'https://image.tmdb.org/t/p/w500/bb.jpg',
-            releaseYear: 2008,
-            totalEpisodes: null,
+            title: 'Forged title',
+            posterUrl: 'https://example.com/forged.jpg',
+            releaseYear: 1999,
+            totalEpisodes: 1,
           },
           status: 'watching',
           progress: 4,
@@ -246,15 +250,30 @@ describe('/api/entries route handlers', () => {
       expect(createUserEntryMock).toHaveBeenCalledWith(
         mockSession.user.id,
         expect.objectContaining({
-          media: expect.objectContaining({
-            externalId: '1396',
-            source: 'tmdb',
-            type: 'tv',
-            totalEpisodes: null,
-          }),
+          media: { externalId: '1396', source: 'tmdb', type: 'tv' },
         }),
-        expect.objectContaining({ signal: request.signal }),
       );
+    });
+
+    it.each([
+      [404, 'NOT_FOUND', new EntryMediaNotFoundError()],
+      [502, 'UPSTREAM_ERROR', new EntryMediaUnavailableError()],
+    ])('returns %i %s when the title has no data', async (status, code, error) => {
+      getSessionMock.mockResolvedValueOnce(mockSession);
+      createUserEntryMock.mockRejectedValueOnce(error);
+
+      const response = await POST(
+        new NextRequest('http://localhost:3000/api/entries', {
+          method: 'POST',
+          body: JSON.stringify({
+            media: { externalId: '1396', source: 'tmdb', type: 'tv' },
+          }),
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+
+      expect(response.status).toBe(status);
+      expect((await response.json()).error.code).toBe(code);
     });
 
     it('returns 409 CONFLICT when entry already exists in user library', async () => {
