@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useLayoutEffect, useRef } from 'react';
 import { useI18n } from '@/components/providers/preferences-provider';
 import type { SiteSection } from '@/types/media';
 
@@ -19,21 +20,30 @@ const ALL_SECTIONS: readonly SiteSection[] = [
 
 const SECTION_STYLES: Record<
   SiteSection,
-  { line: string; glow: string; icon: string; iconHover: string }
+  {
+    color: string;
+    line: string;
+    glow: string;
+    icon: string;
+    iconHover: string;
+  }
 > = {
   entertainment: {
+    color: '--format-movie',
     line: 'bg-format-movie',
     glow: 'bg-format-movie-soft',
     icon: 'text-format-movie',
     iconHover: 'group-hover:text-format-movie',
   },
   games: {
+    color: '--format-game',
     line: 'bg-format-game',
     glow: 'bg-format-game-soft',
     icon: 'text-format-game',
     iconHover: 'group-hover:text-format-game',
   },
   books: {
+    color: '--format-book',
     line: 'bg-format-book',
     glow: 'bg-format-book-soft',
     icon: 'text-format-book',
@@ -49,10 +59,16 @@ const ICON_PATHS: Record<SiteSection, string> = {
     'M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5zM12 6.5v13',
 };
 
+const SLIDE: KeyframeAnimationOptions = { duration: 300, easing: 'ease-out' };
+
+/** Section of the last public page shown: each page draws its own tabs. */
+let lastPageSection: SiteSection | null = null;
+
 /**
  * Tabs of the site's sections. The active one takes the page colour and opens
  * towards it, lit from above in the section's own colour. With `onSelect` they
- * switch in place instead of leaving the page.
+ * switch in place instead of leaving the page; without it, the tabs of the new
+ * page slide from the section of the one before.
  */
 export function SectionTabs({
   active,
@@ -65,6 +81,44 @@ export function SectionTabs({
 }) {
   const { t } = useI18n();
   const activeIndex = sections.indexOf(active);
+  const isPageNav = !onSelect;
+  const indicatorRef = useRef<HTMLDivElement>(null);
+  const glowRef = useRef<HTMLDivElement>(null);
+  const lineRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    if (!isPageNav) {
+      return;
+    }
+    const previous = lastPageSection;
+    lastPageSection = active;
+    if (
+      !previous ||
+      previous === active ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+
+    const colors = [previous, active].map((key) => SECTION_STYLES[key].color);
+    indicatorRef.current?.animate(
+      {
+        transform: [previous, active].map(
+          (key) => `translateX(${ALL_SECTIONS.indexOf(key) * 100}%)`,
+        ),
+      },
+      SLIDE,
+    );
+    glowRef.current?.animate(
+      { backgroundColor: colors.map((color) => `var(${color}-soft)`) },
+      SLIDE,
+    );
+    lineRef.current?.animate(
+      { backgroundColor: colors.map((color) => `var(${color})`) },
+      SLIDE,
+    );
+  }, [active, isPageNav]);
+
   const getTabClass = (key: SiteSection) =>
     `group flex h-full w-full flex-col items-center justify-center gap-1 px-1 text-center font-display text-[11px] font-bold uppercase leading-none transition-colors focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent-bright sm:flex-row sm:gap-2.5 sm:text-sm sm:tracking-[0.12em] ${
       key === active ? 'text-ink' : 'text-ink-muted hover:text-ink'
@@ -100,9 +154,9 @@ export function SectionTabs({
         aria-hidden="true"
         className="absolute inset-x-0 bottom-0 h-px bg-line"
       />
-      {/* Kept together in the middle, so the names stay close on wide screens. */}
-      <div className="relative mx-auto h-full max-w-3xl">
+      <div className="relative h-full">
         <div
+          ref={indicatorRef}
           aria-hidden="true"
           className="absolute bottom-0 left-0 top-0 overflow-hidden border-x border-line bg-canvas transition-transform duration-300 ease-out motion-reduce:transition-none sm:top-1.5 sm:rounded-t-xl"
           style={{
@@ -111,10 +165,12 @@ export function SectionTabs({
           }}
         >
           <div
+            ref={glowRef}
             className={`absolute inset-0 transition-colors duration-300 motion-reduce:transition-none ${SECTION_STYLES[active].glow}`}
             style={{ maskImage: 'linear-gradient(to bottom, black, transparent)' }}
           />
           <div
+            ref={lineRef}
             className={`relative h-0.5 transition-colors duration-300 motion-reduce:transition-none ${SECTION_STYLES[active].line}`}
           />
         </div>
