@@ -17,9 +17,23 @@ const ALL_SECTIONS: readonly SiteSection[] = [
   'books',
 ];
 
+const ACTIVE_STYLES: Record<SiteSection, { line: string; icon: string }> = {
+  entertainment: { line: 'bg-format-movie', icon: 'text-format-movie' },
+  games: { line: 'bg-format-game', icon: 'text-format-game' },
+  books: { line: 'bg-format-book', icon: 'text-format-book' },
+};
+
+const ICON_PATHS: Record<SiteSection, string> = {
+  entertainment: 'M4 5h16v14H4zM8 5v14M16 5v14M4 9h4M4 15h4M16 9h4M16 15h4',
+  games:
+    'M7 7h10a5 5 0 0 1 4.9 6l-.7 3.4a2.6 2.6 0 0 1-4.5 1.2L14.5 15h-5l-2.2 2.6a2.6 2.6 0 0 1-4.5-1.2L2.1 13A5 5 0 0 1 7 7zM8 9.5v3M6.5 11h3M15 11h.01M17.5 11h.01',
+  books:
+    'M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5zM12 6.5v13',
+};
+
 /**
  * Tabs of the site's sections. The active one takes the page colour and opens
- * towards it, so it reads as part of the content below. With `onSelect` they
+ * towards it, under a line in the section's own colour. With `onSelect` they
  * switch in place instead of leaving the page.
  */
 export function SectionTabs({
@@ -33,70 +47,51 @@ export function SectionTabs({
 }) {
   const { t } = useI18n();
   const activeIndex = sections.indexOf(active);
-  const share = 100 / sections.length;
   const getTabClass = (key: SiteSection) =>
-    `flex h-full w-full items-center justify-center px-1 text-center font-display text-[11px] font-bold uppercase leading-none transition-colors focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent-bright sm:text-sm sm:tracking-[0.12em] ${
-      key === active ? 'text-ink' : 'text-accent-bright/85 hover:text-ink'
+    `flex h-full w-full flex-col items-center justify-center gap-1 px-1 text-center font-display text-[11px] font-bold uppercase leading-none transition-colors focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent-bright sm:flex-row sm:gap-2.5 sm:text-sm sm:tracking-[0.12em] ${
+      key === active ? 'text-ink' : 'text-ink-secondary hover:text-ink'
     }`;
+  const renderContent = (key: SiteSection) => (
+    <>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={`h-4 w-4 shrink-0 transition-colors sm:h-5 sm:w-5 ${
+          key === active ? ACTIVE_STYLES[key].icon : ''
+        }`}
+      >
+        <path d={ICON_PATHS[key]} />
+      </svg>
+      {t.sections[key]}
+    </>
+  );
 
   return (
     <nav
       aria-label={t.sections.navAria}
-      className="relative h-12 w-full overflow-hidden bg-surface [--edge:14px] sm:h-14 sm:[--edge:32px]"
+      className="relative h-12 w-full overflow-hidden bg-surface sm:h-14"
     >
-      {/* The line stops where each curve begins: only covered by the active
-          tab, it showed through at some screen scales. */}
-      {activeIndex > 0 ? (
-        <div
-          aria-hidden="true"
-          className="absolute bottom-0 left-0 h-px bg-accent-bright/55"
-          style={{ width: `calc(${activeIndex * share}% - var(--edge))` }}
-        />
-      ) : null}
-      {activeIndex < sections.length - 1 ? (
-        <div
-          aria-hidden="true"
-          className="absolute bottom-0 right-0 h-px bg-accent-bright/55"
-          style={{
-            left: `calc(${(activeIndex + 1) * share}% + var(--edge))`,
-          }}
-        />
-      ) : null}
       <div
         aria-hidden="true"
-        className="absolute inset-y-0 bg-canvas"
-        style={{ left: `${activeIndex * share}%`, width: `${share}%` }}
+        className="absolute inset-x-0 bottom-0 h-px bg-line"
       />
-
-      {sections.slice(1).map((key, index) => {
-        const isActiveEdge = index === activeIndex || index + 1 === activeIndex;
-        return (
-          <svg
-            key={key}
-            aria-hidden="true"
-            viewBox="0 0 64 56"
-            preserveAspectRatio="none"
-            className={`absolute inset-y-0 h-full w-7 -translate-x-1/2 sm:w-16 ${
-              index < activeIndex ? '-scale-x-100' : ''
-            }`}
-            style={{ left: `${(index + 1) * share}%` }}
-          >
-            {isActiveEdge ? (
-              <>
-                <rect width="64" height="56" className="fill-surface" />
-                <path d="M0 0C34 0 30 56 64 56H0Z" className="fill-canvas" />
-              </>
-            ) : null}
-            <path
-              d="M0 0C34 0 30 55.5 64 55.5"
-              fill="none"
-              vectorEffect="non-scaling-stroke"
-              strokeWidth="1.25"
-              className="stroke-accent-bright/70"
-            />
-          </svg>
-        );
-      })}
+      <div
+        aria-hidden="true"
+        className="absolute inset-y-0 left-0 bg-canvas transition-transform duration-300 ease-out motion-reduce:transition-none"
+        style={{
+          width: `${100 / sections.length}%`,
+          transform: `translateX(${activeIndex * 100}%)`,
+        }}
+      >
+        <div
+          className={`h-[3px] transition-colors duration-300 motion-reduce:transition-none ${ACTIVE_STYLES[active].line}`}
+        />
+      </div>
 
       <ul className="relative flex h-full">
         {sections.map((key) => (
@@ -108,7 +103,7 @@ export function SectionTabs({
                 onClick={() => onSelect(key)}
                 className={getTabClass(key)}
               >
-                {t.sections[key]}
+                {renderContent(key)}
               </button>
             ) : (
               <Link
@@ -116,7 +111,7 @@ export function SectionTabs({
                 aria-current={key === active ? 'page' : undefined}
                 className={getTabClass(key)}
               >
-                {t.sections[key]}
+                {renderContent(key)}
               </Link>
             )}
           </li>
