@@ -85,6 +85,24 @@
   --shimmer-highlight: rgba(255, 255, 250, 0.06);
 }
 
+/* Content of the games and books pages. The fills are dark enough for white
+   text; the header, the logo and the library keep the brand red. */
+main[data-section='games'] {
+  --accent: #1F7567;
+  --accent-hover: #237F70;
+  --accent-deep: #164F46;
+  --accent-bright: var(--format-game);
+  --accent-soft: rgba(31, 117, 103, 0.24);
+}
+
+main[data-section='books'] {
+  --accent: #56722A;
+  --accent-hover: #5E7C2E;
+  --accent-deep: #3D521D;
+  --accent-bright: var(--format-book);
+  --accent-soft: rgba(86, 114, 42, 0.24);
+}
+
 @theme inline {
   --color-background: var(--bg-canvas);
   --color-foreground: var(--ink-primary);

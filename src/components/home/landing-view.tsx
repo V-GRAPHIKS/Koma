@@ -53,7 +53,7 @@ export function LandingHeroActions({
               ? '/library'
               : `/library?section=${section}`
           }
-          className="group inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-semibold leading-none whitespace-nowrap text-accent-ink transition duration-200 hover:bg-accent-hover active:scale-[0.985] sm:px-6 dark:bg-[#912F40] dark:text-[#FFFFFA] dark:hover:bg-[#A9394C]"
+          className="group inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-5 text-sm font-semibold leading-none whitespace-nowrap text-accent-ink transition duration-200 hover:bg-accent-hover active:scale-[0.985] sm:px-6 dark:bg-accent dark:text-[#FFFFFA] dark:hover:bg-accent-hover"
         >
           <span>{t.landing.ctaPrimaryAuth}</span>
           <span
@@ -65,7 +65,7 @@ export function LandingHeroActions({
         </Link>
         <Link
           href={`/u/${username}`}
-          className="inline-flex h-11 max-w-full min-w-0 items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface px-4 text-sm font-medium leading-none text-ink shadow-xs transition duration-200 hover:border-accent-bright/70 hover:bg-elevated active:scale-[0.985] sm:px-5 dark:border-white/20 dark:bg-[#101014]/82 dark:text-[#FFFFFA] dark:backdrop-blur-xl dark:hover:border-[#DF5B72]/60 dark:hover:bg-[#232530]/85"
+          className="inline-flex h-11 max-w-full min-w-0 items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface px-4 text-sm font-medium leading-none text-ink shadow-xs transition duration-200 hover:border-accent-bright/70 hover:bg-elevated active:scale-[0.985] sm:px-5 dark:border-white/20 dark:bg-[#101014]/82 dark:text-[#FFFFFA] dark:backdrop-blur-xl dark:hover:border-accent-bright/60 dark:hover:bg-[#232530]/85"
         >
           <span className="truncate">
             {isPrivate
@@ -82,7 +82,7 @@ export function LandingHeroActions({
     <div className="flex flex-wrap items-center gap-3">
       <Link
         href="/register"
-        className="group inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-6 text-sm font-semibold leading-none whitespace-nowrap text-accent-ink transition duration-200 hover:bg-accent-hover active:scale-[0.985] dark:bg-[#912F40] dark:text-[#FFFFFA] dark:hover:bg-[#A9394C]"
+        className="group inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-6 text-sm font-semibold leading-none whitespace-nowrap text-accent-ink transition duration-200 hover:bg-accent-hover active:scale-[0.985] dark:bg-accent dark:text-[#FFFFFA] dark:hover:bg-accent-hover"
       >
         <span>{t.landing.ctaPrimaryGuest}</span>
         <span
@@ -94,7 +94,7 @@ export function LandingHeroActions({
       </Link>
       <Link
         href="/login"
-        className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface px-5 text-sm font-medium leading-none whitespace-nowrap text-ink shadow-xs transition duration-200 hover:border-accent-bright/70 hover:bg-elevated active:scale-[0.985] dark:border-white/20 dark:bg-[#101014]/82 dark:text-[#FFFFFA] dark:backdrop-blur-xl dark:hover:border-[#DF5B72]/60 dark:hover:bg-[#232530]/85"
+        className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface px-5 text-sm font-medium leading-none whitespace-nowrap text-ink shadow-xs transition duration-200 hover:border-accent-bright/70 hover:bg-elevated active:scale-[0.985] dark:border-white/20 dark:bg-[#101014]/82 dark:text-[#FFFFFA] dark:backdrop-blur-xl dark:hover:border-accent-bright/60 dark:hover:bg-[#232530]/85"
       >
         {t.landing.ctaSecondaryGuest}
       </Link>

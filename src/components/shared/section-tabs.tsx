@@ -121,7 +121,7 @@ export function SectionTabs({
 
   const getTabClass = (key: SiteSection) =>
     `group flex h-full w-full flex-col items-center justify-center gap-1 px-1 text-center font-display text-[11px] font-bold uppercase leading-none transition-colors focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent-bright sm:flex-row sm:gap-2.5 sm:text-sm sm:tracking-[0.12em] ${
-      key === active ? 'text-ink' : 'text-ink-muted hover:text-ink'
+      key === active ? 'text-ink' : 'text-ink-secondary hover:text-ink'
     }`;
   const renderContent = (key: SiteSection) => (
     <>

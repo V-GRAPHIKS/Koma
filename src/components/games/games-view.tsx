@@ -176,7 +176,7 @@ export function GamesView({
         }
         navSlot={headerNavSlot}
       />
-      <main className="min-w-0 flex-1">
+      <main data-section="games" className="min-w-0 flex-1">
         <HeroStage
           slides={slides}
           storageKey="koma-games-hero-batch-idx"
