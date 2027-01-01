@@ -10,11 +10,15 @@ import {
   getRecentGames,
 } from '@/lib/games/featured-games';
 import { dictionaries } from '@/lib/i18n/dictionaries';
+import { buildShareMetadata } from '@/lib/share-metadata';
+
+const DESCRIPTION =
+  'Os lançamentos mais recentes, os clássicos e os jogos mais jogados agora, em caixas que podes abrir.';
 
 export const metadata: Metadata = {
   title: dictionaries.pt.pageTitles.games,
-  description:
-    'Os lançamentos mais recentes, os clássicos e os jogos mais jogados agora, em caixas que podes abrir.',
+  description: DESCRIPTION,
+  ...buildShareMetadata('Koma — Os teus jogos numa só coleção', DESCRIPTION),
 };
 
 export default async function GamesPage() {

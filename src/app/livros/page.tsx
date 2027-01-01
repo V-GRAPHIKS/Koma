@@ -11,11 +11,15 @@ import {
 } from '@/lib/books/featured-books';
 import { getPopularManga } from '@/lib/entries/section-suggestions';
 import { dictionaries } from '@/lib/i18n/dictionaries';
+import { buildShareMetadata } from '@/lib/share-metadata';
+
+const DESCRIPTION =
+  'Os livros acabados de sair e os mais procurados da semana, numa estante que podes abrir.';
 
 export const metadata: Metadata = {
   title: dictionaries.pt.pageTitles.books,
-  description:
-    'Os livros acabados de sair e os mais procurados da semana, numa estante que podes abrir.',
+  description: DESCRIPTION,
+  ...buildShareMetadata('Koma — Os teus livros numa só estante', DESCRIPTION),
 };
 
 /** Eight sets of six, half of them manga. */
