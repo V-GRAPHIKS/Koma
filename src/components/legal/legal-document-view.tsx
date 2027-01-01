@@ -10,6 +10,26 @@ import {
   CinemaStaggerItem,
 } from '@/components/shared/motion-primitives';
 import { LocaleControls } from '@/components/shared/locale-controls';
+import { SiteFooterLinks } from '@/components/shared/site-footer-links';
+
+const ADDRESS = /([\w.-]+@[\w-]+(?:\.[\w-]+)+|www\.[\w-]+(?:\.[\w-]+)+)/;
+
+/** The addresses in a text, as links. */
+function LinkedText({ text }: { text: string }) {
+  return text.split(ADDRESS).map((part, index) =>
+    index % 2 === 1 ? (
+      <a
+        key={index}
+        href={part.includes('@') ? `mailto:${part}` : `https://${part}`}
+        className="break-words font-semibold text-accent-bright underline underline-offset-2"
+      >
+        {part}
+      </a>
+    ) : (
+      part
+    ),
+  );
+}
 
 interface LegalDocumentViewProps {
   kind: 'privacy' | 'terms';
@@ -95,7 +115,7 @@ export function LegalDocumentView({ kind }: LegalDocumentViewProps) {
             <LocaleControls />
             <Link
               href="/library"
-              className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface px-2.5 text-[11px] font-semibold leading-none whitespace-nowrap text-ink transition hover:border-accent-bright/60 hover:text-accent-bright active:scale-[0.985] sm:px-3.5 sm:text-xs"
+              className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface px-2.5 text-xs font-semibold leading-none whitespace-nowrap text-ink transition hover:border-accent-bright/60 hover:text-accent-bright active:scale-[0.985] sm:px-3.5"
             >
               <span className="sm:hidden">{t.library.mobileNav.library}</span>
               <span className="hidden sm:inline">{t.legal.openLibrary}</span>
@@ -112,7 +132,7 @@ export function LegalDocumentView({ kind }: LegalDocumentViewProps) {
               aria-label={t.legal.tocTitle}
               className="velvet-surface rounded-2xl p-4"
             >
-              <p className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-ink-muted">
+              <p className="mb-3 text-xs font-bold text-ink-muted">
                 {t.legal.tocTitle}
               </p>
               <ol className="space-y-1">
@@ -137,7 +157,7 @@ export function LegalDocumentView({ kind }: LegalDocumentViewProps) {
                 })}
               </ol>
 
-              <div className="mt-4 flex flex-col gap-1 border-t border-line pt-3 text-[11px]">
+              <div className="mt-4 flex flex-col gap-1 border-t border-line pt-3 text-xs">
                 <Link
                   href="/privacy"
                   aria-current={kind === 'privacy' ? 'page' : undefined}
@@ -168,16 +188,13 @@ export function LegalDocumentView({ kind }: LegalDocumentViewProps) {
           <div className="min-w-0 max-w-3xl">
             <CinemaReveal immediate y={14}>
               <div className="space-y-4 border-b border-line pb-8">
-                <span className="inline-flex h-7 items-center rounded-full border border-accent/40 bg-accent-soft px-3.5 font-mono text-xs font-semibold uppercase leading-none tracking-wider text-accent-bright">
-                  {doc.badge}
-                </span>
                 <h1 className="font-display text-3xl font-extrabold tracking-tight text-ink sm:text-5xl">
                   {doc.title}
                 </h1>
                 <p className="text-sm leading-relaxed text-ink-secondary sm:text-base">
                   {doc.intro}
                 </p>
-                <p className="font-mono text-xs text-ink-muted">
+                <p className="text-xs text-ink-muted">
                   {t.legal.lastUpdatedLabel}
                 </p>
               </div>
@@ -193,12 +210,12 @@ export function LegalDocumentView({ kind }: LegalDocumentViewProps) {
                   onClick={() => setMobileTocOpen((prev) => !prev)}
                   className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-xs font-semibold text-ink"
                 >
-                  <span className="font-mono uppercase tracking-[0.16em] text-ink-secondary">
+                  <span className="text-ink-secondary">
                     {t.legal.tocTitle} ({doc.sections.length})
                   </span>
                   <span
                     aria-hidden="true"
-                    className={`font-mono text-ink-muted transition-transform duration-200 ${
+                    className={`text-ink-muted transition-transform duration-200 ${
                       mobileTocOpen ? 'rotate-180' : ''
                     }`}
                   >
@@ -242,8 +259,8 @@ export function LegalDocumentView({ kind }: LegalDocumentViewProps) {
                       <h2 className="font-display text-base font-bold text-ink sm:text-lg">
                         {section.title}
                       </h2>
-                      <p className="mt-2.5 text-xs leading-relaxed text-ink-secondary sm:text-sm sm:leading-7">
-                        {section.body}
+                      <p className="mt-2.5 text-sm leading-relaxed text-ink-secondary sm:leading-7">
+                        <LinkedText text={section.body} />
                       </p>
                     </article>
                   </CinemaStaggerItem>
@@ -257,26 +274,7 @@ export function LegalDocumentView({ kind }: LegalDocumentViewProps) {
       <footer className="relative z-10 border-t border-line bg-surface/50 py-6">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 text-xs text-ink-muted sm:px-6 lg:px-10">
           <span>{t.landing.footer.copyright}</span>
-          <div className="flex items-center gap-4 font-medium text-ink-secondary">
-            <Link
-              href="/privacy"
-              aria-current={kind === 'privacy' ? 'page' : undefined}
-              className={`transition hover:text-ink ${
-                kind === 'privacy' ? 'text-accent-bright' : ''
-              }`}
-            >
-              {t.landing.footer.privacyLink}
-            </Link>
-            <Link
-              href="/terms"
-              aria-current={kind === 'terms' ? 'page' : undefined}
-              className={`transition hover:text-ink ${
-                kind === 'terms' ? 'text-accent-bright' : ''
-              }`}
-            >
-              {t.landing.footer.termsLink}
-            </Link>
-          </div>
+          <SiteFooterLinks />
         </div>
       </footer>
     </div>

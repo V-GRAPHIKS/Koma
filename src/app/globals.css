@@ -6,9 +6,9 @@
   color-scheme: dark;
 
   --bg-canvas: #080705;
-  --bg-surface: #101014;
-  --bg-elevated: #181920;
-  --bg-subtle: #232530;
+  --bg-surface: #15161B;
+  --bg-elevated: #1E2028;
+  --bg-subtle: #2B2E3A;
   --slate: #40434E;
 
   --ink-primary: #FFFFFA;
@@ -30,19 +30,42 @@
 
   --format-movie: #DF5B72;
   --format-movie-soft: rgba(223, 91, 114, 0.14);
-  --format-tv: #63B3ED;
-  --format-tv-soft: rgba(99, 179, 237, 0.14);
+  --format-tv: #5896F0;
+  --format-tv-soft: rgba(88, 150, 240, 0.14);
   --format-anime: #C084FC;
   --format-anime-soft: rgba(192, 132, 252, 0.14);
+  --format-book: #A3C95B;
+  --format-book-soft: rgba(163, 201, 91, 0.14);
+  --format-manga: #EE7FC4;
+  --format-manga-soft: rgba(238, 127, 196, 0.14);
+  --format-game: #4FC3B0;
+  --format-game-soft: rgba(79, 195, 176, 0.14);
+
+  /* Where a game is played: none repeats the colour of a format above. */
+  --platform-playstation: #3FC8F0;
+  --platform-playstation-soft: rgba(63, 200, 240, 0.14);
+  --platform-xbox: #46C05F;
+  --platform-xbox-soft: rgba(70, 192, 95, 0.14);
+  --platform-nintendo: #FF7A45;
+  --platform-nintendo-soft: rgba(255, 122, 69, 0.14);
+  --platform-pc: #B8C0CC;
+  --platform-pc-soft: rgba(184, 192, 204, 0.14);
+  --platform-other: #8E80FF;
+  --platform-other-soft: rgba(142, 128, 255, 0.14);
+  --platform-multi: #F0D84A;
+  --platform-multi-soft: rgba(240, 216, 74, 0.14);
 
   --status-completed: #34D399;
   --status-completed-soft: rgba(52, 211, 153, 0.14);
-  --status-watching: #60A5FA;
-  --status-watching-soft: rgba(96, 165, 250, 0.14);
+  --status-watching: #22D3EE;
+  --status-watching-soft: rgba(34, 211, 238, 0.14);
   --status-planned: #9CA0AE;
   --status-planned-soft: rgba(156, 160, 174, 0.14);
-  --status-dropped: #F43F5E;
-  --status-dropped-soft: rgba(244, 63, 94, 0.14);
+  --status-abandoned: #F0893E;
+  --status-abandoned-soft: rgba(240, 137, 62, 0.16);
+  /* Errors and destructive actions. Kept apart from the pink of the brand. */
+  --status-dropped: #FF5C4D;
+  --status-dropped-soft: rgba(255, 92, 77, 0.13);
 
   --grid-line: rgba(64, 67, 78, 0.16);
   --glow-crimson: rgba(145, 47, 64, 0.24);
@@ -55,11 +78,30 @@
 
   --surface-specular: rgba(255, 255, 250, 0.09);
   --surface-shadow: 0 14px 36px -18px rgba(0, 0, 0, 0.65);
-  --glass-bg: rgba(16, 16, 20, 0.78);
+  --glass-bg: rgba(21, 22, 27, 0.8);
   --glass-border: rgba(164, 170, 194, 0.26);
   --glass-shadow: 0 18px 42px -18px rgba(0, 0, 0, 0.72);
-  --shimmer-base: rgba(24, 25, 32, 0.9);
+  --shimmer-base: rgba(30, 32, 40, 0.9);
   --shimmer-highlight: rgba(255, 255, 250, 0.06);
+}
+
+/* Content of the games and books pages, and what opens over them. The fills are
+   dark enough for white text; the header, the logo and the library keep the
+   brand red. */
+[data-accent='games'] {
+  --accent: #1F7567;
+  --accent-hover: #237F70;
+  --accent-deep: #164F46;
+  --accent-bright: var(--format-game);
+  --accent-soft: rgba(31, 117, 103, 0.24);
+}
+
+[data-accent='books'] {
+  --accent: #56722A;
+  --accent-hover: #5E7C2E;
+  --accent-deep: #3D521D;
+  --accent-bright: var(--format-book);
+  --accent-soft: rgba(86, 114, 42, 0.24);
 }
 
 @theme inline {
@@ -95,6 +137,24 @@
   --color-format-tv-soft: var(--format-tv-soft);
   --color-format-anime: var(--format-anime);
   --color-format-anime-soft: var(--format-anime-soft);
+  --color-format-book: var(--format-book);
+  --color-format-book-soft: var(--format-book-soft);
+  --color-format-manga: var(--format-manga);
+  --color-format-manga-soft: var(--format-manga-soft);
+  --color-format-game: var(--format-game);
+  --color-format-game-soft: var(--format-game-soft);
+  --color-platform-playstation: var(--platform-playstation);
+  --color-platform-playstation-soft: var(--platform-playstation-soft);
+  --color-platform-xbox: var(--platform-xbox);
+  --color-platform-xbox-soft: var(--platform-xbox-soft);
+  --color-platform-nintendo: var(--platform-nintendo);
+  --color-platform-nintendo-soft: var(--platform-nintendo-soft);
+  --color-platform-pc: var(--platform-pc);
+  --color-platform-pc-soft: var(--platform-pc-soft);
+  --color-platform-other: var(--platform-other);
+  --color-platform-other-soft: var(--platform-other-soft);
+  --color-platform-multi: var(--platform-multi);
+  --color-platform-multi-soft: var(--platform-multi-soft);
 
   --color-status-completed: var(--status-completed);
   --color-status-completed-soft: var(--status-completed-soft);
@@ -102,27 +162,35 @@
   --color-status-watching-soft: var(--status-watching-soft);
   --color-status-planned: var(--status-planned);
   --color-status-planned-soft: var(--status-planned-soft);
+  --color-status-abandoned: var(--status-abandoned);
+  --color-status-abandoned-soft: var(--status-abandoned-soft);
   --color-status-dropped: var(--status-dropped);
   --color-status-dropped-soft: var(--status-dropped-soft);
 
   --font-display: var(--font-display), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
-}
 
-html,
-body {
-  overflow-x: clip;
+  /* The default 12px is too small for the amount of text that uses it. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.4;
 }
 
 html {
   scroll-behavior: smooth;
+  /* Dialogs hide the page scrollbar: keep its space so nothing shifts. */
+  scrollbar-gutter: stable;
 }
 
+/* Not on html: that would stop `overflow: hidden` on body from locking the page. */
 body {
+  overflow-x: clip;
   background-color: var(--bg-canvas);
   color: var(--ink-primary);
   font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+}
+
+kbd {
+  font-family: inherit;
 }
 
 input[type="search"]::-webkit-search-decoration,
@@ -145,6 +213,24 @@ input[type="search"]::-webkit-search-results-decoration {
     radial-gradient(680px circle at 16% 10%, var(--glow-crimson), transparent 64%),
     radial-gradient(620px circle at 84% 16%, var(--glow-wine), transparent 66%),
     radial-gradient(540px circle at 54% 86%, var(--glow-slate), transparent 68%);
+}
+
+/* Behind the form of the sign-in pages. */
+.bg-auth-glow {
+  background-image: radial-gradient(
+    660px circle at 16% 76%,
+    rgba(145, 47, 64, 0.24),
+    transparent 64%
+  );
+}
+
+/* Sign-up has it in the opposite corner. */
+.bg-auth-glow-top {
+  background-image: radial-gradient(
+    660px circle at 84% 24%,
+    rgba(145, 47, 64, 0.24),
+    transparent 64%
+  );
 }
 
 .no-scrollbar {
@@ -227,7 +313,7 @@ input[type="search"]::-webkit-search-results-decoration {
     transform: scale(1);
   }
   100% {
-    transform: scale(1.06);
+    transform: scale(1.15);
   }
 }
 
@@ -255,12 +341,12 @@ input[type="search"]::-webkit-search-results-decoration {
 }
 
 .animate-vertical-marquee {
-  animation: vertical-marquee 44s linear infinite;
+  animation: vertical-marquee 72s linear infinite;
   will-change: transform;
 }
 
 .animate-vertical-marquee-reverse {
-  animation: vertical-marquee-reverse 48s linear infinite;
+  animation: vertical-marquee-reverse 80s linear infinite;
   will-change: transform;
 }
 
@@ -286,14 +372,14 @@ input[type="search"]::-webkit-search-results-decoration {
     mask-image: linear-gradient(
       to right,
       transparent 0%,
-      rgba(0, 0, 0, 0.45) 22%,
-      #000 46%
+      rgba(0, 0, 0, 0.4) 28%,
+      #000 56%
     );
     -webkit-mask-image: linear-gradient(
       to right,
       transparent 0%,
-      rgba(0, 0, 0, 0.45) 22%,
-      #000 46%
+      rgba(0, 0, 0, 0.4) 28%,
+      #000 56%
     );
   }
 }

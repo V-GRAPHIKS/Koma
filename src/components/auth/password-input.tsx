@@ -113,7 +113,7 @@ export function PasswordInput({
               : t.auth.password.showPasswordAria
           }
           aria-pressed={isVisible}
-          className="absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-ink-secondary transition hover:bg-elevated hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:opacity-50"
+          className="absolute right-1.5 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-ink-secondary transition hover:bg-elevated hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:opacity-50"
         >
           {isVisible ? (
             <svg
@@ -169,7 +169,7 @@ export function PasswordInput({
               />
             ))}
           </div>
-          <div className="flex items-center justify-between text-[11px]">
+          <div className="flex items-center justify-between text-xs">
             <span className="text-ink-muted">{t.auth.password.strengthLabel}</span>
             <span
               className={`font-semibold ${STRENGTH_TEXT_CLASSES[activeStrength]}`}

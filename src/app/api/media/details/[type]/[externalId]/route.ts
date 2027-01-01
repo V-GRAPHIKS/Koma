@@ -10,9 +10,10 @@ import {
 } from '@/lib/security/rate-limit';
 
 const requestSchema = z.object({
-  type: z.enum(['movie', 'tv', 'anime']),
+  type: z.enum(['movie', 'tv', 'anime', 'book']),
   externalId: z.string().regex(/^[1-9]\d{0,11}$/),
   lang: z.enum(['pt', 'en']).default('pt'),
+  source: z.literal('mangaupdates').optional(),
 });
 
 const CACHE_CONTROL_OK =
@@ -36,6 +37,7 @@ export async function GET(
     type,
     externalId,
     lang: request.nextUrl.searchParams.get('lang') ?? undefined,
+    source: request.nextUrl.searchParams.get('source') ?? undefined,
   });
 
   if (!parsed.success) {
@@ -52,6 +54,7 @@ export async function GET(
       parsed.data.type,
       parsed.data.externalId,
       parsed.data.lang,
+      parsed.data.source,
     );
 
     if (!details) {

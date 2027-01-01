@@ -1,12 +1,12 @@
 import { z } from 'zod';
 
-const SEARCH_TYPES = ['all', 'movie', 'tv', 'anime'] as const;
+const SEARCH_TYPES = ['all', 'movie', 'tv', 'anime', 'book'] as const;
 
 const searchTypeSchema = z.preprocess(
   (value) => (value === null || value === undefined ? undefined : value),
   z
     .enum(SEARCH_TYPES, {
-      error: 'O parâmetro "type" deve ser "all", "movie", "tv" ou "anime".',
+      error: 'O parâmetro "type" deve ser "all", "movie", "tv", "anime" ou "book".',
     })
     .default('all'),
 );
@@ -55,6 +55,15 @@ export const searchQuerySchema = z.object({
     .min(2, 'O parâmetro "q" deve ter pelo menos 2 caracteres.')
     .max(100, 'O parâmetro "q" não pode exceder 100 caracteres.'),
   type: searchTypeSchema,
+  /** With type "book", only books or only manga. Both when missing. */
+  shelf: z.preprocess(
+    (value) => value ?? undefined,
+    z
+      .enum(['book', 'manga'], {
+        error: 'O parâmetro "shelf" deve ser "book" ou "manga".',
+      })
+      .optional(),
+  ),
   limit: searchLimitSchema,
 });
 

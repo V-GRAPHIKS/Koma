@@ -1,25 +1,15 @@
-export type Locale = 'pt' | 'en';
+import type { OtherCase } from '@/lib/games/consoles';
+import type { GameGenre, GamePlatform } from '@/types/games';
+import type { SiteSection } from '@/types/media';
 
-export interface ShowcaseCardCopy {
-  title: string;
-  format: string;
-  year: string;
-  source: string;
-  status: string;
-  progress: string;
-  score: string;
-}
+export type Locale = 'pt' | 'en';
 
 export interface HeroSlideCopy {
   id: 'dune' | 'severance' | 'frieren';
   title: string;
   formatKey: 'movie' | 'tv' | 'anime';
-  formatLabel: string;
   year: string;
   score: string;
-  progress: string;
-  statusLabel: string;
-  source: string;
   synopsis: string;
 }
 
@@ -41,9 +31,16 @@ export interface CatalogPreviewCardCopy {
 
 export interface LandingPillarCopy {
   number: string;
-  tag: string;
   title: string;
   description: string;
+}
+
+/** The steps of a section, when they differ from the ones on the home page. */
+export interface HowItWorksCopy {
+  subtitle: string;
+  chatMessage: string;
+  chatReply: string;
+  items: readonly LandingPillarCopy[];
 }
 
 export interface LegalSectionCopy {
@@ -52,10 +49,28 @@ export interface LegalSectionCopy {
 }
 
 export interface Dictionary {
+  /** Browser tab, per page. */
+  pageTitles: {
+    home: string;
+    login: string;
+    register: string;
+    forgotPassword: string;
+    resetPassword: string;
+    library: string;
+    messages: string;
+    support: string;
+    privacy: string;
+    terms: string;
+    profile: string;
+    profileNotFound: string;
+    books: string;
+    games: string;
+  };
   common: {
     languageSwitchLabel: string;
     closeNotification: string;
     escapeKey: string;
+    tooManyRequests: string;
     formats: {
       all: string;
       allShort: string;
@@ -64,10 +79,20 @@ export interface Dictionary {
       tv: string;
       tvPlural: string;
       anime: string;
+      animePlural: string;
+      book: string;
+      game: string;
+      games: string;
+      books: string;
+      manga: string;
+      mangaPlural: string;
     };
     statuses: {
       all: string;
       watching: string;
+      /** "Watching", for a book. */
+      reading: string;
+      playing: string;
       completed: string;
       completedPlural: string;
       planned: string;
@@ -79,11 +104,13 @@ export interface Dictionary {
       recent: string;
       topScore: string;
       titleAsc: string;
+      byStatus: string;
     };
     views: {
       label: string;
       gallery: string;
       compact: string;
+      shelf: string;
     };
     grid: {
       loadingMore: string;
@@ -94,12 +121,140 @@ export interface Dictionary {
       menuAria: string;
       myLibrary: string;
       publicProfile: string;
+      privateProfile: string;
       copyProfileLink: string;
       copied: string;
       accountSettings: string;
       signOut: string;
       signingOut: string;
     };
+  };
+  sections: {
+    navAria: string;
+    entertainment: string;
+    games: string;
+    books: string;
+  };
+  games: {
+    hero: {
+      titleBefore: string;
+      titleAccent: string;
+      titleAfter: string;
+      subtitle: string;
+    };
+    howItWorks: HowItWorksCopy;
+    recentTitle: string;
+    recentSubtitle: string;
+    completed: string;
+    markPlayed: string;
+    openCase: string;
+    markPlayedAriaPrefix: string;
+    emptyTitle: string;
+    emptyHint: string;
+    searchPlaceholder: string;
+    searchAria: string;
+    searchHint: string;
+    classicsTitle: string;
+    classicsSubtitle: string;
+    popularTitle: string;
+    popularSubtitle: string;
+    previousAria: string;
+    nextAria: string;
+    openAriaPrefix: string;
+    released: string;
+    studio: string;
+    genre: string;
+    critics: string;
+    players: string;
+    age: string;
+    summary: string;
+    summaryLoading: string;
+    noSummary: string;
+    platform: string;
+    platforms: Record<GamePlatform, string>;
+    /** The source of the data, linked from the leaflet. */
+    credit: string;
+    footerCredit: string;
+    /** Printed on the cases that are not of one console. */
+    cases: Record<OtherCase, string>;
+    platformFilterAria: string;
+    genreFilterAria: string;
+    allGenres: string;
+    genres: Record<GameGenre, string>;
+    watchTrailer: string;
+    viewPictures: string;
+    discAriaPrefix: string;
+    noMedia: string;
+    trailer: string;
+    image: string;
+    previousImage: string;
+    nextImage: string;
+    trailerError: string;
+    unavailableTitle: string;
+    unavailableHint: string;
+  };
+  books: {
+    hero: {
+      titleBefore: string;
+      titleAccent: string;
+      titleAfter: string;
+      subtitle: string;
+    };
+    howItWorks: HowItWorksCopy;
+    emptyTitle: string;
+    emptyHint: string;
+    title: string;
+    subtitle: string;
+    searchPlaceholder: string;
+    searchAria: string;
+    searchHint: string;
+    shelfAria: string;
+    unavailableTitle: string;
+    unavailableHint: string;
+    pagesShort: string;
+    pages: string;
+    unknownPages: string;
+    page: string;
+    chapter: string;
+    openBook: string;
+    openManga: string;
+    chapters: string;
+    chaptersShort: string;
+    unknownChapters: string;
+    chaptersProgress: string;
+    readersScore: string;
+    vote: string;
+    votes: string;
+    published: string;
+    genre: string;
+    author: string;
+    summary: string;
+    noSummary: string;
+    englishSummary: string;
+    mangaSource: string;
+    summaryLoading: string;
+    wantTitle: string;
+    wantMangaTitle: string;
+    wantMangaHint: string;
+    wantHint: string;
+    incrementAriaPrefix: string;
+    decrementAriaPrefix: string;
+    progress: string;
+    progressOf: string;
+    complete: string;
+    read: string;
+    pagesRead: string;
+    related: string;
+    newTitle: string;
+    newSubtitle: string;
+    newAria: string;
+    previousAria: string;
+    nextAria: string;
+    releasedOn: string;
+    openAriaPrefix: string;
+    soonHint: string;
+    addToShelf: string;
+    footerCredit: string;
   };
   landing: {
     navSignIn: string;
@@ -113,6 +268,7 @@ export interface Dictionary {
     ctaSecondaryGuest: string;
     ctaPrimaryAuth: string;
     ctaSecondaryAuthPrefix: string;
+    ctaSecondaryAuthPrivatePrefix: string;
     search: {
       triggerPlaceholder: string;
       dialogAria: string;
@@ -131,8 +287,9 @@ export interface Dictionary {
       noTrailer: string;
       cast: string;
       characters: string;
-      voiceLabel: string;
       gallery: string;
+      enlargeImage: string;
+      closeImage: string;
       perEpisode: string;
       season: string;
       seasons: string;
@@ -142,47 +299,46 @@ export interface Dictionary {
       detailsError: string;
       retry: string;
     };
-    showcase: {
-      handle: string;
-      liveTag: string;
-      episodesBadge: string;
-      cards: readonly [
-        ShowcaseCardCopy,
-        ShowcaseCardCopy,
-        ShowcaseCardCopy,
-        ShowcaseCardCopy,
-      ];
-      histogramTitle: string;
-      histogramMeta: string;
-      reviewLabel: string;
-      reviewWork: string;
-      reviewQuote: string;
-      footerMeta: string;
-    };
     heroShowcase: {
       previousSlideAria: string;
       nextSlideAria: string;
       refreshBatchAria: string;
       selectSlideAriaPrefix: string;
       featuredLabel: string;
-      trendingLabel: string;
       slides: readonly [HeroSlideCopy, HeroSlideCopy, HeroSlideCopy];
     };
+    /** The rows of cases of the entertainment tab. */
+    rows: Record<
+      'recent' | 'movies' | 'tv' | 'anime',
+      { title: string; subtitle: string }
+    > & { previousAria: string; nextAria: string };
     catalogSection: {
       title: string;
+      subtitle: string;
       tabsAria: string;
       detailsAriaPrefix: string;
+      prevAria: string;
+      nextAria: string;
       items: readonly CatalogPreviewCardCopy[];
     };
-    ticker: readonly string[];
     pillarsSection: {
-      eyebrow: string;
       title: string;
+      subtitle: string;
+      /** On the steps that are not available yet. */
+      soon: string;
       bento: {
         searchQuery: string;
+        added: string;
         profileHandle: string;
+        profileName: string;
+        visibleToAll: string;
+        visibleToFriends: string;
+        chatMessage: string;
+        chatReply: string;
       };
       items: readonly [
+        LandingPillarCopy,
+        LandingPillarCopy,
         LandingPillarCopy,
         LandingPillarCopy,
         LandingPillarCopy,
@@ -190,7 +346,6 @@ export interface Dictionary {
       ];
     };
     finalCta: {
-      eyebrow: string;
       title: string;
       subtitle: string;
       primaryGuest: string;
@@ -201,22 +356,17 @@ export interface Dictionary {
       copyright: string;
       privacyLink: string;
       termsLink: string;
+      supportLink: string;
+      removalLink: string;
+      attribution: string;
     };
   };
   auth: {
     backHome: string;
-    panelEyebrow: string;
     panelTitleBefore: string;
     panelTitleAccent: string;
     panelTitleAfter: string;
     panelDescription: string;
-    previewLabel: string;
-    previewStats: string;
-    posters: {
-      firstTag: string;
-      secondTag: string;
-      thirdTag: string;
-    };
     password: {
       showPasswordAria: string;
       hidePasswordAria: string;
@@ -230,12 +380,15 @@ export interface Dictionary {
       requiredError: string;
       loadError: string;
     };
-    google: {
-      continueButton: string;
+    social: {
+      continueWith: { google: string; discord: string };
       redirecting: string;
       divider: string;
       genericError: string;
-      accountNotLinkedError: string;
+      discordUnconfirmed: string;
+      accountNotLinked: string;
+      noGmail: string;
+      noGmailLink: string;
     };
     legal: {
       agreementPrefix: string;
@@ -244,8 +397,19 @@ export interface Dictionary {
       privacyLink: string;
       agreementSuffix: string;
     };
+    confirmEmail: {
+      title: string;
+      descriptionPrefix: string;
+      descriptionSuffix: string;
+      spamHint: string;
+      resend: string;
+      resending: string;
+      resent: string;
+      resendFailed: string;
+      confirmed: string;
+      linkInvalid: string;
+    };
     login: {
-      eyebrow: string;
       title: string;
       subtitle: string;
       emailLabel: string;
@@ -261,7 +425,6 @@ export interface Dictionary {
       genericError: string;
     };
     register: {
-      eyebrow: string;
       title: string;
       subtitle: string;
       nameLabel: string;
@@ -281,10 +444,10 @@ export interface Dictionary {
       invalidUsername: string;
       shortPassword: string;
       createFailed: string;
+      emailTaken: string;
       genericError: string;
     };
     forgotPassword: {
-      eyebrow: string;
       title: string;
       subtitle: string;
       emailLabel: string;
@@ -298,7 +461,6 @@ export interface Dictionary {
       genericError: string;
     };
     resetPassword: {
-      eyebrow: string;
       title: string;
       subtitle: string;
       newPasswordLabel: string;
@@ -309,11 +471,9 @@ export interface Dictionary {
       submitting: string;
       shortPasswordError: string;
       mismatchError: string;
-      invalidLinkBadge: string;
       invalidLinkTitle: string;
       invalidLinkDescription: string;
       requestNewLink: string;
-      successBadge: string;
       successTitle: string;
       successDescription: string;
       goToLogin: string;
@@ -321,9 +481,9 @@ export interface Dictionary {
     };
   };
   library: {
-    workspaceBadge: string;
     sectionTitle: string;
     publicProfile: string;
+    privateProfile: string;
     copyLink: string;
     copied: string;
     copyLinkAria: string;
@@ -339,11 +499,24 @@ export interface Dictionary {
     statusSectionTitle: string;
     formatSectionTitle: string;
     quickSummaryTitle: string;
+    moviesWatched: string;
     episodesAccumulated: string;
     averageScoreLabel: string;
     signOut: string;
     signingOut: string;
     updating: string;
+    clear: {
+      buttonShort: string;
+      sections: Record<
+        SiteSection,
+        { button: string; title: string; warning: string }
+      >;
+      totalLabel: string;
+      cancel: string;
+      confirm: string;
+      clearing: string;
+      failed: string;
+    };
     filterPlaceholder: string;
     filterAria: string;
     typeFilterAria: string;
@@ -361,7 +534,6 @@ export interface Dictionary {
       emptyHint: string;
       quickTipsLabel: string;
       recommendationsTitle: string;
-      recommendationsSubtitle: string;
       recommendationsRefresh: string;
       recommendationsRefreshAria: string;
       recommendationsSearchHint: string;
@@ -373,14 +545,17 @@ export interface Dictionary {
       noResultsSuffix: string;
       unifiedResultsLabel: string;
       closeSearch: string;
-      noPoster: string;
       episodesShort: string;
       saved: string;
+      remove: string;
+      removing: string;
+      confirmRemove: string;
       saving: string;
       add: string;
       addActionShort: string;
       searchFailed: string;
       networkError: string;
+      peopleTitle: string;
     };
     card: {
       noPoster: string;
@@ -397,6 +572,8 @@ export interface Dictionary {
       readReview: string;
       decrementAriaPrefix: string;
       incrementAriaPrefix: string;
+      markWatched: string;
+      markWatchedAriaPrefix: string;
       statusSelectAriaPrefix: string;
       scoreSelectAriaPrefix: string;
       scorePlaceholder: string;
@@ -416,6 +593,7 @@ export interface Dictionary {
       filterNetworkError: string;
       addFailed: string;
       addNetworkError: string;
+      alreadyAdded: string;
       updateFailed: string;
       updateRollbackNetworkError: string;
       deleteFailed: string;
@@ -426,8 +604,18 @@ export interface Dictionary {
       profileUpdated: string;
     };
   };
+  /** The 3D case of a film, a series or an anime. */
+  coverCase: {
+    open: string;
+    score: string;
+    duration: string;
+    perEpisode: string;
+    episodes: string;
+    seasons: string;
+  };
   detailModal: {
     closeAria: string;
+    favorite: string;
     unitSingular: string;
     episodesPlural: string;
     openEndedEpisodes: string;
@@ -447,8 +635,6 @@ export interface Dictionary {
     maxReviewErrorPrefix: string;
     maxReviewErrorSuffix: string;
     deleteButton: string;
-    confirmDeleteQuestion: string;
-    confirmDeleteYes: string;
     cancel: string;
     save: string;
     close: string;
@@ -465,8 +651,11 @@ export interface Dictionary {
       episodeSelectLabel: string;
       expandList: string;
       collapseList: string;
-      completeSeasonAriaPrefix: string;
-      rewindSeasonAriaPrefix: string;
+      noEpisode: string;
+      mark: string;
+      markThrough: string;
+      watched: string;
+      unmarkFrom: string;
       completedSeasonAriaPrefix: string;
       loadingLabel: string;
     };
@@ -482,17 +671,37 @@ export interface Dictionary {
     visibleAt: string;
     nameLabel: string;
     namePlaceholder: string;
-    avatarLabel: string;
-    clearAvatar: string;
-    avatarPlaceholder: string;
-    avatarPreviewError: string;
-    avatarHint: string;
+    images: {
+      preparing: string;
+      invalidFile: string;
+      position: string;
+    } & Record<
+      'avatar' | 'cover',
+      {
+        label: string;
+        upload: string;
+        remove: string;
+        hint: string;
+        presetAria: string;
+      }
+    >;
+    username: {
+      label: string;
+      hint: string;
+      changeWarning: string;
+      invalidError: string;
+      takenError: string;
+      tooSoonError: string;
+    };
+    privacy: {
+      label: string;
+      publicHint: string;
+      privateHint: string;
+    };
     publicUrlNotePrefix: string;
     publicUrlNoteSuffix: string;
     nameEmptyError: string;
     nameTooLongError: string;
-    avatarTooLongError: string;
-    avatarProtocolError: string;
     saveFailed: string;
     networkError: string;
     cancel: string;
@@ -535,8 +744,8 @@ export interface Dictionary {
       deletingAccount: string;
       deletePasswordRequired: string;
       deleteAccountFailed: string;
-      googleManagedTitle: string;
-      googleManagedDescription: string;
+      externalLoginTitle: string;
+      externalLoginDescription: string;
       deleteUsernameLabel: string;
       deleteUsernameHintPrefix: string;
       deleteUsernameHintSuffix: string;
@@ -559,23 +768,136 @@ export interface Dictionary {
       privacyFootnote: string;
     };
   };
+  friends: {
+    title: string;
+    add: string;
+    cancelRequest: string;
+    accept: string;
+    acceptShort: string;
+    decline: string;
+    remove: string;
+    isFriend: string;
+    requestSent: string;
+    incomingTitle: string;
+    outgoingTitle: string;
+    listTitle: string;
+    emptyTitle: string;
+    emptyHint: string;
+    emptyCta: string;
+    loadError: string;
+    actionError: string;
+    retry: string;
+    pendingAria: string;
+    blockedTitle: string;
+    unblock: string;
+  };
+  support: {
+    title: string;
+    intro: string;
+    emailLabel: string;
+    emailHint: string;
+    emailInvalid: string;
+    emailPlaceholder: string;
+    messageLabel: string;
+    messagePlaceholder: string;
+    send: string;
+    sending: string;
+    sentTitle: string;
+    sentHint: string;
+    sendAnother: string;
+    tooShort: string;
+    failed: string;
+    tooMany: string;
+    faqTitle: string;
+    faqSignInQuestion: string;
+    faqSignInAnswer: string;
+    faqSignInLink: string;
+    faqReportQuestion: string;
+    faqReportAnswer: string;
+    faqDeleteQuestion: string;
+    faqDeleteAnswer: string;
+  };
+  safety: {
+    open: string;
+    title: string;
+    close: string;
+    cancel: string;
+    back: string;
+    report: string;
+    reportHint: string;
+    block: string;
+    blockHint: string;
+    blockTitle: string;
+    chatTitle: string;
+    clear: string;
+    clearHint: string;
+    clearTitle: string;
+    clearWarning: string;
+    clearConfirm: string;
+    blockConfirm: string;
+    reportTitle: string;
+    reasonLabel: string;
+    reasons: {
+      harassment: string;
+      inappropriate: string;
+      spam: string;
+      impersonation: string;
+      other: string;
+    };
+    detailsLabel: string;
+    detailsPlaceholder: string;
+    send: string;
+    sending: string;
+    sentTitle: string;
+    sentHint: string;
+    failed: string;
+  };
+  messages: {
+    title: string;
+    write: string;
+    privacyNote: string;
+    placeholder: string;
+    send: string;
+    emptyTitle: string;
+    emptyHint: string;
+    emptyCta: string;
+    chooseTitle: string;
+    chooseHint: string;
+    threadEmpty: string;
+    loadOlder: string;
+    notFriends: string;
+    loadError: string;
+    sendError: string;
+    retry: string;
+    back: string;
+    leave: string;
+    youPrefix: string;
+    unreadAria: string;
+    today: string;
+    yesterday: string;
+  };
   publicProfile: {
     badge: string;
+    privateBadge: string;
+    privateTitle: string;
+    privateHint: string;
     librarySectionTitle: string;
     editOwnLibrary: string;
     myLibrary: string;
     signIn: string;
     register: string;
     yourProfileBadge: string;
+    openPhotoAria: string;
     memberSince: string;
+    favoriteFormat: string;
     copyLink: string;
     copied: string;
     highlights: {
-      eyebrow: string;
       title: string;
-      subtitle: string;
       openAriaPrefix: string;
-      noPoster: string;
+      emptyOwnHint: string;
+      showAll: string;
+      showLess: string;
     };
     stats: {
       sectionAria: string;
@@ -583,14 +905,27 @@ export interface Dictionary {
       inUnifiedLibrary: string;
       completed: string;
       ofTotal: string;
-      episodesWatched: string;
-      accumulatedProgress: string;
+      moviesWatched: string;
+      moviesOf: string;
+      seriesWatched: string;
+      episodeSingular: string;
+      episodePlural: string;
+      gamesPlayed: string;
+      booksRead: string;
+      pageSingular: string;
+      pagePlural: string;
+      mangaRead: string;
+      chapterSingular: string;
+      chapterPlural: string;
+      manga: string;
+      inProgress: string;
+      notStarted: string;
+      toFinish: string;
+      bestScore: string;
       averageScore: string;
       ratedSingular: string;
       ratedPlural: string;
       byFormatTitle: string;
-      titlesCountSingular: string;
-      titlesCountLabel: string;
       byStatusTitle: string;
       scoreDistTitle: string;
       ratingsCountSingular: string;
@@ -616,9 +951,9 @@ export interface Dictionary {
     };
     notFound: {
       goToLibrary: string;
-      badge: string;
       title: string;
       descriptionBefore: string;
+      addressExample: string;
       descriptionAfter: string;
       backHome: string;
       createAccount: string;
@@ -626,14 +961,12 @@ export interface Dictionary {
   };
   systemPages: {
     notFound: {
-      badge: string;
       title: string;
       description: string;
       backHome: string;
       openLibrary: string;
     };
     error: {
-      badge: string;
       title: string;
       description: string;
       retryButton: string;
@@ -650,25 +983,13 @@ export interface Dictionary {
       badge: string;
       title: string;
       intro: string;
-      sections: readonly [
-        LegalSectionCopy,
-        LegalSectionCopy,
-        LegalSectionCopy,
-        LegalSectionCopy,
-        LegalSectionCopy,
-      ];
+      sections: readonly LegalSectionCopy[];
     };
     terms: {
       badge: string;
       title: string;
       intro: string;
-      sections: readonly [
-        LegalSectionCopy,
-        LegalSectionCopy,
-        LegalSectionCopy,
-        LegalSectionCopy,
-        LegalSectionCopy,
-      ];
+      sections: readonly LegalSectionCopy[];
     };
   };
 }

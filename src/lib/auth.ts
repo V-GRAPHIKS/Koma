@@ -3,40 +3,27 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError } from 'better-auth/api';
 import { nextCookies } from 'better-auth/next-js';
 import { and, eq, isNotNull, sql } from 'drizzle-orm';
+import { io } from 'next/cache';
 import { headers } from 'next/headers';
 import { cache } from 'react';
 import { db } from '@/db';
 import { accounts, sessions, users, verifications } from '@/db/schema';
 import {
+  buildSocialProviders,
+  isPasswordAuthEnabled,
+} from '@/lib/auth/sign-in-methods';
+import {
   buildUsernameBase,
   resolveAvailableUsername,
   USERNAME_REGEX,
 } from '@/lib/auth/username';
-import { sendPasswordResetEmail } from '@/lib/email/resend';
-
-export function isGoogleAuthConfigured(): boolean {
-  return Boolean(
-    process.env.GOOGLE_CLIENT_ID?.trim() &&
-      process.env.GOOGLE_CLIENT_SECRET?.trim(),
-  );
-}
-
-function buildSocialProviders() {
-  const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
-  const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
-
-  if (!googleClientId || !googleClientSecret) {
-    return undefined;
-  }
-
-  return {
-    google: {
-      clientId: googleClientId,
-      clientSecret: googleClientSecret,
-      prompt: 'select_account' as const,
-    },
-  };
-}
+import {
+  isEmailConfigured,
+  sendExistingAccountEmail,
+  sendPasswordResetEmail,
+  sendVerificationEmail,
+} from '@/lib/email/email';
+import { randomPreset } from '@/lib/profile-images';
 
 async function isUsernameTaken(candidate: string): Promise<boolean> {
   const existing = await db
@@ -95,6 +82,7 @@ export interface AuthSessionUser {
   email: string;
   avatarUrl: string | null;
   bio: string | null;
+  isPrivate: boolean;
 }
 
 export interface AuthSession {
@@ -104,6 +92,9 @@ export interface AuthSession {
     expiresAt: Date;
   };
 }
+
+/** The login page sends whoever is signed in to the library. */
+const EMAIL_CONFIRMED_PATH = '/login?confirmed=1';
 
 export const auth = betterAuth({
   trustedOrigins: resolveTrustedOrigins(),
@@ -117,37 +108,46 @@ export const auth = betterAuth({
     },
   }),
   emailAndPassword: {
-    enabled: true,
+    enabled: isPasswordAuthEnabled(),
     revokeSessionsOnPasswordReset: true,
-    // Completing a reset proves control of the mailbox. Sign-up has no
-    // verification step, so this is how a password account becomes verified.
+    requireEmailVerification: isEmailConfigured(),
+    async sendResetPassword({ user, url }) {
+      await sendPasswordResetEmail({ to: user.email, name: user.name, url });
+    },
+    // The link only reaches whoever owns the mailbox, so it confirms the email.
     async onPasswordReset({ user }) {
       await db
         .update(users)
         .set({ emailVerified: true })
         .where(eq(users.id, user.id));
     },
-    async sendResetPassword({ user, url }) {
-      try {
-        await sendPasswordResetEmail({
-          to: user.email,
-          name: user.name,
-          resetUrl: url,
-        });
-      } catch (error) {
-        console.error(
-          '[BetterAuth sendResetPassword] Unexpected error:',
-          error instanceof Error ? error.name : 'UnknownError',
-        );
-      }
+    async onExistingUserSignUp({ user }) {
+      await sendExistingAccountEmail({ to: user.email, name: user.name });
+    },
+  },
+  emailVerification: {
+    sendOnSignUp: isEmailConfigured(),
+    // Accounts created before this existed confirm on their next sign-in.
+    sendOnSignIn: true,
+    autoSignInAfterVerification: true,
+    expiresIn: 24 * 60 * 60,
+    async sendVerificationEmail({ user, url }) {
+      const link = new URL(url);
+      link.searchParams.set('callbackURL', EMAIL_CONFIRMED_PATH);
+      await sendVerificationEmail({
+        to: user.email,
+        name: user.name,
+        url: link.toString(),
+      });
     },
   },
   socialProviders: buildSocialProviders(),
-  // Implicit Google linking keeps the Better Auth defaults: it requires a
-  // verified email both on the Google profile and on the local user.
   account: {
     accountLinking: {
       enabled: true,
+      // Otherwise someone could register another person's email and keep access
+      // after the owner signs in with Google or Discord.
+      requireLocalEmailVerified: true,
     },
   },
   user: {
@@ -169,6 +169,17 @@ export const auth = betterAuth({
         required: false,
         input: false,
       },
+      isPrivate: {
+        type: 'boolean',
+        required: false,
+        input: false,
+      },
+      coverUrl: {
+        type: 'string',
+        required: false,
+        input: false,
+        returned: false,
+      },
     },
   },
   advanced: {
@@ -180,6 +191,9 @@ export const auth = betterAuth({
     user: {
       create: {
         before: async (user) => {
+          // Accounts without a photo of their own start with a preset.
+          const image = user.image || randomPreset('avatar');
+          const coverUrl = randomPreset('cover');
           const rawUsername =
             typeof user.username === 'string' ? user.username.trim() : '';
 
@@ -200,15 +214,14 @@ export const auth = betterAuth({
             return {
               data: {
                 ...user,
+                image,
+                coverUrl,
                 username: rawUsername,
               },
             };
           }
 
-          const baseUsername = buildUsernameBase({
-            email: typeof user.email === 'string' ? user.email : null,
-            name: typeof user.name === 'string' ? user.name : null,
-          });
+          const baseUsername = buildUsernameBase(user.name);
           const generatedUsername = await resolveAvailableUsername(
             baseUsername,
             isUsernameTaken,
@@ -217,9 +230,21 @@ export const auth = betterAuth({
           return {
             data: {
               ...user,
+              image,
+              coverUrl,
               username: generatedUsername,
             },
           };
+        },
+      },
+      update: {
+        before: async (user) => {
+          // Only PATCH /api/profile changes it, with its checks and time limit.
+          if ('username' in user && user.username !== undefined) {
+            throw new APIError('BAD_REQUEST', {
+              message: 'O username só pode ser alterado nas definições.',
+            });
+          }
         },
       },
     },
@@ -255,6 +280,7 @@ async function resolveSessionFromHeaders(
         email: user.email,
         avatarUrl: user.image ?? null,
         bio,
+        isPrivate: user.isPrivate === true,
       },
       session: {
         id: session.id,
@@ -269,6 +295,8 @@ async function resolveSessionFromHeaders(
 const getCachedRequestSession = cache(async (): Promise<AuthSession | null> => {
   try {
     const requestHeaders = await headers();
+    // Better Auth reads the clock, which must not happen while prerendering.
+    await io();
     return await resolveSessionFromHeaders(requestHeaders);
   } catch {
     return null;

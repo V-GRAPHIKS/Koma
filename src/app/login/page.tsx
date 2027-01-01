@@ -1,11 +1,22 @@
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { LoginForm } from '@/components/auth/login-form';
-import { getSessionFromHeaders, isGoogleAuthConfigured } from '@/lib/auth';
+import { getSessionFromHeaders } from '@/lib/auth';
 import {
-  getShowcaseMedia,
-  type ShowcaseMediaMap,
+  getSignInMethods,
+  type SignInMethods,
+} from '@/lib/auth/sign-in-methods';
+import { dictionaries } from '@/lib/i18n/dictionaries';
+import {
+  getAuthWallPosters,
+  type AuthWallPoster,
 } from '@/lib/showcase/showcase-media';
+
+export const metadata: Metadata = {
+  title: dictionaries.pt.pageTitles.login,
+  description: 'Entra na tua conta Koma.',
+};
 
 function AuthSplitSkeleton() {
   return (
@@ -21,33 +32,28 @@ function AuthSplitSkeleton() {
 }
 
 async function GuestOnlyLogin({
-  showcaseMedia,
-  googleAuthEnabled,
+  posters,
+  methods,
 }: {
-  showcaseMedia: ShowcaseMediaMap;
-  googleAuthEnabled: boolean;
+  posters: AuthWallPoster[];
+  methods: SignInMethods;
 }) {
   const session = await getSessionFromHeaders();
   if (session) {
     redirect('/library');
   }
-  return (
-    <LoginForm
-      showcaseMedia={showcaseMedia}
-      googleAuthEnabled={googleAuthEnabled}
-    />
-  );
+  return <LoginForm posters={posters} methods={methods} />;
 }
 
 export default async function LoginPage() {
-  const showcaseMedia = await getShowcaseMedia();
-  const googleAuthEnabled = isGoogleAuthConfigured();
+  const posters = await getAuthWallPosters();
+  const methods = getSignInMethods();
 
   return (
     <Suspense fallback={<AuthSplitSkeleton />}>
       <GuestOnlyLogin
-        showcaseMedia={showcaseMedia}
-        googleAuthEnabled={googleAuthEnabled}
+        posters={posters}
+        methods={methods}
       />
     </Suspense>
   );

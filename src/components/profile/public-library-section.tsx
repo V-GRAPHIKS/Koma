@@ -1,21 +1,30 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { EntryCard } from '@/components/library/entry-card';
+import { EntryCard, getWatchingLabel } from '@/components/library/entry-card';
 import { EntryDetailModal } from '@/components/library/entry-detail-modal';
 import { useI18n } from '@/components/providers/preferences-provider';
+import { useLocalizedEntries } from '@/components/shared/use-localized-titles';
 import {
   EmptyStateArt,
   SlidingTabPill,
 } from '@/components/shared/motion-primitives';
+import { SectionTabs } from '@/components/shared/section-tabs';
+import { useSearchAllPages } from '@/components/shared/use-search-all-pages';
 import {
   VirtualizedMediaGrid,
   type MediaGridViewMode,
 } from '@/components/shared/virtualized-media-grid';
+import {
+  LIBRARY_SECTIONS,
+  SECTION_TYPES,
+  type SectionSummaries,
+} from '@/lib/entries/library-sections';
 import type {
   EntryStatus,
   MediaType,
   PublicProfileResponse,
+  SiteSection,
   UserEntryDTO,
   UserProfileStatsDTO,
 } from '@/types/media';
@@ -23,6 +32,8 @@ import type {
 interface PublicLibrarySectionProps {
   username: string;
   stats: UserProfileStatsDTO;
+  sections: SectionSummaries;
+  initialSection: SiteSection;
   initialEntries: UserEntryDTO[];
   initialNextCursor: string | null;
 }
@@ -36,7 +47,7 @@ const STATUS_DOT_CLASSES: Record<StatusFilter, string> = {
   watching: 'bg-status-watching',
   completed: 'bg-status-completed',
   planned: 'bg-status-planned',
-  dropped: 'bg-status-dropped',
+  dropped: 'bg-status-abandoned',
 };
 
 function mapSortParams(option: SortOption): {
@@ -74,6 +85,8 @@ function SelectChevron() {
 export function PublicLibrarySection({
   username,
   stats,
+  sections,
+  initialSection,
   initialEntries,
   initialNextCursor,
 }: PublicLibrarySectionProps) {
@@ -82,6 +95,7 @@ export function PublicLibrarySection({
   const [nextCursor, setNextCursor] = useState<string | null>(
     initialNextCursor,
   );
+  const [section, setSection] = useState<SiteSection>(initialSection);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [typeFilter, setTypeFilter] = useState<TypeFilter>('all');
   const [sortOption, setSortOption] = useState<SortOption>('updated_desc');
@@ -90,8 +104,7 @@ export function PublicLibrarySection({
   const [isLoadingFilter, setIsLoadingFilter] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
-  const [selectedReviewEntry, setSelectedReviewEntry] =
-    useState<UserEntryDTO | null>(null);
+  const [selectedEntry, setSelectedEntry] = useState<UserEntryDTO | null>(null);
 
   const isInitialMountRef = useRef(true);
   const filterGenerationRef = useRef(0);
@@ -106,7 +119,10 @@ export function PublicLibrarySection({
 
   const statusTabs: { value: StatusFilter; label: string }[] = [
     { value: 'all', label: t.common.statuses.all },
-    { value: 'watching', label: t.common.statuses.watching },
+    {
+      value: 'watching',
+      label: getWatchingLabel(SECTION_TYPES[section][0], t.common.statuses),
+    },
     { value: 'completed', label: t.common.statuses.completedPlural },
     { value: 'planned', label: t.common.statuses.plannedPlural },
     { value: 'dropped', label: t.common.statuses.droppedPlural },
@@ -116,7 +132,7 @@ export function PublicLibrarySection({
     { value: 'all', label: t.common.formats.all },
     { value: 'movie', label: t.common.formats.movies },
     { value: 'tv', label: t.common.formats.tvPlural },
-    { value: 'anime', label: t.common.formats.anime },
+    { value: 'anime', label: t.common.formats.animePlural },
   ];
 
   const sortOptions: { value: SortOption; label: string }[] = [
@@ -132,6 +148,7 @@ export function PublicLibrarySection({
         sort,
         order,
         limit: '48',
+        section,
       });
 
       if (statusFilter !== 'all') {
@@ -146,7 +163,7 @@ export function PublicLibrarySection({
 
       return params.toString();
     },
-    [sortOption, statusFilter, typeFilter],
+    [section, sortOption, statusFilter, typeFilter],
   );
 
   useEffect(() => {
@@ -278,40 +295,65 @@ export function PublicLibrarySection({
     username,
   ]);
 
+  const localizedEntries = useLocalizedEntries(entries);
   const visibleEntries = useMemo(() => {
     const query = localSearch.trim().toLowerCase();
     if (!query) {
-      return entries;
+      return localizedEntries;
     }
-    return entries.filter((entry) =>
-      entry.media.title.toLowerCase().includes(query),
+    // Found by the title that shows and by the one that is saved.
+    return localizedEntries.filter((entry, index) =>
+      [entry.media.title, entries[index].media.title].some((title) =>
+        title.toLowerCase().includes(query),
+      ),
     );
-  }, [entries, localSearch]);
+  }, [entries, localizedEntries, localSearch]);
+
+  useSearchAllPages({
+    query: localSearch,
+    hasMatches: visibleEntries.length > 0,
+    nextCursor,
+    isLoading: isLoadingFilter || isLoadingMore,
+    onLoadMore: handleLoadMore,
+  });
 
   const tabCount = (tab: StatusFilter): number => {
-    if (tab === 'all') {
-      return stats.totalEntries;
+    return sections[section].statusCounts[tab];
+  };
+
+  const handleSectionChange = (next: SiteSection) => {
+    if (next === section) {
+      return;
     }
-    return stats.byStatus[tab];
+    setSection(next);
+    setStatusFilter('all');
+    setTypeFilter('all');
+    setLocalSearch('');
   };
 
   return (
     <section className="min-w-0 space-y-4">
       <div className="flex min-w-0 items-center gap-2.5 border-b border-line pb-3">
-        <span
-          aria-hidden="true"
-          className="h-5 w-1 shrink-0 rounded-full bg-accent"
-        />
         <h2 className="truncate font-display text-lg font-extrabold tracking-tight text-ink sm:text-xl">
           {t.publicProfile.librarySectionTitle}
         </h2>
-        <span className="inline-flex h-6 shrink-0 items-center rounded-lg border border-line bg-surface px-2 font-mono text-xs font-semibold tabular-nums text-ink-secondary">
+        <span className="inline-flex h-6 shrink-0 items-center rounded-lg border border-line bg-surface px-2 text-xs font-semibold tabular-nums text-ink-secondary">
           {visibleEntries.length}
         </span>
       </div>
 
+      {LIBRARY_SECTIONS.length > 1 ? (
+        <div className="overflow-hidden rounded-2xl border border-line">
+          <SectionTabs
+            active={section}
+            sections={LIBRARY_SECTIONS}
+            onSelect={handleSectionChange}
+          />
+        </div>
+      ) : null}
+
       {/* Unified Floating Toolbar */}
-      <div className="velvet-surface flex min-w-0 flex-col gap-3 rounded-2xl p-3 xl:flex-row xl:items-center xl:justify-between xl:px-4">
+      <div className="velvet-surface flex min-w-0 flex-col gap-3 rounded-2xl p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between xl:px-4">
         <div
           role="tablist"
           aria-label={t.publicProfile.section.tabsAria}
@@ -326,7 +368,7 @@ export function PublicLibrarySection({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setStatusFilter(tab.value)}
-                className={`relative inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold leading-none whitespace-nowrap transition ${
+                className={`relative inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold leading-none whitespace-nowrap transition ${
                   active
                     ? 'text-accent-ink'
                     : 'border border-line bg-canvas/50 text-ink-secondary hover:border-line-strong hover:bg-elevated/60 hover:text-ink'
@@ -345,7 +387,7 @@ export function PublicLibrarySection({
                 />
                 <span className="relative z-10">{tab.label}</span>
                 <span
-                  className={`relative z-10 rounded-full px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${
+                  className={`relative z-10 rounded-full px-1.5 py-0.5 text-xs tabular-nums ${
                     active
                       ? 'bg-black/20 text-accent-ink'
                       : 'bg-elevated text-ink-muted'
@@ -397,23 +439,25 @@ export function PublicLibrarySection({
           </div>
 
           <div className="grid min-w-0 grid-cols-[repeat(2,minmax(0,1fr))] gap-2 sm:flex sm:items-center">
-            <div className="relative min-w-0">
-              <select
-                aria-label={t.publicProfile.section.typeAria}
-                value={typeFilter}
-                onChange={(event) =>
-                  setTypeFilter(event.target.value as TypeFilter)
-                }
-                className="h-9 w-full min-w-0 appearance-none truncate rounded-xl border border-line-strong bg-surface pl-3 pr-8 text-xs font-medium text-ink shadow-xs transition hover:border-accent-bright/60 focus:border-accent-bright focus:outline-none sm:w-auto dark:bg-canvas"
-              >
-                {typeOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-              <SelectChevron />
-            </div>
+            {SECTION_TYPES[section].length > 1 ? (
+              <div className="relative min-w-0">
+                <select
+                  aria-label={t.publicProfile.section.typeAria}
+                  value={typeFilter}
+                  onChange={(event) =>
+                    setTypeFilter(event.target.value as TypeFilter)
+                  }
+                  className="h-9 w-full min-w-0 appearance-none truncate rounded-xl border border-line-strong bg-surface pl-3 pr-8 text-xs font-medium text-ink shadow-xs transition hover:border-accent-bright/60 focus:border-accent-bright focus:outline-none sm:w-auto dark:bg-canvas"
+                >
+                  {typeOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+                <SelectChevron />
+              </div>
+            ) : null}
 
             <div className="relative min-w-0">
               <select
@@ -445,14 +489,14 @@ export function PublicLibrarySection({
               onClick={() => setViewMode('gallery')}
               className={`relative inline-flex h-full shrink-0 items-center justify-center rounded-[9px] px-2.5 leading-none whitespace-nowrap transition ${
                 viewMode === 'gallery'
-                  ? 'text-accent-ink'
+                  ? 'text-ink'
                   : 'text-ink-secondary hover:text-ink'
               }`}
             >
               {viewMode === 'gallery' ? (
                 <SlidingTabPill
                   layoutId="public-profile-viewmode-pill"
-                  className="absolute inset-0 rounded-[9px] bg-accent shadow-xs"
+                  className="absolute inset-0 rounded-[9px] bg-subtle shadow-xs ring-1 ring-line-strong"
                 />
               ) : null}
               <span className="relative z-10">{t.common.views.gallery}</span>
@@ -463,14 +507,14 @@ export function PublicLibrarySection({
               onClick={() => setViewMode('compact')}
               className={`relative inline-flex h-full shrink-0 items-center justify-center rounded-[9px] px-2.5 leading-none whitespace-nowrap transition ${
                 viewMode === 'compact'
-                  ? 'text-accent-ink'
+                  ? 'text-ink'
                   : 'text-ink-secondary hover:text-ink'
               }`}
             >
               {viewMode === 'compact' ? (
                 <SlidingTabPill
                   layoutId="public-profile-viewmode-pill"
-                  className="absolute inset-0 rounded-[9px] bg-accent shadow-xs"
+                  className="absolute inset-0 rounded-[9px] bg-subtle shadow-xs ring-1 ring-line-strong"
                 />
               ) : null}
               <span className="relative z-10">{t.common.views.compact}</span>
@@ -488,7 +532,7 @@ export function PublicLibrarySection({
         </div>
       ) : null}
 
-      {isLoadingFilter ? (
+      {isLoadingFilter || (isLoadingMore && visibleEntries.length === 0) ? (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
           {Array.from({ length: 12 }).map((_, idx) => (
             <div key={idx} className="space-y-2">
@@ -525,16 +569,16 @@ export function PublicLibrarySection({
               entry={entry}
               variant={viewMode}
               readOnly
-              onOpenDetail={(selected) => setSelectedReviewEntry(selected)}
+              onOpenDetail={setSelectedEntry}
             />
           )}
         />
       )}
 
       <EntryDetailModal
-        entry={selectedReviewEntry}
+        entry={selectedEntry}
         readOnly
-        onClose={() => setSelectedReviewEntry(null)}
+        onClose={() => setSelectedEntry(null)}
       />
     </section>
   );

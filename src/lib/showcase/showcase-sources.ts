@@ -1,21 +1,4 @@
 import type { ShowcaseMediaId } from '@/lib/showcase/showcase-media';
-import type { MediaType, UnifiedMediaItem } from '@/types/media';
-
-/** Catalog titles sourced from AniList, keyed by their AniList id. */
-export const ANILIST_ID_TO_SHOWCASE_ID: Readonly<
-  Record<number, ShowcaseMediaId>
-> = {
-  154587: 'frieren',
-  161645: 'apothecary',
-  5114: 'fma-brotherhood',
-  9253: 'steins-gate',
-  16498: 'attack-on-titan',
-  101348: 'vinland-saga',
-  1: 'cowboy-bebop',
-  1535: 'death-note',
-  113415: 'jujutsu-kaisen',
-  21507: 'mob-psycho',
-};
 
 interface TmdbShowcaseTarget {
   id: ShowcaseMediaId;
@@ -33,47 +16,16 @@ export const TMDB_SHOWCASE_TARGETS: readonly TmdbShowcaseTarget[] = [
   { id: 'poor-things', mediaType: 'movie', tmdbId: 792307 },
   { id: 'everything-everywhere', mediaType: 'movie', tmdbId: 545611 },
   { id: 'spider-verse', mediaType: 'movie', tmdbId: 569094 },
-  { id: 'anatomy-of-a-fall', mediaType: 'movie', tmdbId: 915935 },
-  { id: 'perfect-days', mediaType: 'movie', tmdbId: 976893 },
-  { id: 'the-batman', mediaType: 'movie', tmdbId: 414906 },
   { id: 'the-bear', mediaType: 'tv', tmdbId: 136315 },
   { id: 'succession', mediaType: 'tv', tmdbId: 76331 },
   { id: 'andor', mediaType: 'tv', tmdbId: 83867 },
   { id: 'arcane', mediaType: 'tv', tmdbId: 94605 },
   { id: 'the-last-of-us', mediaType: 'tv', tmdbId: 100088 },
-  { id: 'dark', mediaType: 'tv', tmdbId: 70523 },
-  { id: 'better-call-saul', mediaType: 'tv', tmdbId: 60059 },
-  { id: 'chernobyl', mediaType: 'tv', tmdbId: 87108 },
+  { id: 'frieren', mediaType: 'tv', tmdbId: 209867 },
+  { id: 'apothecary', mediaType: 'tv', tmdbId: 220542 },
+  { id: 'fma-brotherhood', mediaType: 'tv', tmdbId: 31911 },
+  { id: 'steins-gate', mediaType: 'tv', tmdbId: 42509 },
+  { id: 'attack-on-titan', mediaType: 'tv', tmdbId: 1429 },
+  { id: 'vinland-saga', mediaType: 'tv', tmdbId: 88803 },
+  { id: 'cowboy-bebop', mediaType: 'tv', tmdbId: 30991 },
 ];
-
-/** The provider record behind a catalog card, as the details view expects it. */
-export function toShowcaseMediaItem(card: {
-  id: string;
-  formatKey: MediaType;
-  title: string;
-  year: string;
-  posterUrl: string | null;
-}): UnifiedMediaItem | null {
-  const tmdb = TMDB_SHOWCASE_TARGETS.find((target) => target.id === card.id);
-  const anilistId = Object.entries(ANILIST_ID_TO_SHOWCASE_ID).find(
-    ([, id]) => id === card.id,
-  )?.[0];
-  const externalId = tmdb ? String(tmdb.tmdbId) : anilistId;
-  if (!externalId) {
-    return null;
-  }
-
-  const releaseYear = Number.parseInt(card.year, 10);
-
-  return {
-    externalId,
-    source: tmdb ? 'tmdb' : 'anilist',
-    type: card.formatKey,
-    title: card.title,
-    originalTitle: null,
-    posterUrl: card.posterUrl,
-    releaseYear: Number.isFinite(releaseYear) ? releaseYear : null,
-    totalEpisodes: null,
-    overview: null,
-  };
-}

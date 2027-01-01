@@ -32,6 +32,7 @@ const mockSession: AuthSession = {
     email: 'strictly-private@koma.app',
     avatarUrl: null,
     bio: 'Sci-fi & anime.',
+    isPrivate: false,
   },
   session: {
     id: '22222222-2222-4222-8222-222222222222',
@@ -52,10 +53,10 @@ const sampleDbRows = [
     media: {
       id: '44444444-4444-4444-8444-444444444444',
       externalId: '154587',
-      source: 'anilist' as const,
+      source: 'tmdb' as const,
       type: 'anime' as const,
       title: '+cmd|calc',
-      posterUrl: 'https://s4.anilist.co/frieren.jpg',
+      posterUrl: 'https://image.tmdb.org/t/p/w500/frieren.jpg',
       releaseYear: 2023,
       totalEpisodes: 28,
     },
@@ -179,7 +180,7 @@ describe('GET /api/entries/export', () => {
     );
 
     expect(csvText).toContain(
-      'title,type,source,external_id,release_year,status,progress,total_episodes,score,review,updated_at\r\n',
+      'title,type,source,external_id,release_year,status,progress,total_episodes,score,review,favorite,updated_at\r\n',
     );
     expect(csvText).toContain("'+cmd|calc");
     expect(csvText).toContain(

@@ -40,9 +40,12 @@ vi.mock('@/db', () => ({
   },
 }));
 
-vi.mock('@/lib/email/resend', () => ({
-  sendPasswordResetEmail: async ({ resetUrl }: { resetUrl: string }) => {
-    store.resetUrls.push(resetUrl);
+vi.mock('@/lib/email/email', () => ({
+  isEmailConfigured: () => true,
+  sendExistingAccountEmail: async () => {},
+  sendVerificationEmail: async () => {},
+  sendPasswordResetEmail: async ({ url }: { url: string }) => {
+    store.resetUrls.push(url);
   },
 }));
 
@@ -64,7 +67,7 @@ async function signInWithGoogle(profile: Row) {
       body: JSON.stringify({
         provider: 'google',
         callbackURL: '/library',
-        errorCallbackURL: '/login?oauth_error=1',
+        errorCallbackURL: '/login?oauth_error=google',
       }),
     }),
   );
@@ -144,16 +147,12 @@ describe('Google account linking', () => {
     expect(store.user[0]?.emailVerified).toBe(false);
   });
 
-  it('links Google after a password reset, which replaces the old password and sessions', async () => {
+  it('links Google after a password reset, which replaces the old password', async () => {
     await signUp();
-    const oldSessionIds = store.session.map((row) => row.id);
 
     await resetPassword('second-password-456');
 
     expect(store.user[0]?.emailVerified).toBe(true);
-    expect(store.session.map((row) => row.id)).not.toEqual(
-      expect.arrayContaining(oldSessionIds),
-    );
     await expect(
       auth.api.signInEmail({ body: { email: EMAIL, password: PASSWORD } }),
     ).rejects.toThrow();

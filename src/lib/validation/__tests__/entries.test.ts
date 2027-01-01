@@ -3,80 +3,52 @@ import {
   createEntrySchema,
   entryIdSchema,
   listEntriesQuerySchema,
-  mediaSnapshotSchema,
+  mediaReferenceSchema,
   updateEntrySchema,
 } from '../entries';
 
 const validMedia = {
   externalId: '154587',
-  source: 'anilist' as const,
+  source: 'tmdb' as const,
   type: 'anime' as const,
-  title: "Frieren: Beyond Journey's End",
-  posterUrl: 'https://s4.anilist.co/cover.jpg',
-  releaseYear: 2023,
-  totalEpisodes: 28,
 };
 
 describe('entries validation schemas', () => {
-  describe('mediaSnapshotSchema', () => {
-    it('parses a valid media snapshot and applies nullable defaults', () => {
-      const parsed = mediaSnapshotSchema.parse({
-        externalId: ' 27205 ',
-        source: 'tmdb',
-        type: 'movie',
-        title: '  Inception  ',
-      });
-
-      expect(parsed).toEqual({
-        externalId: '27205',
-        source: 'tmdb',
-        type: 'movie',
-        title: 'Inception',
-        posterUrl: null,
-        releaseYear: null,
-        totalEpisodes: null,
-      });
+  describe('mediaReferenceSchema', () => {
+    it('trims the id and drops any title data sent by the client', () => {
+      expect(
+        mediaReferenceSchema.parse({
+          externalId: ' 27205 ',
+          source: 'tmdb',
+          type: 'movie',
+          title: 'Forged title',
+          posterUrl: 'https://example.com/forged.jpg',
+          totalEpisodes: 1,
+        }),
+      ).toEqual({ externalId: '27205', source: 'tmdb', type: 'movie' });
     });
 
-    it('rejects non-http(s) poster URLs and out-of-range release years or episodes', () => {
-      expect(
-        mediaSnapshotSchema.safeParse({
-          ...validMedia,
-          posterUrl: 'javascript:alert(1)',
-        }).success,
-      ).toBe(false);
-
-      expect(
-        mediaSnapshotSchema.safeParse({
-          ...validMedia,
-          posterUrl: 'ftp://example.com/poster.jpg',
-        }).success,
-      ).toBe(false);
-
-      expect(
-        mediaSnapshotSchema.safeParse({
-          ...validMedia,
-          releaseYear: 1800,
-        }).success,
-      ).toBe(false);
-
-      expect(
-        mediaSnapshotSchema.safeParse({
-          ...validMedia,
-          releaseYear: 2101,
-        }).success,
-      ).toBe(false);
-
-      expect(
-        mediaSnapshotSchema.safeParse({
-          ...validMedia,
-          totalEpisodes: 0,
-        }).success,
-      ).toBe(false);
-    });
+    it.each(['', '0', 'abc', '../movie/1', '1?language=pt', '1'.repeat(13)])(
+      'rejects the external id %j',
+      (externalId) => {
+        expect(
+          mediaReferenceSchema.safeParse({ ...validMedia, externalId }).success,
+        ).toBe(false);
+      },
+    );
   });
 
   describe('createEntrySchema', () => {
+    it('rejects a type that does not belong to the source', () => {
+      for (const media of [
+        { externalId: '1', source: 'openlibrary', type: 'anime' },
+        { externalId: '1', source: 'mangaupdates', type: 'movie' },
+        { externalId: '1', source: 'mangaupdates', type: 'anime' },
+      ]) {
+        expect(createEntrySchema.safeParse({ media }).success).toBe(false);
+      }
+    });
+
     it('applies defaults and normalizes blank review to null', () => {
       const parsed = createEntrySchema.parse({
         media: validMedia,
@@ -140,6 +112,15 @@ describe('entries validation schemas', () => {
         status: 'completed',
         progress: 28,
       });
+    });
+
+    it('accepts starring a title on its own, but only as true or false', () => {
+      expect(updateEntrySchema.parse({ isFavorite: true })).toEqual({
+        isFavorite: true,
+      });
+      expect(updateEntrySchema.safeParse({ isFavorite: 'yes' }).success).toBe(
+        false,
+      );
     });
 
     it('rejects invalid score and negative progress', () => {

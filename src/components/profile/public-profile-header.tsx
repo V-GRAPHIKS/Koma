@@ -1,32 +1,57 @@
 'use client';
 
-import Image from 'next/image';
+import { MediaImage } from '@/components/shared/media-image';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { computeUserInitials } from '@/components/library/profile-settings-modal';
+import {
+  computeUserInitials,
+  ProfileSettingsModal,
+} from '@/components/library/profile-settings-modal';
+import { FriendActions } from '@/components/profile/friend-actions';
+import { InProgressCard } from '@/components/profile/in-progress-card';
 import { useI18n } from '@/components/providers/preferences-provider';
 import {
   AccountMenu,
   type AccountMenuUser,
 } from '@/components/shared/account-menu';
+import { EnlargeableAvatar } from '@/components/shared/enlargeable-avatar';
 import { KomaLogo } from '@/components/shared/koma-logo';
 import { CinemaReveal } from '@/components/shared/motion-primitives';
 import { LocaleControls } from '@/components/shared/locale-controls';
-import type { PublicUserProfileDTO } from '@/types/media';
+import type {
+  FriendshipStatus,
+  PublicUserProfileDTO,
+  UserEntryDTO,
+  UserProfileStatsDTO,
+} from '@/types/media';
 
 interface PublicProfileHeaderProps {
   profile: PublicUserProfileDTO;
   viewerUser: AccountMenuUser | null;
+  /** Null hides the friendship buttons: own profile, or it failed to load. */
+  friendshipStatus: FriendshipStatus | null;
   featuredPosterUrl?: string | null;
+  hasPassword: boolean;
+  /** Null when the viewer may not see the library. */
+  stats: UserProfileStatsDTO | null;
+  /** The latest title in progress of each section that has one. */
+  inProgress: UserEntryDTO[];
 }
 
 export function PublicProfileHeader({
   profile,
   viewerUser,
+  friendshipStatus,
   featuredPosterUrl = null,
+  hasPassword,
+  stats,
+  inProgress,
 }: PublicProfileHeaderProps) {
+  const router = useRouter();
   const { t, intlLocale } = useI18n();
   const [copied, setCopied] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -64,6 +89,18 @@ export function PublicProfileHeader({
     viewerUser !== null &&
     viewerUser.username.toLowerCase() === profile.username.toLowerCase();
 
+  const { formats } = t.common;
+  const favoriteFormat = stats
+    ? [
+        { label: formats.movies, count: stats.byType.movie },
+        { label: formats.tvPlural, count: stats.byType.tv },
+        { label: formats.animePlural, count: stats.byType.anime },
+        { label: formats.books, count: stats.byType.book - stats.mangaCount },
+        { label: formats.mangaPlural, count: stats.mangaCount },
+        { label: formats.games, count: stats.byType.game },
+      ].reduce((top, format) => (format.count > top.count ? format : top))
+    : null;
+
   const initials = computeUserInitials(profile.name, profile.username);
 
   return (
@@ -99,38 +136,35 @@ export function PublicProfileHeader({
                 </>
               )}
             </Link>
-            <span className="hidden h-6 items-center rounded-full border border-line bg-surface px-2.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-ink-secondary md:inline-flex">
-              {t.publicProfile.badge}
-            </span>
           </div>
 
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <LocaleControls />
 
-            <nav className="flex shrink-0 items-center gap-1 text-[11px] font-semibold sm:gap-2 sm:text-xs">
+            <nav className="flex shrink-0 items-center gap-1 text-xs font-semibold sm:gap-2">
               {viewerUser ? (
                 <>
-                  <Link
-                    href="/library"
-                    className="hidden h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-accent px-4 leading-none whitespace-nowrap text-accent-ink shadow-xs transition hover:bg-accent-hover sm:inline-flex"
-                  >
-                    {isOwnProfile
-                      ? t.publicProfile.editOwnLibrary
-                      : t.publicProfile.myLibrary}
-                  </Link>
+                  {isOwnProfile ? null : (
+                    <Link
+                      href="/library"
+                      className="hidden h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-accent px-4 leading-none whitespace-nowrap text-accent-ink shadow-xs transition hover:bg-accent-hover sm:inline-flex"
+                    >
+                      {t.publicProfile.myLibrary}
+                    </Link>
+                  )}
                   <AccountMenu user={viewerUser} currentRoute="profile" />
                 </>
               ) : (
                 <>
                   <Link
                     href="/login"
-                    className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface px-2 text-[11px] font-semibold leading-none whitespace-nowrap text-ink shadow-xs transition hover:border-accent-bright/70 hover:bg-elevated sm:px-3 sm:text-xs"
+                    className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface px-2 text-xs font-semibold leading-none whitespace-nowrap text-ink shadow-xs transition hover:border-accent-bright/70 hover:bg-elevated sm:px-3"
                   >
                     {t.publicProfile.signIn}
                   </Link>
                   <Link
                     href="/register"
-                    className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl bg-accent px-2 leading-none whitespace-nowrap text-accent-ink shadow-xs transition hover:bg-accent-hover sm:px-4"
+                    className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-accent px-2 leading-none whitespace-nowrap text-accent-ink shadow-xs transition hover:bg-accent-hover sm:px-4"
                   >
                     {t.publicProfile.register}
                   </Link>
@@ -143,14 +177,32 @@ export function PublicProfileHeader({
 
       <section className="mx-auto w-full max-w-[1920px] px-4 sm:px-6 lg:px-10">
         <CinemaReveal immediate y={12} duration={0.45}>
-          <div className="velvet-surface relative overflow-hidden rounded-3xl border-line-strong p-5 sm:p-8 lg:p-10 dark:border-line-strong">
-            {/* Dynamic Cinematographic Backdrop from Highlight #1 */}
-            {featuredPosterUrl ? (
+          <div
+            className={`velvet-surface relative flex flex-col justify-end overflow-hidden rounded-3xl border-line-strong p-5 sm:p-8 lg:p-10 dark:border-line-strong ${
+              profile.coverUrl ? 'min-h-88 lg:min-h-96' : 'lg:min-h-80'
+            }`}
+          >
+            {/* The user's cover, or a backdrop from Highlight #1 */}
+            {profile.coverUrl ? (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={profile.coverUrl}
+                  alt=""
+                  style={{ objectPosition: `50% ${profile.coverPosition}%` }}
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-canvas/95 via-canvas/70 to-canvas/30 sm:via-canvas/55 sm:to-canvas/5" />
+              </div>
+            ) : featuredPosterUrl ? (
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 overflow-hidden"
               >
-                <Image
+                <MediaImage
                   src={featuredPosterUrl}
                   alt=""
                   fill
@@ -168,75 +220,110 @@ export function PublicProfileHeader({
               />
             )}
 
-            <div className="bg-koma-grid pointer-events-none absolute inset-0 opacity-40" />
+            {profile.coverUrl ? null : (
+              <div className="bg-koma-grid pointer-events-none absolute inset-0 opacity-40" />
+            )}
 
-            <div className="relative flex min-w-0 flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-              <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
+            <div className="relative flex min-w-0 flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
+              <div className="flex min-w-0 flex-1 flex-col gap-4 sm:flex-row sm:items-end sm:gap-7">
                 {/* Editorial Framed Avatar */}
-                <div className="relative w-fit shrink-0 rounded-[22px] bg-gradient-to-br from-accent-bright/60 via-gold/40 to-line-strong p-[2px] shadow-xl">
+                <div className="relative w-fit shrink-0 rounded-[30px] bg-gradient-to-br from-accent-bright/60 via-gold/40 to-line-strong p-[3px] shadow-xl">
                   {profile.avatarUrl && failedAvatarUrl !== profile.avatarUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
+                    <EnlargeableAvatar
                       src={profile.avatarUrl}
-                      alt={profile.name}
-                      referrerPolicy="no-referrer"
+                      name={profile.name}
                       onError={() => setFailedAvatarUrl(profile.avatarUrl)}
-                      className="h-20 w-20 rounded-[20px] bg-surface object-cover sm:h-24 sm:w-24"
+                      buttonClassName="rounded-[27px]"
+                      imageClassName="h-28 w-28 rounded-[27px] bg-surface object-cover sm:h-36 sm:w-36 xl:h-44 xl:w-44"
                     />
                   ) : (
-                    <div className="flex h-20 w-20 items-center justify-center rounded-[20px] bg-surface font-display text-2xl font-extrabold tracking-tight text-accent-bright sm:h-24 sm:w-24 sm:text-3xl">
+                    <div className="flex h-28 w-28 items-center justify-center rounded-[27px] bg-surface font-display text-4xl font-extrabold tracking-tight text-accent-bright sm:h-36 sm:w-36 sm:text-5xl xl:h-44 xl:w-44">
                       {initials}
                     </div>
                   )}
                 </div>
 
-                <div className="min-w-0 flex-1 space-y-2">
+                <div className="min-w-0 flex-1 space-y-2.5">
+                  {profile.isPrivate || isOwnProfile ? (
                   <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-2.5">
-                    <span className="inline-flex h-5 shrink-0 items-center rounded-full border border-accent/35 bg-accent-soft px-2.5 font-mono text-[10px] font-semibold uppercase tracking-widest text-accent-bright">
-                      {t.publicProfile.badge}
-                    </span>
+                    {profile.isPrivate ? (
+                      <span
+                        className={`inline-flex h-5 shrink-0 items-center rounded-full border border-accent/35 px-2.5 text-xs font-semibold text-accent-bright ${
+                          profile.coverUrl ? 'bg-canvas/85' : 'bg-accent-soft'
+                        }`}
+                      >
+                        {t.publicProfile.privateBadge}
+                      </span>
+                    ) : null}
                     {isOwnProfile ? (
-                      <span className="inline-flex h-5 shrink-0 items-center rounded-full border border-status-completed/40 bg-status-completed-soft px-2.5 text-[10px] font-semibold leading-none whitespace-nowrap text-status-completed">
+                      <span
+                        className={`inline-flex h-5 shrink-0 items-center rounded-full border border-status-completed/40 px-2.5 text-xs font-semibold leading-none whitespace-nowrap text-status-completed ${
+                          profile.coverUrl
+                            ? 'bg-canvas/85'
+                            : 'bg-status-completed-soft'
+                        }`}
+                      >
                         {t.publicProfile.yourProfileBadge}
                       </span>
                     ) : null}
                   </div>
+                  ) : null}
 
-                  <h1 className="min-w-0 break-words font-display text-3xl font-extrabold leading-tight tracking-tight text-ink sm:text-4xl">
+                  <h1 className="min-w-0 break-words font-display text-4xl font-extrabold leading-none tracking-tight text-ink sm:text-5xl xl:text-6xl">
                     {profile.name}
                   </h1>
 
-                  <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-ink-secondary sm:text-sm">
-                    <span className="break-all font-mono font-semibold text-ink">
-                      @{profile.username}
-                    </span>
-                    <span className="text-ink-muted" aria-hidden="true">
-                      ·
-                    </span>
-                    <span>
-                      {t.publicProfile.memberSince} {joinedLabel}
-                    </span>
-                  </div>
+                  <p className="break-all text-base font-semibold text-ink sm:text-lg">
+                    @{profile.username}
+                  </p>
 
                   {profile.bio && profile.bio.trim().length > 0 ? (
-                    <p className="max-w-2xl whitespace-pre-line break-words pt-1 text-sm leading-relaxed text-ink-secondary sm:text-[15px]">
+                    <p className="max-w-2xl whitespace-pre-line break-words text-base leading-relaxed text-ink sm:text-lg">
                       {profile.bio}
                     </p>
                   ) : null}
+
+                  <ul className="flex min-w-0 flex-wrap gap-2 pt-1 text-xs text-ink-secondary sm:text-sm">
+                    <li className="rounded-full border border-line-strong bg-canvas/70 px-3 py-1.5 backdrop-blur-md">
+                      {t.publicProfile.memberSince}{' '}
+                      <span className="font-semibold text-ink">
+                        {joinedLabel}
+                      </span>
+                    </li>
+                    {favoriteFormat && favoriteFormat.count > 0 ? (
+                      <li className="rounded-full border border-line-strong bg-canvas/70 px-3 py-1.5 backdrop-blur-md">
+                        {t.publicProfile.favoriteFormat}:{' '}
+                        <span className="font-semibold text-ink">
+                          {favoriteFormat.label}
+                        </span>
+                      </li>
+                    ) : null}
+                  </ul>
                 </div>
               </div>
 
+              <div className="flex w-full min-w-0 shrink-0 flex-col gap-3 lg:w-96 xl:w-[30rem]">
+              {inProgress.length > 0 ? (
+                <InProgressCard entries={inProgress} />
+              ) : null}
               <div
-                className={`shrink-0 gap-2 sm:gap-2.5 ${
+                className={`gap-2 sm:gap-2.5 ${
                   isOwnProfile
-                    ? 'grid grid-cols-[repeat(2,minmax(0,1fr))] sm:flex sm:items-center'
-                    : 'flex items-center'
+                    ? 'grid grid-cols-[repeat(2,minmax(0,1fr))] xl:flex xl:justify-end'
+                    : 'flex flex-col sm:flex-row sm:items-start lg:justify-end'
                 }`}
               >
+                {!isOwnProfile && friendshipStatus !== null ? (
+                  <FriendActions
+                    username={profile.username}
+                    initialStatus={friendshipStatus}
+                    isSignedIn={viewerUser !== null}
+                  />
+                ) : null}
                 <button
                   type="button"
                   onClick={() => void handleCopyProfileLink()}
-                  className={`inline-flex h-10 min-w-0 shrink-0 items-center justify-center gap-2 rounded-xl border px-4 text-xs font-semibold leading-none whitespace-nowrap backdrop-blur-md transition ${
+                  className={`inline-flex h-11 min-w-0 shrink-0 items-center justify-center gap-2 rounded-xl border px-4 text-xs font-semibold leading-none whitespace-nowrap backdrop-blur-md transition ${
                     copied
                       ? 'border-status-completed/55 bg-status-completed-soft text-status-completed'
                       : 'border-line-strong bg-surface text-ink shadow-xs hover:border-accent-bright/70 hover:bg-elevated hover:text-accent-bright dark:bg-surface/90'
@@ -286,9 +373,28 @@ export function PublicProfileHeader({
                 </button>
 
                 {isOwnProfile ? (
+                  <button
+                    type="button"
+                    onClick={() => setIsEditing(true)}
+                    className="inline-flex h-11 min-w-0 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface px-4 text-xs font-semibold leading-none whitespace-nowrap text-ink shadow-xs transition hover:border-accent-bright/70 hover:bg-elevated"
+                  >
+                    {t.profileModal.title}
+                  </button>
+                ) : null}
+
+                {isOwnProfile ? (
+                  <Link
+                    href="/library?friends=1"
+                    className="inline-flex h-11 min-w-0 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface px-4 text-xs font-semibold leading-none whitespace-nowrap text-ink shadow-xs transition hover:border-accent-bright/70 hover:bg-elevated"
+                  >
+                    {t.friends.title}
+                  </Link>
+                ) : null}
+
+                {isOwnProfile ? (
                   <Link
                     href="/library"
-                    className="inline-flex h-10 min-w-0 shrink-0 items-center justify-center rounded-xl bg-accent px-4 text-xs font-semibold leading-none whitespace-nowrap text-accent-ink shadow-xs transition hover:bg-accent-hover"
+                    className="inline-flex h-11 min-w-0 shrink-0 items-center justify-center rounded-xl bg-accent px-4 text-xs font-semibold leading-none whitespace-nowrap text-accent-ink shadow-xs transition hover:bg-accent-hover"
                   >
                     <span className="truncate">
                       {t.publicProfile.editOwnLibrary}
@@ -296,10 +402,27 @@ export function PublicProfileHeader({
                   </Link>
                 ) : null}
               </div>
+              </div>
             </div>
           </div>
         </CinemaReveal>
       </section>
+
+      {isOwnProfile ? (
+        <ProfileSettingsModal
+          isOpen={isEditing}
+          user={profile}
+          hasPassword={hasPassword}
+          onClose={() => setIsEditing(false)}
+          // The modal refreshes the page, which brings the new profile. A new
+          // username also moves the page to another address.
+          onUpdated={(updated) => {
+            if (updated.username !== profile.username) {
+              router.replace(`/u/${updated.username}`);
+            }
+          }}
+        />
+      ) : null}
     </div>
   );
 }

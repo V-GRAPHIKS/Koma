@@ -28,11 +28,11 @@ describe('GET /api/search', () => {
       items: [
         {
           externalId: '154587',
-          source: 'anilist',
+          source: 'tmdb',
           type: 'anime',
           title: "Frieren: Beyond Journey's End",
           originalTitle: 'Sousou no Frieren',
-          posterUrl: 'https://s4.anilist.co/cover.jpg',
+          posterUrl: 'https://image.tmdb.org/t/p/w500/cover.jpg',
           releaseYear: 2023,
           totalEpisodes: 28,
           overview: 'An elf mage reflects on mortality.',
@@ -40,7 +40,7 @@ describe('GET /api/search', () => {
       ],
       meta: {
         total: 1,
-        sources: { tmdb: 'ok', anilist: 'ok' },
+        sources: { tmdb: 'ok', mangaupdates: 'ok', openlibrary: 'skipped' },
       },
     };
 
@@ -68,7 +68,7 @@ describe('GET /api/search', () => {
       items: [],
       meta: {
         total: 0,
-        sources: { tmdb: 'ok', anilist: 'error' },
+        sources: { tmdb: 'ok', mangaupdates: 'error', openlibrary: 'skipped' },
       },
     };
 
@@ -85,7 +85,7 @@ describe('GET /api/search', () => {
   it.each([
     ['missing q', 'http://localhost:3000/api/search'],
     ['short q', 'http://localhost:3000/api/search?q=a'],
-    ['invalid type', 'http://localhost:3000/api/search?q=frieren&type=book'],
+    ['invalid type', 'http://localhost:3000/api/search?q=frieren&type=game'],
     ['limit below range', 'http://localhost:3000/api/search?q=frieren&limit=0'],
     ['limit above range', 'http://localhost:3000/api/search?q=frieren&limit=31'],
     ['float limit', 'http://localhost:3000/api/search?q=frieren&limit=12.5'],

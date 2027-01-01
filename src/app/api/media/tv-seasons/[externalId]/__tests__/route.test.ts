@@ -67,7 +67,7 @@ describe('GET /api/media/tv-seasons/[externalId]', () => {
       'public, s-maxage=86400, stale-while-revalidate=604800',
     );
     expect(await response.json()).toEqual(payload);
-    expect(getCachedTmdbTvSeasonsMock).toHaveBeenCalledWith('5920');
+    expect(getCachedTmdbTvSeasonsMock).toHaveBeenCalledWith('5920', 'pt');
   });
 
   it('degrades gracefully with 200, empty seasons, and Cache-Control: no-store when upstream returns null', async () => {

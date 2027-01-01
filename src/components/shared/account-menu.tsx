@@ -6,29 +6,64 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { computeUserInitials } from '@/components/library/profile-settings-modal';
 import { useI18n } from '@/components/providers/preferences-provider';
+import { forgetUser, rememberUser } from '@/components/shared/last-user';
+import { useNotifications } from '@/components/shared/use-notifications';
 import { authClient } from '@/lib/auth-client';
 
 export interface AccountMenuUser {
   name: string;
   username: string;
   avatarUrl?: string | null;
+  isPrivate: boolean;
 }
 
 interface AccountMenuProps {
   user: AccountMenuUser;
-  currentRoute?: 'home' | 'library' | 'profile';
+  currentRoute?: 'home' | 'library' | 'profile' | 'messages';
   onOpenSettings?: () => void;
+  /** Given by the library, where the friends are already on the page. */
+  onOpenFriends?: () => void;
   onSignOut?: () => Promise<boolean | void> | boolean | void;
 }
+
+export function MessageIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 18 18"
+      fill="none"
+      className="h-4 w-4 shrink-0"
+    >
+      <path
+        d="M4.5 3.25h9c.97 0 1.75.78 1.75 1.75v5.5c0 .97-.78 1.75-1.75 1.75H9l-3.5 2.75v-2.75h-1c-.97 0-1.75-.78-1.75-1.75V5c0-.97.78-1.75 1.75-1.75Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+const FRIENDS_ITEM_CLASSES =
+  'flex w-full items-center gap-2.5 rounded-xl border border-transparent px-3 py-2 text-left text-xs font-semibold text-ink transition hover:border-line hover:bg-elevated';
 
 export function AccountMenu({
   user,
   currentRoute,
   onOpenSettings,
+  onOpenFriends,
   onSignOut,
 }: AccountMenuProps) {
   const router = useRouter();
   const { t } = useI18n();
+  const { unreadMessages, friendRequests } = useNotifications();
+  const noticeCount = unreadMessages + friendRequests;
+  const noticeLabel = [
+    unreadMessages > 0 ? `${t.messages.unreadAria}: ${unreadMessages}` : null,
+    friendRequests > 0 ? `${t.friends.pendingAria}: ${friendRequests}` : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
   const [isOpen, setIsOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
@@ -37,6 +72,8 @@ export function AccountMenu({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => rememberUser(user), [user]);
 
   useEffect(() => {
     return () => {
@@ -109,6 +146,7 @@ export function AccountMenu({
         }
       } else {
         await authClient.signOut();
+        forgetUser();
         setIsOpen(false);
         router.push('/login');
         router.refresh();
@@ -120,6 +158,29 @@ export function AccountMenu({
     }
   }
 
+  const friendsItem = (
+    <>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 20 20"
+        fill="none"
+        className="h-4 w-4 shrink-0"
+      >
+        <path
+          d="M7.5 9.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM2 16.5c.6-2.7 2.7-4 5.5-4s4.9 1.3 5.5 4M13 3.8a2.8 2.8 0 0 1 0 5.4M15 12.8c1.6.6 2.6 1.8 3 3.7"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+      <span className="min-w-0 flex-1 truncate">{t.friends.title}</span>
+      {friendRequests > 0 ? (
+        <span className="tabular-nums text-gold">{friendRequests}</span>
+      ) : null}
+    </>
+  );
+
   return (
     <div ref={containerRef} className="relative shrink-0">
       <button
@@ -127,9 +188,13 @@ export function AccountMenu({
         type="button"
         aria-haspopup="menu"
         aria-expanded={isOpen}
-        aria-label={t.common.accountMenu.triggerAria}
+        aria-label={
+          noticeCount > 0
+            ? `${t.common.accountMenu.triggerAria}, ${noticeLabel}`
+            : t.common.accountMenu.triggerAria
+        }
         onClick={() => setIsOpen((prev) => !prev)}
-        className="inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border border-line-strong bg-surface pl-1.5 pr-2.5 text-xs font-semibold text-ink shadow-xs transition hover:border-accent-bright/70 hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+        className="relative inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border border-line-strong bg-surface pl-1.5 pr-2.5 text-xs font-semibold text-ink shadow-xs transition hover:border-accent-bright/70 hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
       >
         {hasAvatarImage && user.avatarUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -141,12 +206,21 @@ export function AccountMenu({
             className="h-6 w-6 shrink-0 rounded-lg border border-line object-cover"
           />
         ) : (
-          <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-accent/35 bg-accent-soft font-display text-[10px] font-bold text-accent-bright">
+          <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-accent/35 bg-accent-soft font-display text-xs font-bold text-accent-bright">
             {initials}
           </span>
         )}
 
-        <span className="hidden max-w-[120px] truncate font-mono sm:inline">
+        {noticeCount > 0 ? (
+          <span
+            title={noticeLabel}
+            className="absolute -right-1.5 -top-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-gold px-1 text-xs font-bold leading-none text-canvas"
+          >
+            {noticeCount > 99 ? '99+' : noticeCount}
+          </span>
+        ) : null}
+
+        <span className="hidden max-w-[120px] truncate sm:inline">
           @{user.username}
         </span>
 
@@ -184,7 +258,7 @@ export function AccountMenu({
               <p className="truncate font-display text-xs font-bold text-ink">
                 {user.name}
               </p>
-              <p className="mt-0.5 truncate font-mono text-[11px] text-ink-muted">
+              <p className="mt-0.5 truncate text-xs text-ink-muted">
                 @{user.username}
               </p>
             </div>
@@ -280,9 +354,55 @@ export function AccountMenu({
                   />
                 </svg>
                 <span className="truncate">
-                  {t.common.accountMenu.publicProfile}
+                  {user.isPrivate
+                    ? t.common.accountMenu.privateProfile
+                    : t.common.accountMenu.publicProfile}
                 </span>
               </Link>
+
+              <Link
+                href="/messages"
+                role="menuitem"
+                onClick={() => setIsOpen(false)}
+                className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                  currentRoute === 'messages'
+                    ? 'border-accent/40 bg-accent-soft text-accent-bright'
+                    : 'border-transparent text-ink hover:border-line hover:bg-elevated'
+                }`}
+              >
+                <MessageIcon />
+                <span className="min-w-0 flex-1 truncate">
+                  {t.messages.title}
+                </span>
+                {unreadMessages > 0 ? (
+                  <span className="tabular-nums text-gold">
+                    {unreadMessages}
+                  </span>
+                ) : null}
+              </Link>
+
+              {onOpenFriends ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setIsOpen(false);
+                    onOpenFriends();
+                  }}
+                  className={FRIENDS_ITEM_CLASSES}
+                >
+                  {friendsItem}
+                </button>
+              ) : (
+                <Link
+                  href="/library?friends=1"
+                  role="menuitem"
+                  onClick={() => setIsOpen(false)}
+                  className={FRIENDS_ITEM_CLASSES}
+                >
+                  {friendsItem}
+                </Link>
+              )}
 
               <button
                 type="button"
@@ -414,7 +534,7 @@ export function AccountMenu({
                 role="menuitem"
                 disabled={isSigningOut}
                 onClick={() => void handleSignOutClick()}
-                className="flex w-full items-center gap-2.5 rounded-xl border border-status-dropped/35 bg-status-dropped-soft/60 px-3 py-2 text-xs font-semibold text-status-dropped transition hover:border-status-dropped/70 hover:bg-status-dropped hover:text-white disabled:opacity-60"
+                className="flex w-full items-center gap-2.5 rounded-xl border border-status-dropped/35 bg-status-dropped-soft/60 px-3 py-2 text-xs font-semibold text-status-dropped transition hover:border-status-dropped/70 hover:bg-status-dropped hover:text-canvas disabled:opacity-60"
               >
                 <svg
                   aria-hidden="true"

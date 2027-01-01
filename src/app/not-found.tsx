@@ -56,9 +56,6 @@ export default function GlobalNotFound() {
           <div className="mx-auto flex flex-col items-center">
             <EmptyStateArt variant="frame" className="h-24 w-24" />
 
-            <span className="mt-5 inline-flex h-7 items-center rounded-full border border-accent/40 bg-accent-soft px-3.5 font-mono text-xs font-semibold leading-none text-accent-bright">
-              {t.systemPages.notFound.badge}
-            </span>
 
             <h1 className="mt-4 font-display text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
               {t.systemPages.notFound.title}
@@ -71,7 +68,7 @@ export default function GlobalNotFound() {
             <div className="mt-8 flex w-full flex-wrap items-center justify-center gap-3">
               <Link
                 href="/"
-                className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-accent px-6 text-xs font-semibold leading-none whitespace-nowrap text-accent-ink shadow-xs transition duration-200 hover:bg-accent-hover hover:shadow-[0_10px_24px_-8px_rgba(145,47,64,0.6)] active:scale-[0.985]"
+                className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-accent px-6 text-xs font-semibold leading-none whitespace-nowrap text-accent-ink shadow-xs transition duration-200 hover:bg-accent-hover active:scale-[0.985]"
               >
                 {t.systemPages.notFound.backHome}
               </Link>

@@ -1,11 +1,19 @@
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { ForgotPasswordForm } from '@/components/auth/forgot-password-form';
 import { getSessionFromHeaders } from '@/lib/auth';
+import { isPasswordAuthEnabled } from '@/lib/auth/sign-in-methods';
+import { dictionaries } from '@/lib/i18n/dictionaries';
 import {
-  getShowcaseMedia,
-  type ShowcaseMediaMap,
+  getAuthWallPosters,
+  type AuthWallPoster,
 } from '@/lib/showcase/showcase-media';
+
+export const metadata: Metadata = {
+  title: dictionaries.pt.pageTitles.forgotPassword,
+  description: 'Recebe um link para escolheres uma nova palavra-passe.',
+};
 
 function AuthSplitSkeleton() {
   return (
@@ -21,23 +29,27 @@ function AuthSplitSkeleton() {
 }
 
 async function GuestOnlyForgotPassword({
-  showcaseMedia,
+  posters,
 }: {
-  showcaseMedia: ShowcaseMediaMap;
+  posters: AuthWallPoster[];
 }) {
   const session = await getSessionFromHeaders();
   if (session) {
     redirect('/library');
   }
-  return <ForgotPasswordForm showcaseMedia={showcaseMedia} />;
+  return <ForgotPasswordForm posters={posters} />;
 }
 
 export default async function ForgotPasswordPage() {
-  const showcaseMedia = await getShowcaseMedia();
+  if (!isPasswordAuthEnabled()) {
+    redirect('/login');
+  }
+
+  const posters = await getAuthWallPosters();
 
   return (
     <Suspense fallback={<AuthSplitSkeleton />}>
-      <GuestOnlyForgotPassword showcaseMedia={showcaseMedia} />
+      <GuestOnlyForgotPassword posters={posters} />
     </Suspense>
   );
 }

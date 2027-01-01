@@ -40,7 +40,7 @@ export default function PublicProfileNotFound() {
             <LocaleControls />
             <Link
               href="/library"
-              className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface px-2.5 text-[11px] font-semibold leading-none whitespace-nowrap text-ink transition hover:border-accent-bright/60 hover:text-accent-bright active:scale-[0.985] sm:px-3.5 sm:text-xs"
+              className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface px-2.5 text-xs font-semibold leading-none whitespace-nowrap text-ink transition hover:border-accent-bright/60 hover:text-accent-bright active:scale-[0.985] sm:px-3.5"
             >
               <span className="sm:hidden">{t.library.mobileNav.library}</span>
               <span className="hidden sm:inline">
@@ -67,9 +67,6 @@ export default function PublicProfileNotFound() {
           <div className="mx-auto flex flex-col items-center">
             <EmptyStateArt variant="profile" className="h-24 w-24" />
 
-            <div className="mt-5 inline-flex h-7 items-center rounded-full border border-accent/40 bg-accent-soft px-3.5 font-mono text-xs font-semibold leading-none text-accent-bright">
-              {t.publicProfile.notFound.badge}
-            </div>
 
             <h1 className="mt-4 font-display text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
               {t.publicProfile.notFound.title}
@@ -77,8 +74,8 @@ export default function PublicProfileNotFound() {
 
             <p className="mt-3 max-w-md text-sm leading-relaxed text-ink-secondary sm:text-base">
               {t.publicProfile.notFound.descriptionBefore}{' '}
-              <span className="font-mono font-semibold text-ink">
-                @username
+              <span className="font-semibold text-ink">
+                {t.publicProfile.notFound.addressExample}
               </span>{' '}
               {t.publicProfile.notFound.descriptionAfter}
             </p>
@@ -86,7 +83,7 @@ export default function PublicProfileNotFound() {
             <div className="mt-8 flex w-full flex-wrap items-center justify-center gap-3">
               <Link
                 href="/"
-                className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-accent px-6 text-xs font-semibold leading-none whitespace-nowrap text-accent-ink shadow-xs transition duration-200 hover:bg-accent-hover hover:shadow-[0_10px_24px_-8px_rgba(145,47,64,0.6)] active:scale-[0.985]"
+                className="inline-flex h-11 shrink-0 items-center justify-center rounded-xl bg-accent px-6 text-xs font-semibold leading-none whitespace-nowrap text-accent-ink shadow-xs transition duration-200 hover:bg-accent-hover active:scale-[0.985]"
               >
                 {t.publicProfile.notFound.backHome}
               </Link>

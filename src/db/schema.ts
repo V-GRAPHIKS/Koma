@@ -1,20 +1,49 @@
 import { relations, sql } from 'drizzle-orm';
 import {
+  bigint,
   boolean,
   check,
+  customType,
   index,
   integer,
   pgEnum,
   pgTable,
+  primaryKey,
   smallint,
   text,
   timestamp,
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
+import { PROFILE_IMAGE_KINDS } from '../lib/profile-images';
+import { REPORT_REASONS } from '../lib/report-reasons';
+import type { MediaSource } from '../types/media';
 
-export const mediaSourceEnum = pgEnum('media_source', ['tmdb', 'anilist']);
-export const mediaTypeEnum = pgEnum('media_type', ['movie', 'tv', 'anime']);
+const bytea = customType<{ data: Buffer }>({
+  dataType: () => 'bytea',
+});
+
+export const mediaSourceEnum = pgEnum('media_source', [
+  'tmdb',
+  // No longer used: PostgreSQL cannot take a value out.
+  'anilist',
+  'openlibrary',
+  'steam',
+  'igdb',
+  'mangaupdates',
+]);
+export const mediaTypeEnum = pgEnum('media_type', [
+  'movie',
+  'tv',
+  'anime',
+  'book',
+  'game',
+]);
+export const profileImageKindEnum = pgEnum(
+  'profile_image_kind',
+  PROFILE_IMAGE_KINDS
+);
+export const reportReasonEnum = pgEnum('report_reason', REPORT_REASONS);
 export const entryStatusEnum = pgEnum('entry_status', [
   'watching',
   'completed',
@@ -28,10 +57,17 @@ export const users = pgTable(
     id: uuid('id').defaultRandom().primaryKey(),
     name: text('name').notNull(),
     username: text('username').notNull(),
+    /** Null until the first change after signing up. */
+    usernameChangedAt: timestamp('username_changed_at', { withTimezone: true }),
     email: text('email').notNull(),
     emailVerified: boolean('email_verified').notNull().default(false),
     avatarUrl: text('avatar_url'),
+    coverUrl: text('cover_url'),
+    /** Vertical focus of the cover photo: 0 is the top, 100 the bottom. */
+    coverPosition: smallint('cover_position').notNull().default(50),
     bio: text('bio'),
+    /** Only friends see the library of a private profile. */
+    isPrivate: boolean('is_private').notNull().default(false),
     createdAt: timestamp('created_at', { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -45,6 +81,25 @@ export const users = pgTable(
     uniqueIndex('users_email_unique_idx').on(table.email),
     uniqueIndex('users_username_lower_unique_idx').on(
       sql`lower(${table.username})`
+    ),
+  ]
+);
+
+/** Photos uploaded by users, as JPEG: at most one avatar and one cover each. */
+export const profileImages = pgTable(
+  'profile_images',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    kind: profileImageKindEnum('kind').notNull(),
+    data: bytea('data').notNull(),
+  },
+  (table) => [
+    uniqueIndex('profile_images_user_kind_unique_idx').on(
+      table.userId,
+      table.kind
     ),
   ]
 );
@@ -128,11 +183,12 @@ export const mediaItems = pgTable(
   {
     id: uuid('id').defaultRandom().primaryKey(),
     externalId: text('external_id').notNull(),
-    source: mediaSourceEnum('source').notNull(),
+    source: mediaSourceEnum('source').$type<MediaSource>().notNull(),
     type: mediaTypeEnum('type').notNull(),
     title: text('title').notNull(),
     posterUrl: text('poster_url'),
     releaseYear: smallint('release_year'),
+    /** Pages, for a book. */
     totalEpisodes: integer('total_episodes'),
     updatedAt: timestamp('updated_at', { withTimezone: true })
       .defaultNow()
@@ -167,6 +223,8 @@ export const userEntries = pgTable(
     progress: integer('progress').notNull().default(0),
     score: smallint('score'),
     review: text('review'),
+    /** When it became a favourite, which is also the order on the profile. */
+    favoritedAt: timestamp('favorited_at', { withTimezone: true }),
     updatedAt: timestamp('updated_at', { withTimezone: true })
       .defaultNow()
       .notNull()
@@ -186,6 +244,148 @@ export const userEntries = pgTable(
     ),
   ]
 );
+
+/**
+ * One row per pair of people, whoever asked first. A request is pending until
+ * `acceptedAt` is set; declining, cancelling or unfriending deletes the row.
+ */
+export const friendships = pgTable(
+  'friendships',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    requesterId: uuid('requester_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    addresseeId: uuid('addressee_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    acceptedAt: timestamp('accepted_at', { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex('friendships_pair_unique_idx').on(
+      sql`least(${table.requesterId}, ${table.addresseeId})`,
+      sql`greatest(${table.requesterId}, ${table.addresseeId})`
+    ),
+    index('friendships_requester_idx').on(table.requesterId),
+    index('friendships_addressee_idx').on(table.addresseeId),
+    check(
+      'friendships_not_self',
+      sql`${table.requesterId} <> ${table.addresseeId}`
+    ),
+  ]
+);
+
+/** Private text messages between friends. `id` grows with time. */
+export const messages = pgTable(
+  'messages',
+  {
+    id: bigint('id', { mode: 'number' })
+      .primaryKey()
+      .generatedAlwaysAsIdentity(),
+    senderId: uuid('sender_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    recipientId: uuid('recipient_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    body: text('body').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    readAt: timestamp('read_at', { withTimezone: true }),
+  },
+  (table) => [
+    index('messages_pair_idx').on(
+      sql`least(${table.senderId}, ${table.recipientId})`,
+      sql`greatest(${table.senderId}, ${table.recipientId})`,
+      table.id
+    ),
+    index('messages_sender_idx').on(table.senderId),
+    index('messages_recipient_idx').on(table.recipientId),
+    index('messages_unread_idx')
+      .on(table.recipientId, table.senderId)
+      .where(sql`${table.readAt} is null`),
+    check(
+      'messages_not_self',
+      sql`${table.senderId} <> ${table.recipientId}`
+    ),
+  ]
+);
+
+/** `userId` no longer sees the messages with `otherId` up to this one. */
+export const conversationClears = pgTable(
+  'conversation_clears',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    otherId: uuid('other_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    lastMessageId: bigint('last_message_id', { mode: 'number' }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.otherId] }),
+    index('conversation_clears_other_idx').on(table.otherId),
+  ]
+);
+
+/** `blockerId` does not want any contact with `blockedId`. */
+export const blocks = pgTable(
+  'blocks',
+  {
+    blockerId: uuid('blocker_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    blockedId: uuid('blocked_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.blockerId, table.blockedId] }),
+    index('blocks_blocked_idx').on(table.blockedId),
+    check('blocks_not_self', sql`${table.blockerId} <> ${table.blockedId}`),
+  ]
+);
+
+/** Kept when the reporter leaves, removed with the reported account. */
+export const reports = pgTable(
+  'reports',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    reporterId: uuid('reporter_id').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    reportedId: uuid('reported_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    reason: reportReasonEnum('reason').notNull(),
+    details: text('details'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index('reports_reporter_idx').on(table.reporterId),
+    index('reports_reported_idx').on(table.reportedId),
+  ]
+);
+
+/** Messages from the support page, also from people without an account. */
+export const supportMessages = pgTable('support_messages', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  email: text('email').notNull(),
+  body: text('body').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
 
 export const usersRelations = relations(users, ({ many }) => ({
   entries: many(userEntries),

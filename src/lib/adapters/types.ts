@@ -11,7 +11,6 @@ export type ProviderStatus = 'ok' | 'error' | 'skipped';
 
 export interface AdapterCandidateItem {
   item: UnifiedMediaItem;
-  isJapaneseAnimation?: boolean;
   popularity?: number;
 }
 
@@ -27,7 +26,8 @@ export interface UnifiedSearchResponse {
     total: number;
     sources: {
       tmdb: ProviderStatus;
-      anilist: ProviderStatus;
+      mangaupdates: ProviderStatus;
+      openlibrary: ProviderStatus;
     };
   };
 }

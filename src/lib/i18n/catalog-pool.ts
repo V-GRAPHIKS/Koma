@@ -28,11 +28,10 @@ const STATUS_LABELS: Record<
 };
 
 /**
- * Landing "Unified Library" pool: 5 sets of 6 (2 movies, 2 series, 2 anime
- * each), so every set keeps all the format tabs populated.
+ * Landing "Unified Library" pool: 21 titles, 7 of each format, so both the
+ * carousel pages and the format tabs fill a whole row.
  */
 const CATALOG_POOL: readonly CatalogCardEntry[] = [
-  // Set 1
   {
     id: 'frieren',
     formatKey: 'anime',
@@ -177,7 +176,6 @@ const CATALOG_POOL: readonly CatalogCardEntry[] = [
         'Maomao, a young apothecary sold into the imperial palace, uses her knowledge of poisons and medicine to solve court mysteries.',
     },
   },
-  // Set 2
   {
     id: 'fma-brotherhood',
     formatKey: 'anime',
@@ -322,7 +320,6 @@ const CATALOG_POOL: readonly CatalogCardEntry[] = [
         'A self-styled mad scientist finds a way to send messages into the past and pays dearly for every change.',
     },
   },
-  // Set 3
   {
     id: 'attack-on-titan',
     formatKey: 'anime',
@@ -467,7 +464,6 @@ const CATALOG_POOL: readonly CatalogCardEntry[] = [
         'Young Thorfinn grows up among Viking mercenaries, driven by revenge against the man who killed his father.',
     },
   },
-  // Set 4
   {
     id: 'cowboy-bebop',
     formatKey: 'anime',
@@ -538,223 +534,6 @@ const CATALOG_POOL: readonly CatalogCardEntry[] = [
       credit: 'Created by Craig Mazin and Neil Druckmann',
       synopsis:
         'Twenty years after a pandemic wrecks the world, Joel must cross the United States with 14-year-old Ellie.',
-    },
-  },
-  {
-    id: 'anatomy-of-a-fall',
-    formatKey: 'movie',
-    year: '2023',
-    score: '8',
-    progress: '1 / 1',
-    statusKey: 'completed',
-    pt: {
-      title: 'Anatomy of a Fall',
-      runtime: '2 h 31 min',
-      genres: 'Thriller · Mistério · Crime',
-      credit: 'Realização: Justine Triet',
-      synopsis:
-        'Quando o marido morre numa queda, uma escritora torna-se suspeita e o julgamento disseca o casamento dos dois.',
-    },
-    en: {
-      title: 'Anatomy of a Fall',
-      runtime: '2h 31m',
-      genres: 'Thriller · Mystery · Crime',
-      credit: 'Directed by Justine Triet',
-      synopsis:
-        'When her husband dies in a fall, a novelist becomes a suspect and the trial takes their marriage apart.',
-    },
-  },
-  {
-    id: 'dark',
-    formatKey: 'tv',
-    year: '2017',
-    score: '9',
-    progress: '26 / 26',
-    statusKey: 'completed',
-    pt: {
-      title: 'Dark',
-      runtime: '3 temporadas · 26 ep.',
-      genres: 'Mistério · Ficção científica · Crime',
-      credit: 'Criação: Baran bo Odar e Jantje Friese',
-      synopsis:
-        'O desaparecimento de uma criança numa pequena cidade alemã revela segredos de quatro famílias através do tempo.',
-    },
-    en: {
-      title: 'Dark',
-      runtime: '3 seasons · 26 eps',
-      genres: 'Mystery · Sci-fi · Crime',
-      credit: 'Created by Baran bo Odar and Jantje Friese',
-      synopsis:
-        'A child’s disappearance in a small German town exposes the secrets of four families across time.',
-    },
-  },
-  {
-    id: 'death-note',
-    formatKey: 'anime',
-    year: '2006',
-    score: '9',
-    progress: '37 / 37',
-    statusKey: 'completed',
-    pt: {
-      title: 'Death Note',
-      runtime: '37 ep. · 23 min',
-      genres: 'Mistério · Thriller · Sobrenatural',
-      credit: 'Estúdio Madhouse',
-      synopsis:
-        'Um estudante brilhante encontra um caderno que mata quem lá for escrito e enfrenta o detetive conhecido por L.',
-    },
-    en: {
-      title: 'Death Note',
-      runtime: '37 eps · 23 min',
-      genres: 'Mystery · Thriller · Supernatural',
-      credit: 'Studio Madhouse',
-      synopsis:
-        'A brilliant student finds a notebook that kills anyone named in it and faces off against the detective known as L.',
-    },
-  },
-  // Set 5
-  {
-    id: 'jujutsu-kaisen',
-    formatKey: 'anime',
-    year: '2020',
-    score: '8',
-    progress: '17 / 24',
-    statusKey: 'watching',
-    pt: {
-      title: 'Jujutsu Kaisen',
-      runtime: '24 ep. · 24 min',
-      genres: 'Ação · Drama · Sobrenatural',
-      credit: 'Estúdio MAPPA',
-      synopsis:
-        'Depois de engolir o dedo amaldiçoado de um demónio, Yuji Itadori entra numa escola de feiticeiros que combatem maldições.',
-    },
-    en: {
-      title: 'Jujutsu Kaisen',
-      runtime: '24 eps · 24 min',
-      genres: 'Action · Drama · Supernatural',
-      credit: 'Studio MAPPA',
-      synopsis:
-        'After swallowing a demon’s cursed finger, Yuji Itadori joins a school of sorcerers who fight curses.',
-    },
-  },
-  {
-    id: 'perfect-days',
-    formatKey: 'movie',
-    year: '2023',
-    score: '9',
-    progress: '1 / 1',
-    statusKey: 'completed',
-    pt: {
-      title: 'Perfect Days',
-      runtime: '2 h 4 min',
-      genres: 'Drama',
-      credit: 'Realização: Wim Wenders',
-      synopsis:
-        'Um homem que limpa casas de banho públicas em Tóquio vive uma rotina serena de música, livros e árvores.',
-    },
-    en: {
-      title: 'Perfect Days',
-      runtime: '2h 4m',
-      genres: 'Drama',
-      credit: 'Directed by Wim Wenders',
-      synopsis:
-        'A man who cleans public toilets in Tokyo lives a quiet routine of music, books and trees.',
-    },
-  },
-  {
-    id: 'better-call-saul',
-    formatKey: 'tv',
-    year: '2015',
-    score: '9',
-    progress: '63 / 63',
-    statusKey: 'completed',
-    pt: {
-      title: 'Better Call Saul',
-      runtime: '6 temporadas · 63 ep.',
-      genres: 'Crime · Drama',
-      credit: 'Criação: Vince Gilligan e Peter Gould',
-      synopsis:
-        'O advogado Jimmy McGill transforma-se, decisão a decisão, no esquivo Saul Goodman que Breaking Bad deu a conhecer.',
-    },
-    en: {
-      title: 'Better Call Saul',
-      runtime: '6 seasons · 63 eps',
-      genres: 'Crime · Drama',
-      credit: 'Created by Vince Gilligan and Peter Gould',
-      synopsis:
-        'Lawyer Jimmy McGill turns, choice by choice, into the slippery Saul Goodman that Breaking Bad introduced.',
-    },
-  },
-  {
-    id: 'the-batman',
-    formatKey: 'movie',
-    year: '2022',
-    score: '8',
-    progress: '1 / 1',
-    statusKey: 'completed',
-    pt: {
-      title: 'The Batman',
-      runtime: '2 h 57 min',
-      genres: 'Crime · Mistério · Thriller',
-      credit: 'Realização: Matt Reeves',
-      synopsis:
-        'No segundo ano como vigilante, Bruce Wayne segue as pistas do Riddler e descobre a podridão de Gotham.',
-    },
-    en: {
-      title: 'The Batman',
-      runtime: '2h 57m',
-      genres: 'Crime · Mystery · Thriller',
-      credit: 'Directed by Matt Reeves',
-      synopsis:
-        'In his second year as a vigilante, Bruce Wayne follows the Riddler’s clues into the rot at the heart of Gotham.',
-    },
-  },
-  {
-    id: 'chernobyl',
-    formatKey: 'tv',
-    year: '2019',
-    score: '10',
-    progress: '5 / 5',
-    statusKey: 'completed',
-    pt: {
-      title: 'Chernobyl',
-      runtime: 'Minissérie · 5 ep.',
-      genres: 'Drama',
-      credit: 'Criação: Craig Mazin',
-      synopsis:
-        'O desastre nuclear de 1986 visto por quem tentou contê-lo, contra o relógio e contra as mentiras do Estado.',
-    },
-    en: {
-      title: 'Chernobyl',
-      runtime: 'Miniseries · 5 eps',
-      genres: 'Drama',
-      credit: 'Created by Craig Mazin',
-      synopsis:
-        'The 1986 nuclear disaster through those who fought to contain it, against the clock and against state lies.',
-    },
-  },
-  {
-    id: 'mob-psycho',
-    formatKey: 'anime',
-    year: '2016',
-    score: '9',
-    progress: '12 / 12',
-    statusKey: 'completed',
-    pt: {
-      title: 'Mob Psycho 100',
-      runtime: '12 ep. · 24 min',
-      genres: 'Ação · Comédia · Sobrenatural',
-      credit: 'Estúdio Bones',
-      synopsis:
-        'Um rapaz tímido com poderes psíquicos enormes tenta crescer como pessoa sem deixar as emoções explodirem.',
-    },
-    en: {
-      title: 'Mob Psycho 100',
-      runtime: '12 eps · 24 min',
-      genres: 'Action · Comedy · Supernatural',
-      credit: 'Studio Bones',
-      synopsis:
-        'A shy boy with immense psychic powers tries to grow as a person without letting his emotions explode.',
     },
   },
 ];
