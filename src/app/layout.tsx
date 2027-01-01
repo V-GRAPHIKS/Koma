@@ -4,6 +4,7 @@ import { PreferencesProvider } from '@/components/providers/preferences-provider
 import { LocalizedTitle } from '@/components/shared/localized-title';
 import { MotionProvider } from '@/components/shared/motion-primitives';
 import { dictionaries } from '@/lib/i18n/dictionaries';
+import { buildShareMetadata } from '@/lib/share-metadata';
 import { resolveSiteUrl } from '@/lib/site-url';
 import './globals.css';
 
@@ -27,18 +28,7 @@ export const metadata: Metadata = {
   metadataBase: resolveSiteUrl(),
   title: dictionaries.pt.pageTitles.home,
   description: SITE_DESCRIPTION,
-  openGraph: {
-    title: SHARE_TITLE,
-    description: SITE_DESCRIPTION,
-    siteName: 'Koma',
-    locale: 'pt_PT',
-    type: 'website',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: SHARE_TITLE,
-    description: SITE_DESCRIPTION,
-  },
+  ...buildShareMetadata(SHARE_TITLE, SITE_DESCRIPTION),
 };
 
 const LOCALE_INIT_SCRIPT = `(function(){try{var l=localStorage.getItem('koma-locale');if(l==='en'||l==='pt'){document.documentElement.lang=l;}}catch(e){}})();`;
