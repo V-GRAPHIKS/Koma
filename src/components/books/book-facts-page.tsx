@@ -1,6 +1,7 @@
 'use client';
 
 import { isManga } from '@/lib/books/manga';
+import { getWrittenSummary } from '@/lib/books/written-summaries';
 import type { ReactNode } from 'react';
 import { translateGenre } from '@/lib/i18n/genres';
 import { useI18n } from '@/components/providers/preferences-provider';
@@ -25,6 +26,7 @@ export function BookFactsPage({
   const genre = details?.genres[0];
   const author = book.author ?? details?.credits.join(', ');
   const votes = details?.voteCount ?? 0;
+  const written = getWrittenSummary(book.externalId, book.source, locale);
   const facts = [
     { label: t.books.published, value: book.releaseYear },
     { label: isManga(book) ? t.books.chapters : t.books.pages, value: pages },
@@ -92,11 +94,12 @@ export function BookFactsPage({
         {t.books.summary}
       </h3>
       <p className="whitespace-pre-line break-words text-base leading-relaxed text-ink-secondary">
-        {isLoading
-          ? t.books.summaryLoading
-          : (details?.overview ?? t.books.noSummary)}
+        {written ??
+          (isLoading
+            ? t.books.summaryLoading
+            : (details?.overview ?? t.books.noSummary))}
       </p>
-      {details?.overview && locale === 'pt' ? (
+      {!written && details?.overview && locale === 'pt' ? (
         <p className="mt-3 text-xs text-ink-muted">{t.books.englishSummary}</p>
       ) : null}
       {book.source === 'mangaupdates' ? (

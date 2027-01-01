@@ -27,6 +27,7 @@ import {
 import {
   fetchGameBanners,
   fetchGames as fetchSteamGames,
+  fetchPortugueseSummaries,
   fetchSteamExtras,
   type SteamExtras,
 } from './steam';
@@ -111,13 +112,23 @@ function pickBannerGames(
   return [...picked.values()].slice(0, BANNER_CANDIDATES);
 }
 
-/** A slow Steam only takes away the texts in Portuguese. */
-async function getSteamBanners(steamIds: number[], locale: 'pt' | 'en') {
+/** A slow Steam only takes away its pictures and texts. */
+async function getSteamBanners(steamIds: number[]) {
   try {
-    return await fetchGameBanners(steamIds, locale);
+    return await fetchGameBanners(steamIds);
   } catch (error) {
     logFailure('getGameBanners', error);
     return new Map<string, { backdropUrl: string; summary: string }>();
+  }
+}
+
+/** A slow Steam only takes away the texts in Portuguese. */
+async function getPortugueseSummaries(steamIds: number[]) {
+  try {
+    return await fetchPortugueseSummaries(steamIds);
+  } catch (error) {
+    logFailure('getPortugueseSummaries', error);
+    return new Map<string, string>();
   }
 }
 
@@ -137,8 +148,8 @@ export async function getGameBanners(): Promise<GameBanner[]> {
       steamId ? [Number(steamId)] : [],
     );
     const [pt, en] = await Promise.all([
-      getSteamBanners(steamIds, 'pt'),
-      getSteamBanners(steamIds, 'en'),
+      getPortugueseSummaries(steamIds),
+      getSteamBanners(steamIds),
     ]);
     const banners = games.flatMap((game) => {
       const found = art.get(game.id);
@@ -151,7 +162,7 @@ export async function getGameBanners(): Promise<GameBanner[]> {
               ...game,
               backdropUrl,
               summary: {
-                pt: pt.get(found?.steamId ?? '')?.summary ?? summary,
+                pt: pt.get(found?.steamId ?? '') ?? summary,
                 en: summary,
               },
             },
@@ -304,11 +315,18 @@ export async function getGameDetails(
     return null;
   }
 
-  const extras = steamId ? await getSteamExtras(steamId, locale) : null;
+  const [extras, portuguese] = await Promise.all([
+    steamId ? getSteamExtras(steamId, locale) : null,
+    steamId && locale === 'pt'
+      ? getPortugueseSummaries([Number(steamId)])
+      : null,
+  ]);
+  const summaryPt = portuguese?.get(steamId ?? '') ?? extras?.summary ?? null;
   if (!found) {
     return extras
       ? {
           ...extras,
+          summary: locale === 'pt' ? summaryPt : extras.summary,
           genres: [],
           platforms: ['PC'],
           criticScore: null,
@@ -323,7 +341,7 @@ export async function getGameDetails(
     // IGDB only has texts in English.
     summary:
       locale === 'pt'
-        ? (extras?.summary ?? details.summary)
+        ? (summaryPt ?? details.summary)
         : (details.summary ?? extras?.summary ?? null),
     pegi: details.pegi ?? extras?.pegi ?? null,
     trailer: extras?.trailer ?? details.trailer,

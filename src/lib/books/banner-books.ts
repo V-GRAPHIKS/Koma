@@ -7,6 +7,7 @@ import {
   type BannerCandidate,
 } from '@/lib/adapters/openlibrary.adapter';
 import { getWeek, getWeeklyCacheLife, orderForWeek } from '@/lib/media/weekly';
+import { getWrittenSummary } from './written-summaries';
 
 const TRENDING_POOL = 100;
 const BANNER_COUNT = 10;
@@ -221,7 +222,10 @@ export async function getBookBanners(): Promise<BookBanner[]> {
           year: candidate.year,
           author: candidate.author,
           title: { pt: pt.get(candidate.id) ?? title, en: title },
-          summary: { pt: summary, en: summary },
+          summary: {
+            pt: getWrittenSummary(candidate.id, 'openlibrary', 'pt') ?? summary,
+            en: getWrittenSummary(candidate.id, 'openlibrary', 'en') ?? summary,
+          },
           coverUrl: candidate.coverUrl,
           score: candidate.rating ? candidate.rating * 2 : null,
         });

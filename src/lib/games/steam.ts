@@ -135,17 +135,12 @@ export async function fetchGames(ids: readonly number[]): Promise<GameItem[]> {
     .filter((game) => game !== undefined);
 }
 
-/** Wide picture and short summary, for the banner. */
+/** Wide picture and short summary in English, for the banner. */
 export async function fetchGameBanners(
   ids: readonly number[],
-  locale: 'pt' | 'en',
 ): Promise<Map<string, { backdropUrl: string; summary: string }>> {
   const values = await fetchRawItems(ITEMS_URL, {
     ids: ids.map((appid) => ({ appid })),
-    context: {
-      ...ITEM_OPTIONS.context,
-      language: locale === 'pt' ? 'portuguese' : 'english',
-    },
   });
   return new Map(
     values.flatMap((value) => {
@@ -169,6 +164,61 @@ export async function fetchGameBanners(
             ] as const,
           ]
         : [];
+    }),
+  );
+}
+
+const summarySchema = z.object({
+  appid: z.number().int().positive(),
+  basic_info: z.object({ short_description: z.string().min(1) }),
+});
+
+async function fetchSummaries(
+  ids: readonly number[],
+  language: 'portuguese' | 'brazilian' | 'english',
+): Promise<Map<string, string>> {
+  const values = await fetchRawItems(ITEMS_URL, {
+    ids: ids.map((appid) => ({ appid })),
+    context: { ...ITEM_OPTIONS.context, language },
+  });
+  return new Map(
+    values.flatMap((value) => {
+      const { data } = summarySchema.safeParse(value);
+      return data
+        ? [
+            [
+              String(data.appid),
+              cleanText(data.basic_info.short_description),
+            ] as const,
+          ]
+        : [];
+    }),
+  );
+}
+
+/**
+ * From Portugal, or else from Brazil, which many more games have. Steam sends
+ * the text in English for a language that a game does not have, so those are
+ * left out.
+ */
+export async function fetchPortugueseSummaries(
+  ids: readonly number[],
+): Promise<Map<string, string>> {
+  if (ids.length === 0) {
+    return new Map();
+  }
+  const [portugal, brazil, english] = await Promise.all([
+    fetchSummaries(ids, 'portuguese'),
+    fetchSummaries(ids, 'brazilian'),
+    fetchSummaries(ids, 'english'),
+  ]);
+  return new Map(
+    ids.flatMap((appid) => {
+      const id = String(appid);
+      const summary = [portugal.get(id), brazil.get(id)].find(
+        (text) => text && text !== english.get(id),
+      );
+      return summary ? [[id, summary] as const] : [];
     }),
   );
 }
