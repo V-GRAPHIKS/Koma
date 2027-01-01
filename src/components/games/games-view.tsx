@@ -9,6 +9,7 @@ import { LandingSearch } from '@/components/home/landing-search';
 import { useI18n } from '@/components/providers/preferences-provider';
 import { SiteFooter } from '@/components/shared/site-footer';
 import { SiteHeader } from '@/components/shared/site-header';
+import { SKIP_TARGET } from '@/components/shared/skip-target';
 import { GAMES_IN_LIBRARY } from '@/lib/games/library-support';
 import type { GameBanner, GameItem } from '@/types/games';
 import { GameCaseFront, GameCaseSpine } from './game-case-front';
@@ -176,7 +177,11 @@ export function GamesView({
         }
         navSlot={headerNavSlot}
       />
-      <main data-accent="games" className="min-w-0 flex-1">
+      <main
+        {...SKIP_TARGET}
+        data-accent="games"
+        className="min-w-0 flex-1 scroll-mt-16 outline-none"
+      >
         <HeroStage
           slides={slides}
           storageKey="koma-games-hero-batch-idx"

@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { KomaLogo } from '@/components/shared/koma-logo';
 import { LocaleControls } from '@/components/shared/locale-controls';
 import { SectionTabs, type SiteSection } from '@/components/shared/section-tabs';
+import { SkipLink } from '@/components/shared/skip-link';
 
 /** Header of the public pages, with the section tabs right below it. */
 export function SiteHeader({
@@ -18,6 +19,7 @@ export function SiteHeader({
 }) {
   return (
     <>
+      <SkipLink />
       <header className="velvet-glass sticky top-0 z-30 border-b">
         <div
           aria-hidden="true"

@@ -6,6 +6,7 @@ import { ProfileHighlightsStrip } from '@/components/profile/profile-highlights-
 import { ProfileStatsPanel } from '@/components/profile/profile-stats-panel';
 import { PublicLibrarySection } from '@/components/profile/public-library-section';
 import { PublicProfileHeader } from '@/components/profile/public-profile-header';
+import { SKIP_TARGET } from '@/components/shared/skip-target';
 import { getSessionFromHeaders, userHasCredentialPassword } from '@/lib/auth';
 import {
   countLibrary,
@@ -271,7 +272,10 @@ async function PublicProfileContent({
         inProgress={inProgress}
       />
 
-      <main className="mx-auto mt-6 flex w-full min-w-0 max-w-[1920px] flex-1 flex-col gap-6 px-4 sm:px-6 lg:px-10">
+      <main
+        {...SKIP_TARGET}
+        className="mx-auto mt-6 flex w-full min-w-0 max-w-[1920px] flex-1 flex-col gap-6 px-4 sm:px-6 lg:px-10 scroll-mt-16 outline-none"
+      >
         {library && covers ? (
           <>
             <ProfileStatsPanel stats={library.stats} covers={covers} />

@@ -26,6 +26,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     common: {
       languageSwitchLabel: 'PT / EN: mudar para inglês',
       closeNotification: 'Fechar notificação',
+      skipToContent: 'Saltar para o conteúdo',
       escapeKey: 'Esc',
       tooManyRequests: 'Demasiados pedidos. Espera um pouco e tenta novamente.',
       formats: {
@@ -1338,6 +1339,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     common: {
       languageSwitchLabel: 'PT / EN: switch to Portuguese',
       closeNotification: 'Dismiss notification',
+      skipToContent: 'Skip to content',
       escapeKey: 'Esc',
       tooManyRequests: 'Too many requests. Wait a moment and try again.',
       formats: {

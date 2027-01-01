@@ -19,6 +19,7 @@ import { EnlargeableAvatar } from '@/components/shared/enlargeable-avatar';
 import { KomaLogo } from '@/components/shared/koma-logo';
 import { CinemaReveal } from '@/components/shared/motion-primitives';
 import { LocaleControls } from '@/components/shared/locale-controls';
+import { SkipLink } from '@/components/shared/skip-link';
 import type {
   FriendshipStatus,
   PublicUserProfileDTO,
@@ -105,6 +106,7 @@ export function PublicProfileHeader({
 
   return (
     <div className="min-w-0 space-y-6">
+      <SkipLink />
       <header className="velvet-glass sticky top-0 z-30 border-b border-line">
         <div className="mx-auto flex h-16 w-full max-w-[1920px] items-center justify-between gap-1 px-2.5 sm:gap-3 sm:px-6 lg:px-10">
           <div className="flex min-w-0 items-center gap-3">
