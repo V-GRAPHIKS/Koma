@@ -61,7 +61,9 @@ export function LoginForm({ posters, methods }: LoginFormProps) {
       ? query.get('oauth_error') === 'discord' &&
         query.get('error') === 'email_not_found'
         ? t.auth.social.discordUnconfirmed
-        : t.auth.social.genericError
+        : query.get('error') === 'account_not_linked'
+          ? t.auth.social.accountNotLinked
+          : t.auth.social.genericError
       : isFromEmail && query.has('error')
         ? t.auth.confirmEmail.linkInvalid
         : null;

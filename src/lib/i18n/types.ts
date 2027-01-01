@@ -386,6 +386,7 @@ export interface Dictionary {
       divider: string;
       genericError: string;
       discordUnconfirmed: string;
+      accountNotLinked: string;
       noGmail: string;
       noGmailLink: string;
     };

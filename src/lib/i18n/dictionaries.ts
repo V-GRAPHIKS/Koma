@@ -540,6 +540,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
         genericError: 'Não foi possível entrar. Tenta novamente.',
         discordUnconfirmed:
           'Confirma primeiro o email na tua conta do Discord e tenta novamente.',
+        accountNotLinked:
+          'Já existe uma conta com este email por confirmar. Redefine a palavra-passe em «Esqueceste-te da palavra-passe?» e tenta novamente.',
         noGmail: 'Não tens Gmail? A conta Google pode usar qualquer email.',
         noGmailLink: 'Criar conta Google',
       },
@@ -1849,6 +1851,8 @@ export const dictionaries: Record<Locale, Dictionary> = {
         genericError: 'Could not sign you in. Please try again.',
         discordUnconfirmed:
           'Confirm the email on your Discord account first, then try again.',
+        accountNotLinked:
+          'An account with this email exists but is not confirmed. Reset the password with “Forgot password?”, then try again.',
         noGmail: 'No Gmail? A Google account can use any email.',
         noGmailLink: 'Create a Google account',
       },

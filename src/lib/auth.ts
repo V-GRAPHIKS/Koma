@@ -114,6 +114,13 @@ export const auth = betterAuth({
     async sendResetPassword({ user, url }) {
       await sendPasswordResetEmail({ to: user.email, name: user.name, url });
     },
+    // The link only reaches whoever owns the mailbox, so it confirms the email.
+    async onPasswordReset({ user }) {
+      await db
+        .update(users)
+        .set({ emailVerified: true })
+        .where(eq(users.id, user.id));
+    },
     async onExistingUserSignUp({ user }) {
       await sendExistingAccountEmail({ to: user.email, name: user.name });
     },
@@ -138,7 +145,6 @@ export const auth = betterAuth({
   account: {
     accountLinking: {
       enabled: true,
-      trustedProviders: ['google'],
       // Otherwise someone could register another person's email and keep access
       // after the owner signs in with Google or Discord.
       requireLocalEmailVerified: true,
