@@ -162,7 +162,7 @@ export function BooksView({
         navSlot={headerNavSlot}
       />
 
-      <main className="min-w-0 flex-1">
+      <main data-section="books" className="min-w-0 flex-1">
         <HeroStage
           slides={slides}
           storageKey="koma-books-hero-batch-idx"

@@ -72,7 +72,7 @@ function PosterWallBackdrop({ posterUrls }: { posterUrls: readonly string[] }) {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 overflow-hidden bg-gradient-to-r from-[#702632] via-[#15161B] to-[#702632]"
+      className="pointer-events-none absolute inset-0 overflow-hidden bg-gradient-to-r from-accent-deep via-[#15161B] to-accent-deep"
     >
       {posterUrls.length > 0 ? (
         <div className="absolute left-1/2 top-1/2 grid w-[112%] -translate-x-1/2 -translate-y-1/2 -rotate-4 grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-3">
@@ -92,7 +92,7 @@ function PosterWallBackdrop({ posterUrls }: { posterUrls: readonly string[] }) {
           ))}
         </div>
       ) : null}
-      <div className="absolute inset-0 bg-[#702632]/35 mix-blend-multiply" />
+      <div className="absolute inset-0 bg-accent-deep/35 mix-blend-multiply" />
       <div className="absolute inset-0 bg-[#080705]/80 sm:bg-transparent sm:bg-gradient-to-r sm:from-[#080705]/45 sm:via-[#080705]/95 sm:to-[#080705]/45" />
     </div>
   );

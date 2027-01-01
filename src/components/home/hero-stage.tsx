@@ -491,7 +491,7 @@ export function HeroStage({
               >
                 <div className="mb-3 flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-secondary dark:text-[#B4B6C2]">
-                    <span className="h-1.5 w-1.5 rounded-full bg-accent-bright dark:bg-[#DF5B72]" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-accent-bright dark:bg-accent-bright" />
                     {t.landing.heroShowcase.featuredLabel}
                   </span>
                   <span className="text-xs tabular-nums text-ink-muted dark:text-[#7B7E8C]">
@@ -576,7 +576,7 @@ export function HeroStage({
                         >
                           {isActive ? (
                             prefersReducedMotion || isHeroPaused ? (
-                              <span className="absolute inset-0 rounded-full bg-accent-bright dark:bg-[#DF5B72]" />
+                              <span className="absolute inset-0 rounded-full bg-accent-bright dark:bg-accent-bright" />
                             ) : (
                               <motion.span
                                 key={`progress-${batchIndex}-${safeSlideIndex}`}
@@ -586,7 +586,7 @@ export function HeroStage({
                                   duration: HERO_AUTOPLAY_MS / 1000,
                                   ease: 'linear',
                                 }}
-                                className="absolute inset-0 origin-left rounded-full bg-gradient-to-r from-accent-bright to-gold dark:from-[#DF5B72] dark:to-[#EAB34B]"
+                                className="absolute inset-0 origin-left rounded-full bg-gradient-to-r from-accent-bright to-gold dark:from-accent-bright dark:to-[#EAB34B]"
                               />
                             )
                           ) : null}
@@ -602,7 +602,7 @@ export function HeroStage({
                         onClick={advanceHeroBatch}
                         aria-label={t.landing.heroShowcase.refreshBatchAria}
                         title={t.landing.heroShowcase.refreshBatchAria}
-                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface text-ink shadow-xs transition hover:border-accent-bright hover:bg-elevated active:scale-95 sm:h-10 sm:w-10 dark:border-white/15 dark:bg-[#181920]/90 dark:text-[#FFFFFA] dark:hover:border-[#DF5B72]/70 dark:hover:bg-[#232530]"
+                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface text-ink shadow-xs transition hover:border-accent-bright hover:bg-elevated active:scale-95 sm:h-10 sm:w-10 dark:border-white/15 dark:bg-[#181920]/90 dark:text-[#FFFFFA] dark:hover:border-accent-bright/70 dark:hover:bg-[#232530]"
                       >
                         <svg
                           aria-hidden="true"
@@ -624,7 +624,7 @@ export function HeroStage({
                       type="button"
                       onClick={handlePrevSlide}
                       aria-label={t.landing.heroShowcase.previousSlideAria}
-                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface text-ink shadow-xs transition hover:border-accent-bright hover:bg-elevated active:scale-95 sm:h-10 sm:w-10 dark:border-white/15 dark:bg-[#181920]/90 dark:text-[#FFFFFA] dark:hover:border-[#DF5B72]/70 dark:hover:bg-[#232530]"
+                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface text-ink shadow-xs transition hover:border-accent-bright hover:bg-elevated active:scale-95 sm:h-10 sm:w-10 dark:border-white/15 dark:bg-[#181920]/90 dark:text-[#FFFFFA] dark:hover:border-accent-bright/70 dark:hover:bg-[#232530]"
                     >
                       <svg
                         aria-hidden="true"
@@ -645,7 +645,7 @@ export function HeroStage({
                       type="button"
                       onClick={handleNextSlide}
                       aria-label={t.landing.heroShowcase.nextSlideAria}
-                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface text-ink shadow-xs transition hover:border-accent-bright hover:bg-elevated active:scale-95 sm:h-10 sm:w-10 dark:border-white/15 dark:bg-[#181920]/90 dark:text-[#FFFFFA] dark:hover:border-[#DF5B72]/70 dark:hover:bg-[#232530]"
+                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line-strong bg-surface text-ink shadow-xs transition hover:border-accent-bright hover:bg-elevated active:scale-95 sm:h-10 sm:w-10 dark:border-white/15 dark:bg-[#181920]/90 dark:text-[#FFFFFA] dark:hover:border-accent-bright/70 dark:hover:bg-[#232530]"
                     >
                       <svg
                         aria-hidden="true"
