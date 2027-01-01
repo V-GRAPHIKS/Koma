@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest';
-import { toSteamExtras, toGameItem } from '../steam';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  fetchPortugueseSummaries,
+  toGameItem,
+  toSteamExtras,
+} from '../steam';
 
 const item = {
   appid: 10,
@@ -55,5 +59,40 @@ describe('toSteamExtras', () => {
         ],
       }),
     ).toThrow();
+  });
+});
+
+describe('fetchPortugueseSummaries', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('prefers Portugal, then Brazil, and leaves out texts in English', async () => {
+    const texts: Record<string, string[]> = {
+      portuguese: ['De Portugal', 'English 2', 'English 3'],
+      brazilian: ['Do Brasil', 'Do Brasil', 'English 3'],
+      english: ['English 1', 'English 2', 'English 3'],
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const input = JSON.parse(
+          new URL(url).searchParams.get('input_json') ?? '',
+        );
+        return Response.json({
+          response: {
+            store_items: texts[input.context.language].map((text, index) => ({
+              appid: index + 1,
+              basic_info: { short_description: text },
+            })),
+          },
+        });
+      }),
+    );
+
+    expect([...(await fetchPortugueseSummaries([1, 2, 3]))]).toEqual([
+      ['1', 'De Portugal'],
+      ['2', 'Do Brasil'],
+    ]);
   });
 });
