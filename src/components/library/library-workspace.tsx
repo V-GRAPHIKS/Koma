@@ -46,6 +46,8 @@ import {
   type MediaGridViewMode,
 } from '@/components/shared/virtualized-media-grid';
 import { forgetUser } from '@/components/shared/last-user';
+import { SkipLink } from '@/components/shared/skip-link';
+import { SKIP_TARGET } from '@/components/shared/skip-target';
 import { authClient } from '@/lib/auth-client';
 import {
   computeAverageScore,
@@ -1828,6 +1830,7 @@ export function LibraryWorkspace({
   return (
     <div className="flex min-h-screen w-full min-w-0 flex-1 flex-col overflow-x-clip bg-canvas pb-[calc(5.5rem+env(safe-area-inset-bottom))] text-ink lg:pb-12">
       {/* Unified Sticky Command Header */}
+      <SkipLink />
       <header className="velvet-glass sticky top-0 z-30 border-b border-line">
         <div className="mx-auto flex h-14 w-full max-w-[1920px] items-center justify-between gap-3 px-3 sm:px-6 lg:h-16 lg:px-8">
           <div className="flex min-w-0 shrink-0 items-center gap-3">
@@ -2199,7 +2202,10 @@ export function LibraryWorkspace({
         </aside>
 
         {/* Main Workspace Canvas */}
-        <main className="flex min-w-0 w-full flex-1 flex-col gap-4 px-4 pt-4 sm:px-6 lg:gap-5 lg:px-8 lg:pt-6">
+        <main
+          {...SKIP_TARGET}
+          className="flex min-w-0 w-full flex-1 flex-col gap-4 px-4 pt-4 sm:px-6 lg:gap-5 lg:px-8 lg:pt-6 scroll-mt-16 outline-none"
+        >
           {/* Mobile Spotlight Search Trigger */}
           <div className="lg:hidden">
             <SpotlightSearchTrigger

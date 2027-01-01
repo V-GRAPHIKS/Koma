@@ -10,6 +10,7 @@ import { useI18n } from '@/components/providers/preferences-provider';
 import { SiteFooter } from '@/components/shared/site-footer';
 import { SiteHeader } from '@/components/shared/site-header';
 import { useLocalizedTitles } from '@/components/shared/use-localized-titles';
+import { SKIP_TARGET } from '@/components/shared/skip-target';
 import type { BookBanner } from '@/lib/books/banner-books';
 import { BOOKS_IN_LIBRARY } from '@/lib/books/library-support';
 import type { NewBook } from '@/lib/adapters/openlibrary.adapter';
@@ -162,7 +163,11 @@ export function BooksView({
         navSlot={headerNavSlot}
       />
 
-      <main data-accent="books" className="min-w-0 flex-1">
+      <main
+        {...SKIP_TARGET}
+        data-accent="books"
+        className="min-w-0 flex-1 scroll-mt-16 outline-none"
+      >
         <HeroStage
           slides={slides}
           storageKey="koma-books-hero-batch-idx"

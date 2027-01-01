@@ -15,6 +15,7 @@ import { useI18n } from '@/components/providers/preferences-provider';
 import { SiteFooter } from '@/components/shared/site-footer';
 import { SiteHeader } from '@/components/shared/site-header';
 import { LandingSearch } from '@/components/home/landing-search';
+import { SKIP_TARGET } from '@/components/shared/skip-target';
 import type { SiteSection, UnifiedMediaItem } from '@/types/media';
 import { getFilmCoverId } from '@/lib/media/film-cover';
 import type { FilmRows } from '@/lib/showcase/film-rows';
@@ -199,7 +200,10 @@ export function LandingView({
         navSlot={headerNavSlot}
       />
 
-      <main className="relative flex min-w-0 flex-1 flex-col">
+      <main
+        {...SKIP_TARGET}
+        className="relative flex min-w-0 flex-1 flex-col scroll-mt-16 outline-none"
+      >
         <HeroStage
           slides={heroSlides}
           storageKey={HERO_BATCH_STORAGE_KEY}

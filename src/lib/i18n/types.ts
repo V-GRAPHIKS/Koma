@@ -69,6 +69,7 @@ export interface Dictionary {
   common: {
     languageSwitchLabel: string;
     closeNotification: string;
+    skipToContent: string;
     escapeKey: string;
     tooManyRequests: string;
     formats: {
