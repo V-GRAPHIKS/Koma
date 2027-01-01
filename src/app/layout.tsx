@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Bricolage_Grotesque, Geist } from 'next/font/google';
 import { PreferencesProvider } from '@/components/providers/preferences-provider';
 import { LocalizedTitle } from '@/components/shared/localized-title';
@@ -29,6 +29,11 @@ export const metadata: Metadata = {
   title: dictionaries.pt.pageTitles.home,
   description: SITE_DESCRIPTION,
   ...buildShareMetadata(SHARE_TITLE, SITE_DESCRIPTION),
+};
+
+/** Colours the browser bar of phones like the page. */
+export const viewport: Viewport = {
+  themeColor: '#080705',
 };
 
 const LOCALE_INIT_SCRIPT = `(function(){try{var l=localStorage.getItem('koma-locale');if(l==='en'||l==='pt'){document.documentElement.lang=l;}}catch(e){}})();`;
