@@ -1,7 +1,7 @@
 import type { ShelfBook } from './spine-face';
 import { useI18n } from '@/components/providers/preferences-provider';
 import { getNoCover } from '@/lib/no-cover';
-import { getCoverUrl, isCoverMissing } from './use-cover-palette';
+import { isCoverMissing, useLargeCoverUrl } from './use-cover-palette';
 
 /** The cover of a book, or its title on a picture of ours without one. */
 export function BookCover({
@@ -14,14 +14,15 @@ export function BookCover({
   className?: string;
 }) {
   const { t } = useI18n();
+  const coverUrl = useLargeCoverUrl(hasCover ? book.posterUrl : null);
   const isMissing = !hasCover && isCoverMissing(book.posterUrl);
   return (
     <span
       aria-hidden="true"
       className={`book-gloss block overflow-hidden bg-[var(--book-bg)] bg-cover bg-center text-[color:var(--book-ink)] ${className}`}
       style={
-        hasCover && book.posterUrl
-          ? { backgroundImage: `url("${getCoverUrl(book.posterUrl, 320)}")` }
+        coverUrl
+          ? { backgroundImage: `url("${coverUrl}")` }
           : isMissing
             ? {
                 backgroundImage: `url("${getNoCover(book.externalId).url}")`,
